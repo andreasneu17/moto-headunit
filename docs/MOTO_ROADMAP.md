@@ -1,0 +1,291 @@
+# Moto headUnit – Produkt- und Architekturplan
+
+Stand: 21. Dezember 2026  
+Repository: [andreasneu17/moto-headunit](https://github.com/andreasneu17/moto-headunit)  
+Upstream: [andreknieriem/open-headunit](https://github.com/andreknieriem/open-headunit)
+
+## 1. Ausgangslage – geprüfter Bestand
+
+Der Fork wurde am 20. Dezember 2026 angelegt. Sein `main`-Branch steht aktuell auf demselben Commit wie `andreknieriem/open-headunit:main`:
+
+- `9b676f57f10c840322d4ac243527b1fb26e1dd65`
+- Das Repository ist Kotlin-basiert und verwendet AGPL-3.0.
+- Der Fork enthält derzeit noch keine Moto-spezifischen Codeänderungen.
+- Das Original hat bereits eine umfangreiche Start-/Einstellungsoberfläche, Android-Auto- und experimentelle CarPlay-Unterstützung, Bluetooth-/Audioverarbeitung, ein Tasten-Mapping und Tag-/Nachtanpassungen.
+
+Wichtige vorhandene Anknüpfungspunkte:
+
+- `HomeFragment.kt`: Datum, Uhrzeit und eine optionale GPS-Geschwindigkeitsanzeige. Die Anzeige liest bereits GPS-Fixes über `LocationManager.GPS_PROVIDER`; es gibt aber noch keinen persistenten Fahrtstrecken- oder Fahrtzeit-Zähler.
+- `CustomizationFragment.kt`, `AppThemeManager.kt` und `Settings.kt`: vorhandene Farb-, Hintergrund-, Tag-/Nacht- und Oberflächenoptionen.
+- `KeymapFragment.kt` und `MainActivity.dispatchKeyEvent()`: physische Tasten können erkannt und bereits vorhandenen Aktionen zugeordnet werden.
+- `BluetoothDevicePicker.kt` und `BluetoothHelper.kt`: vorhandene Bluetooth-Geräteerkennung und Auswahl, derzeit nicht als vollständiger Helm-Headset-Manager.
+- `SettingsFragment.kt`: die Einstellungen sind kategorisiert und lassen sich um eine Kategorie „Motorrad“ ergänzen.
+- `app/build.gradle.kts`: vorhandene Gradle-Produktdimension `distribution` mit GitHub- und Play-Store-Builds; der GitHub-Build hat derzeit minSdk 16, der Play-Store-Build minSdk 21.
+
+Die konkrete Codebasis sollte bei jeder Upstream-Aktualisierung erneut geprüft werden. Der Plan ist eine Architekturentscheidung, kein Versprechen, dass alle Integrationspunkte ohne Anpassung an künftige Originalversionen unverändert bleiben.
+
+## 2. Empfohlene Organisations- und Upstream-Strategie
+
+### Branch-Modell
+
+`main` bleibt ein möglichst unveränderter Spiegel des Upstream-Hauptbranches. Alle Moto-Änderungen werden in `moto-development` und daraus abgeleiteten Feature-Branches entwickelt.
+
+Ablauf:
+
+1. Upstream-Änderungen nach `main` übernehmen (vorzugsweise Fast-Forward, sofern möglich).
+2. `main` regelmäßig in `moto-development` mergen.
+3. Neue Funktionen in kurzen Feature-Branches entwickeln und per Pull Request nach `moto-development` integrieren.
+4. APKs/Release-Kandidaten aus der geprüften Moto-Buildvariante erzeugen.
+5. Allgemein nützliche, nicht motorradspezifische Fehlerkorrekturen möglichst zusätzlich als Pull Request an das Originalprojekt zurückgeben.
+
+Damit bleiben Upstream-Synchronisierung und Moto-Produktentwicklung getrennt. Es wird nicht versucht, den gesamten Originalcode in einen eigenen Neuaufbau zu kopieren.
+
+### Code-Aufteilung
+
+Bevorzugtes Ziel:
+
+- Bestehende Android-Auto-/CarPlay-, USB-, WLAN-, Native-AA-, Bluetooth- und Decoder-Kernlogik im Original belassen.
+- Moto-spezifische Funktionen unter einem eigenen Package-Namensraum entwickeln, beispielsweise:
+  - `moto.dashboard`
+  - `moto.trip`
+  - `moto.media`
+  - `moto.radio`
+  - `moto.bluetooth`
+  - `moto.settings`
+  - `moto.theme`
+- Neue Moto-Layouts, Icons und Texte in eigenen Ressourcen halten.
+- In bestehenden Originaldateien nur wenige, klar dokumentierte Integrationspunkte ändern (Einstieg/Navigation, Einstellungen, Manifest/Build-Konfiguration, gegebenenfalls Tastenweiterleitung).
+- Keine umfangreichen Kopien von `HomeFragment`, `MainActivity`, Bluetooth- oder Audio-Kernklassen anlegen.
+
+### Eigene Buildvariante
+
+Empfohlen wird eine zusätzliche Gradle-Produktdimension `edition` mit `standard` und `moto`, zusätzlich zur existierenden Dimension `distribution` (GitHub/Play Store). Daraus entstehen getrennte Standard- und Moto-Artefakte, ohne die normale Ausgabe mit Motorrad-Abhängigkeiten zu belasten.
+
+Media3/ExoPlayer benötigt für die aktuellen Audio-Anwendungsfälle mindestens Android API 23. Deshalb sollte nur die Moto-Edition minSdk 23 erhalten; der bisherige Standard-Build soll seine bisherige Kompatibilität behalten. Die Änderung der Flavor-Dimension ändert allerdings auch die Namen der Build-Varianten und muss in Gradle-Tasks, Workflows, Release-Dateinamen und Dokumentation mitgezogen werden.
+
+## 3. Dashboard vor Android Auto
+
+Die Moto-Edition erhält eine eigene, große und klar strukturierte Dashboard-Ansicht als Start-/Rückkehrfläche, solange keine Projektion angezeigt wird.
+
+Anordnung (konfigurierbar, zunächst Querformat):
+
+- Großer GPS-Tacho als primäres Element.
+- Tageskilometer und optional Gesamtkilometer.
+- Fahrtdauer seit Fahrtbeginn sowie Zeit seit letztem Reset.
+- Uhrzeit und GPS-Status/Genauigkeit.
+- Ein kompakter Player mit Titel, Interpret, Wiedergabe/Pause und vor/zurück.
+- Ein gut sichtbarer Helm-Headset-Status mit Verbindungsaktion.
+- Eine große Schaltfläche „Android Auto starten“; die vorhandene Projektions- und Verbindungslogik bleibt dafür zuständig.
+
+Das Dashboard wird als eigener Screen/Fragment und nicht als weiterer großer Block in der bereits umfangreichen `HomeFragment.kt` umgesetzt. Die Moto-Edition kann diesen Screen als Standardziel verwenden; die normale Edition behält den bisherigen Startbildschirm. Der Start-/Zurückweg, einschließlich des bestehenden `MainActivity`-Launcherfilters und des optionalen `CarLauncherAlias`, muss im konkreten Implementierungsschritt getestet werden, damit es keine zweite App-Launcher-Icon oder einen defekten HOME-Start gibt.
+
+## 4. GPS-Tacho und Fahrtzähler
+
+### Anzeigen und Einheiten
+
+- Geschwindigkeit: km/h, mph oder kn.
+- Strecke: km, mi oder nautische Meilen (NM).
+- Unabhängige Auswahl von Geschwindigkeits- und Streckeneinheit.
+- Fahrtzeit seit Start, gestoppte/pausierte Zeit und Zeit seit letztem Reset.
+- Tages-/Tripzähler, optional persistenter Gesamtkilometerzähler.
+- Manuelle Fahrt starten, pausieren, fortsetzen und zurücksetzen.
+- Optional automatische Fahrt-Erkennung über ein konfigurierbares Bewegungslimit.
+
+### Technische Umsetzung
+
+Ein eigener `TripTrackingService` verwaltet die Fahrt unabhängig vom sichtbaren Fragment. So gehen Messung und Timer nicht verloren, wenn Android Auto die Oberfläche überdeckt. Für eine aktivierte Fahrt wird ein Location-Foreground-Service mit sichtbarer Benachrichtigung verwendet. Der Start erfolgt bewusst aus einer sichtbaren Nutzeraktion heraus. Die Berechtigung und das Verhalten bei Android-Versionen mit strengeren Hintergrundregeln werden pro Version geprüft; eine pauschale dauerhafte Hintergrund-Ortungsberechtigung soll nicht angefordert werden.
+
+Strecke darf nicht einfach aus der Summe beliebiger GPS-Punkte berechnet werden. Es braucht Plausibilitätsfilter für Genauigkeit, Zeitabstand, unrealistische Positionssprünge und GPS-Aussetzer. Stillstandsrauschen darf keinen relevanten Kilometerzuwachs erzeugen. Zeitmessung basiert auf einer monotonen Laufzeituhr (z. B. elapsed realtime), nicht allein auf der verstellbaren Geräteuhr. Fahrtzustand und Zähler werden lokal gespeichert.
+
+Wichtig: Ein GPS-Tacho kann unter Tunneln, in Häuserschluchten oder bei schwachem Empfang verzögert reagieren. Er ist eine zusätzliche Informationsanzeige und kein Ersatz für einen zugelassenen, fahrzeugintegrierten Geschwindigkeitsmesser.
+
+## 5. Musikplayer und Audioarchitektur
+
+### Lokale Musik
+
+- Auswahl einzelner Dateien oder eines Musikordners auf internem Speicher oder SD-Karte über den Android Storage Access Framework Dateiauswahldialog.
+- Persistente Leseberechtigung für ausgewählte Ordner.
+- Bibliothek mit Interpret, Album, Titel, Playlists, Zufallswiedergabe und Wiederholung.
+- Unterstützung gängiger Formate wie MP3, AAC/M4A, FLAC, WAV, Ogg Vorbis und Opus, soweit der verwendete Decoder und das Zielgerät das jeweilige Format unterstützen.
+- Optional externe Decoder nur dann ergänzen, wenn reale Testdateien auf Zielgeräten dies erforderlich machen.
+
+### Player-Engine
+
+Empfehlung: AndroidX Media3 ExoPlayer mit `MediaSessionService` bzw. `MediaLibraryService`.
+
+Vorteile:
+- Einheitliche Wiedergabe lokaler Dateien und Netzwerkstreams.
+- Playlist- und Metadatenverwaltung.
+- Medien-Session für Systemoberfläche und externe Steuergeräte.
+- Empfang von Play/Pause/Next/Previous über Bluetooth-Headsets und andere Media-Buttons.
+- Wiedergabe kann vom Dashboard getrennt im Service weiterlaufen, wenn Android Auto gestartet wird.
+
+Die Audio-Fokus- und Lautstärkeübergabe muss mit der bestehenden Open-Headunit-Audioverarbeitung getestet werden. Naviansagen und Systemtöne sollen den Player sinnvoll absenken können; das Starten des Moto-Players darf nicht ungewollt die vorhandene Android-Auto-Audioausgabe stummschalten oder übernehmen.
+
+Die Media3-Abhängigkeiten werden nur in der Moto-Edition eingebunden, damit die bisherige Mindestversion des Standard-Builds nicht angehoben werden muss.
+
+## 6. Internetradio: Radio Browser
+
+Empfohlener Katalog: [Radio Browser](https://www.radio-browser.info/) und seine [öffentliche API](https://docs.radio-browser.info/).
+
+Begründung:
+- Community-gepflegtes, weltweites Verzeichnis mit Sendern, Ländern, Sprachen, Tags und Stream-URLs.
+- Offene API; die Projektseite erklärt die gesammelten Metadaten als Public Domain und die Server-Software als Open Source/GPL.
+- Suche und Filter nach Name, Land, Sprache, Genre/Tags, Codec und Popularität.
+- Stationen und Stream-Prüfstatus werden in der Community-Datenbank gepflegt; die App muss also keine eigene globale Senderliste manuell verwalten.
+- Die API-Dokumentation beschreibt mehrere föderierte Server und empfiehlt DNS-Erkennung über `all.api.radio-browser.info`, zufällige Serverauswahl und Fallback bei Ausfall.
+
+Umsetzung:
+1. Serverliste nach API-Dokumentation dynamisch ermitteln; keinen einzelnen Server als dauerhaften Endpunkt hardcodieren.
+2. Einen aussagekräftigen User-Agent mit App-Name und Version senden.
+3. Senderlisten paginiert und bedarfsgerecht laden; nicht bei jedem Start die komplette Datenbank abrufen.
+4. Favoriten, zuletzt gehört und letzte Katalogabfrage lokal zwischenspeichern.
+5. Bei Netzwerkverfügbarkeit regelmäßig aktualisieren (z. B. beim Öffnen des Radio-Bereichs und zusätzlich in einem moderaten Intervall), nicht mit aggressivem Hintergrund-Polling.
+6. Bei defektem Stream den nächsten API-Server bzw. eine alternative Stream-URL versuchen und den Fehler sichtbar melden.
+7. Sender über die stabile `stationuuid` identifizieren, nicht über die alten, serverabhängigen numerischen IDs.
+8. Eine manuelle Sender-URL und lokale Favoriten als Fallback erlauben.
+
+Radio Browser ist ein Verzeichnis, kein Garant für die Verfügbarkeit oder Lizenzierung eines einzelnen Radiosenders. Die eigentlichen Streams werden von den jeweiligen Sendern/Betreibern ausgeliefert. Die App darf deshalb keine ständige Verfügbarkeit jedes Eintrags versprechen.
+
+## 7. Bluetooth-Helm-Headsets und Fernbedienungen
+
+### Helm-Headset
+
+Im Dashboard und in den Einstellungen soll ein eigener Bereich erscheinen:
+
+- Gekoppelte Geräte anzeigen und einen bevorzugten Helm benennen.
+- Verbindungsstatus für Audio und gegebenenfalls Freisprechen überwachen.
+- Taste „Verbinden / Gerät auswählen“ zum Öffnen der Android-Bluetooth-Geräteoberfläche bzw. des systemseitigen Pairing-Flows.
+- Taste „Verbindung trennen“ mit nachvollziehbarer Systemweiterleitung, soweit das Gerät/Android dies öffentlich unterstützt.
+- Option „Bevorzugtes Headset automatisch verwenden“: Verbindung erkennen, Status anzeigen und nach Wiederverbindung Audioausgabe sinnvoll routen.
+
+Technische Grenze: Die normalen Android-SDK-APIs lassen Apps gekoppelte Geräte und Profilstatus erkennen. Die direkten `connect()`-/`disconnect()`-Methoden der Headset-/A2DP-Profile sind jedoch keine allgemein verfügbaren öffentlichen App-APIs; AOSP kennzeichnet sie als verborgen bzw. systemprivilegiert. Die App soll daher nicht auf reflektierte Hidden APIs oder Root-Hacks bauen. Echte automatische Profil-Verbindungsversuche sind auf normalen Geräten nur best-effort und hängen vom Android-/OEM-Bluetooth-Stack ab. Auf privilegierten OEM-Geräten kann später eine getrennte, optionale Integrationsschicht ergänzt werden.
+
+### Bluetooth-Fernbedienung
+
+- HID-Fernbedienungen mit Steuerkreuz, Enter/Zurück und Media-Tasten unterstützen.
+- Standardzuordnung: Steuerkreuz navigiert/fokussiert, Mitte bestätigt, Zurück schließt/kehrt zurück, Play/Pause und Next/Previous steuern den Player.
+- Vorhandenes Keymap-System um Moto-Aktionen ergänzen; Nutzer können Tasten anlernen und neu belegen.
+- Media3-Medien-Session als zentralen Empfänger für Media-Buttons verwenden.
+- Tastenwiederholung, Long-Press und Entprellung testen; Android-Auto-Eingaben dürfen nicht versehentlich doppelt ausgelöst werden.
+
+## 8. Handschuhbedienung und Skins
+
+### Bedienregeln
+
+- Zielgröße zentraler Touch-Buttons: ungefähr 64–80 dp, deutlich größer als die übliche Mindest-Touchfläche.
+- Mindestens 12 dp Abstand zwischen kritischen Bedienelementen.
+- Keine kleinen Menüs, langen Listen oder präzisen Slider als primäre Fahrbedienung.
+- Die wichtigsten Aktionen sind mit einem Tastendruck erreichbar.
+- Touch, Steuerkreuz und Media-Buttons müssen parallel funktionieren.
+- Einstellungen, Sendersuche und Dateiauswahl als Bedienhandlungen für den Stillstand behandeln.
+- Querformat priorisieren, Hochformat aber nicht unbrauchbar machen.
+
+### Vorgesehene Skins
+
+1. **Sunlight / High Contrast:** sehr dunkler Hintergrund, weiße/helle Ziffern, kräftige Akzentfarbe, klare Konturen und keine transparenten Flächen. Für direkte Sonneneinstrahlung.
+2. **Night / Amber:** dunkler Hintergrund und warme bernsteinfarbene Anzeige mit reduzierter visueller Blendung.
+3. **Monochrome:** schwarz/weiß, sehr hoher Kontrast, Status nicht ausschließlich über Farbe kommunizieren.
+4. **Classic Moto:** dezente Instrumentenoptik mit großem Rundtacho.
+
+Skins verwenden eigene Design-Tokens und betreffen primär Moto-Dashboard und Player. Die vorhandenen Open-Headunit-Tag-/Nachtmodi bleiben bestehen. Eine automatische Umschaltung kann vorhandenen Sensor-/Zeitinformationen folgen; die App soll die Displayhelligkeit nicht ungefragt auf Maximum zwingen.
+
+## 9. Moto-Einstellungen
+
+Neue Kategorie „Motorrad“ im vorhandenen Einstellungsmenü, gegliedert in:
+
+- Dashboard: Startbildschirm, Layout, Quer-/Hochformat, automatische Anzeige.
+- Tacho & Fahrt: Einheiten, GPS-Qualität, automatische Fahrt-Erkennung, Start/Stop/Reset, Zähler.
+- Musik: Ordner/SD-Karte, Bibliothek, Wiedergabeverhalten, Resume.
+- Internetradio: Radio Browser, Land/Sprache/Tags, Favoriten, Aktualisierung, Stream-Fallback.
+- Helm-Headset: bevorzugtes Gerät, Status, Pairing, automatische Wiederverbindung (best-effort), Audioausgabe.
+- Fernbedienung: Geräte-/Tastenerkennung, Zuordnung, Testseite.
+- Oberfläche: Skin, Sonnenlichtmodus, Nachtmodus, Button-Größe, Abstände und Orientierung.
+- Datenschutz: lokale Speicherung und Ortungs-/Benachrichtigungshinweise.
+
+Einstellungen sollen einzeln deaktivierbar sein; wer nur Android Auto nutzen möchte, muss den Motorrad-Player oder die GPS-Fahrtaufzeichnung nicht aktivieren.
+
+## 10. Weitere sinnvolle Motorradfunktionen – optionale spätere Ausbaustufen
+
+- Regen-/Nässe-Modus mit besonders reduzierter Bedienkomplexität.
+- Helligkeits- und Kontrastprofile je Display.
+- Schnellzugriff auf zuletzt verwendete Navigations-App.
+- Kompakte Statusanzeige für GPS-Empfang, Headset, WLAN und Telefonprojektion.
+- Offline-Favoriten und zuletzt gehörte Sender.
+- Import/Export der Moto-Einstellungen und Favoriten.
+- Optional später: GPX-Aufzeichnung/Export, sofern dies ausdrücklich aktiviert wird.
+- Optionale Startsequenz für Zündung/ACC, soweit das jeweilige Gerät ein verlässliches Power-Signal liefert.
+
+## 11. Umsetzung in Etappen
+
+### Phase 0 – Grundlage und Build-Trennung
+- Baseline-Build des unveränderten Forks dokumentieren.
+- `moto-development` als Entwicklungszweig etablieren.
+- Moto-Produktvariante und Ressourcen-/Package-Trennung einführen.
+- Launcher-/HOME-Verhalten für Moto- und Standard-Build prüfen.
+
+### Phase 1 – Dashboard und Fahrtmessung
+- Eigenes Dashboard mit großen Bedienelementen.
+- GPS-Tacho und Einheitenumschaltung.
+- Trip-Tracking-Service, Fahrtzeit, Tageskilometer und Reset.
+- Filter- und Persistenztests für GPS-Daten.
+
+### Phase 2 – Musikplayer und Fernbedienung
+- Media3-Player-Service und Media-Session.
+- SAF-Datei-/Ordnerwahl für internen Speicher und SD-Karte.
+- Wiedergabe, Playlist, Metadaten und Media-Buttons.
+- Audio-Fokus gemeinsam mit Android Auto testen.
+
+### Phase 3 – Internetradio
+- Radio-Browser-Servererkennung, Such-API und Cache.
+- Sender-Favoriten, Länder-/Genre-Filter, Stream-Wiedergabe.
+- Ausfall-/Fallbackverhalten und Netzwerkausfälle testen.
+
+### Phase 4 – Helm-Headset
+- Gekoppelte Geräte und Profilstatus erfassen.
+- Systemseitigen Verbindungs-/Pairing-Flow einbinden.
+- Best-effort-Wiederverbindung und Audi routing testen.
+- Optional OEM-spezifische Integrationen nur nach Geräteprüfung.
+
+### Phase 5 – Skins, Handschuhe und Release
+- Sunlight-, Night-, Monochrome- und Classic-Skin.
+- Touch-/D-Pad-/Fernbedienungstests.
+- Tests auf realer Headunit und mit echten Motorrad-Handschuhen.
+- Akku-/Temperatur-/GPS-/Audio-Dauerlauf und Release-Checkliste.
+
+Jede Phase wird erst integriert, wenn Build und passende Tests erfolgreich sind. Zuerst lokal testen, CI nur gezielt einsetzen; keine unnötigen Build-Matrizen oder zeitgesteuerten Vollbuilds.
+
+## 12. Qualität und Sicherheit
+
+- GPS-Distanzberechnung mit simulierten Sprüngen, Drift, Aussetzern und Stillstand testen.
+- Fahrtzeit nach App-Neustart, Display-Aus und Wechsel in Android Auto prüfen.
+- Lokale Wiedergabe mit mehreren Codecs und SD-Karten-Berechtigungen testen.
+- Bluetooth-Fernbedienungen mit echten HID- und Media-Key-Geräten testen.
+- Audio-Ausgabe parallel zu Navigationsansagen und Telefon-/Systemtönen prüfen.
+- Radio-Verzeichnis bei DNS-/Netzausfall testen.
+- Handschuhbedienung bei Sonne, Regen-/Nachtprofil und Vibration prüfen.
+- GPS- und Medienfunktionen standardmäßig nur mit nachvollziehbarer Nutzerfreigabe aktivieren; Standortdaten bleiben lokal, solange kein GPX-Export oder eine andere ausdrückliche Freigabe aktiviert wird.
+- Keine komplexen Interaktionen während der Fahrt erzwingen. Keine Behauptung, die GPS-Anzeige sei ein zugelassener Fahrzeugtacho.
+
+## 13. Lizenz und Drittkomponenten
+
+Der Fork ist als Fork des Originalprojekts unter AGPL-3.0 gekennzeichnet. Copyright-, Lizenz- und Herkunftshinweise müssen erhalten bleiben. Abgeleitete Änderungen müssen die einschlägigen AGPL-Pflichten beachten, insbesondere bei Verteilung und Netzwerkbetrieb.
+
+Vor Aufnahme jeder Drittbibliothek wird deren Lizenz dokumentiert. Radio-Browser-Metadaten werden laut Projektseite als Public Domain bereitgestellt; die Radio-Browser-Serversoftware steht unter GPL. AndroidX Media3 ist ein AndroidX-Projekt; Lizenzdateien der verwendeten Version werden in der Dependency-Prüfung mitgeführt.
+
+## 14. Quellen
+
+- [Open Headunit – Originalprojekt und Nutzungs-/Buildhinweise](https://github.com/andreknieriem/open-headunit)
+- [Open Headunit – README](https://github.com/andreknieriem/open-headunit/blob/main/README.md)
+- [Android: Media3 ExoPlayer](https://developer.android.com/media/implement/playback-app)
+- [Android: Media3 MediaSession und Medien-Buttons](https://developer.android.com/reference/androidx/media3/session/MediaSession)
+- [Android: ExoPlayer unterstützte Formate](https://developer.android.com/media/media3/exoplayer/supported-formats)
+- [Android: ExoPlayer Mindestversionen](https://developer.android.com/media/media3/exoplayer/supported-devices)
+- [Android: Standortberechtigungen und Foreground Services](https://developer.android.com/develop/sensors-and-location/location/permissions)
+- [Android: Bluetooth-Geräte und Profile](https://developer.android.com/develop/connectivity/bluetooth/profiles)
+- [Radio Browser – Projekt, API und FAQ](https://www.radio-browser.info/)
+- [Radio Browser API-Dokumentation](https://docs.radio-browser.info/)
+
+---
+
+**Empfohlene Produktentscheidung:** Variante A als Code-/Build-Architektur, Variante B als eigenständige Dashboard-Erfahrung. Der Fork behält den Open-Headunit-Kern; die Moto-Edition wird ein klar abgegrenztes Produkt mit eigenen Funktionen und eigener Oberfläche.
