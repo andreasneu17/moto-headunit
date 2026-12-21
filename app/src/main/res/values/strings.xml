@@ -2311,4 +2311,30 @@
     <string name="moto_radio_clear_filter">CLEAR FILTERS</string>
 
     <string name="moto_player_artist_album_position">%1$s · %2$s</string>
+
+    <string name="moto_headset_title">HELMET HEADSET</string>
+    <string name="moto_headset_back">BACK</string>
+    <string name="moto_headset_loading">Reading Bluetooth devices…</string>
+    <string name="moto_headset_preferred">PREFERRED HELMET / INTERCOM</string>
+    <string name="moto_headset_none">No preferred headset selected</string>
+    <string name="moto_headset_pair">PAIR / CONNECT</string>
+    <string name="moto_headset_refresh">REFRESH</string>
+    <string name="moto_headset_paired_devices">PAIRED DEVICES</string>
+    <string name="moto_headset_permission_required">Bluetooth permission is required to list paired devices</string>
+    <string name="moto_headset_unavailable">Bluetooth adapter unavailable</string>
+    <string name="moto_headset_bluetooth_off">Bluetooth is switched off</string>
+    <string name="moto_headset_device_count">%1$d paired devices</string>
+    <string name="moto_headset_no_devices">No paired Bluetooth devices found. Pair your helmet headset in Android Bluetooth settings.</string>
+    <string name="moto_headset_connected">Connected</string>
+    <string name="moto_headset_disconnected">Not connected</string>
+    <string name="moto_headset_state_unknown">Connection status unavailable</string>
+    <string name="moto_headset_preferred_suffix"> · PREFERRED</string>
+    <string name="moto_headset_preferred_button">PREFERRED</string>
+    <string name="moto_headset_set_preferred">SET AS PREFERRED</string>
+    <string name="moto_headset_connect">CONNECT</string>
+    <string name="moto_headset_disconnect">DISCONNECT</string>
+    <string name="moto_headset_unknown_name">Unknown Bluetooth device</string>
+    <string name="moto_headset_grant_permission">GRANT BLUETOOTH PERMISSION</string>
+    <string name="moto_headset_system_note">Android and the head-unit Bluetooth stack control actual pairing and connection. Connect/Disconnect opens the system Bluetooth screen for the selected device. Previously paired headsets may reconnect automatically when supported by the system; Moto monitors and displays their connection state.</string>
+
 </resources>
