@@ -2390,4 +2390,9 @@
     <string name="moto_player_repeat_one">REPEAT: TRACK</string>
     <string name="moto_player_repeat_all">REPEAT: ALL</string>
 
+
+    <string name="moto_settings_headset_auto_reconnect">Automatically reconnect preferred helmet headset</string>
+    <string name="moto_settings_headset_auto_reconnect_summary">Try to reconnect the selected helmet/intercom after Bluetooth reconnects or the device becomes available.</string>
+    <string name="moto_settings_headset_auto_reconnect_help">Select a preferred paired headset in Helmet Headset settings first. Android manages normal reconnection on older versions. Android 16/17 can monitor associated-device presence; Android 17 can request reconnection after you approve the Companion Device association. Behavior depends on the head-unit Bluetooth stack and headset firmware.</string>
+
 </resources>
