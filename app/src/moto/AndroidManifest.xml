@@ -11,6 +11,22 @@
         android:label="Moto headUnit"
         android:usesCleartextTraffic="true"
         tools:replace="android:label">
+        <!-- Moto owns the media-button service route. Remove the generic projection service's
+             implicit route so AndroidX MediaButtonReceiver sees exactly one target service. -->
+        <service android:name=".aap.AapService" tools:node="merge">
+            <intent-filter tools:node="remove">
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </service>
+
+        <!-- The generic car-key receiver remains dynamically registered while the app is active,
+             but must not be a second manifest receiver for Media3's legacy media-button bridge. -->
+        <receiver android:name=".connection.carkey.CarKeyBroadcastReceiver" tools:node="merge">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" tools:node="remove" />
+            </intent-filter>
+        </receiver>
+
         <!-- Keep the existing Open Headunit offline Self Mode transport in the Moto flavor. -->
         <service
             android:name=".aap.DummyVpnService"
@@ -40,6 +56,9 @@
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>
         </service>
 
