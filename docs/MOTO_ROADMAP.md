@@ -301,7 +301,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [x] Optionalen automatischen Wiederverbindungsversuch für das zuvor bevorzugte Headset auf Android 17+ ergänzen; Cooldown verhindert schnelle Wiederholschleifen.
 - [x] Den 30-Sekunden-Cooldown und die Android-17-API-Schranke in eine gemeinsame, getestete Policy verlagern; der Hintergrunddienst und der Headset-Manager verwenden dieselben Regeln.
 - [x] Companion-Device-Presence-Service für Hintergrundereignisse (BLE-Reichweitenwechsel sowie Bluetooth-Verbindungs-/Trennereignisse) ergänzen; App-Prozess muss dabei nicht dauerhaft im Vordergrund bleiben.
-- [x] BLE-Reichweitenstatus auf API 36/37 lokal speichern und im Dashboard als „Headset in Reichweite“ anzeigen; direkte Verbindungsversuche bleiben auf API 37+ begrenzt.
+- [x] BLE-Reichweitenstatus auf API 36/37 lokal speichern und im Dashboard als „Headset in Reichweite“ anzeigen; direkte Verbindungsversuche bleiben auf API 37+ begrenzt. Der gespeicherte Status wird anhand des monotonen Zeitstempels und Android-Boot-Zählers gegen alte Werte nach Neustarts abgesichert.
 - [x] Systemische Presence-Beobachtung erst nach expliziter Companion-Zuordnung und nur bei aktivierter automatischer Wiederverbindung einschalten.
 - [ ] Verbindungs-/Trennablauf auf Android 17/API 37 und mindestens einer älteren Headunit-Version testen.
 - [ ] Profilverhalten mit Cardo, Sena und weiteren gängigen Helm-Intercoms prüfen; Hersteller-/Firmware-Unterschiede dokumentieren.
