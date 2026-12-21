@@ -24,7 +24,9 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.main.MainActivity
+import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.main.SettingsActivity
+import com.andrerinas.openheadunit.utils.Settings
 import com.andrerinas.openheadunit.moto.trip.MotoTripStore
 import com.andrerinas.openheadunit.moto.trip.MotoTripTrackingService
 import java.util.Locale
@@ -32,6 +34,7 @@ import java.util.Locale
 /** Motorcycle-first launch shell; the original MainActivity still owns every AA connection path. */
 class MotoDashboardActivity : AppCompatActivity() {
     private lateinit var speedValue: TextView
+    private lateinit var speedUnitLabel: TextView
     private lateinit var gpsStatus: TextView
     private lateinit var clockValue: TextView
     private lateinit var tripDistanceValue: TextView
@@ -79,7 +82,7 @@ class MotoDashboardActivity : AppCompatActivity() {
         override fun onLocationChanged(location: Location) {
             lastGpsUpdateElapsedRealtime = SystemClock.elapsedRealtime()
             if (location.hasSpeed()) {
-                speedValue.text = (location.speed * 3.6f).toInt().coerceAtLeast(0).toString()
+                renderSpeedKmh((location.speed * 3.6f).toInt().coerceAtLeast(0))
                 gpsStatus.text = if (location.hasAccuracy()) {
                     "GPS · Positionsgenauigkeit verfügbar"
                 } else {
@@ -107,6 +110,7 @@ class MotoDashboardActivity : AppCompatActivity() {
         super.onResume()
         clockHandler.removeCallbacks(clockTick)
         clockHandler.post(clockTick)
+        updateSpeedUnitLabel()
         ensureGpsPermission()
     }
 
@@ -157,7 +161,8 @@ class MotoDashboardActivity : AppCompatActivity() {
         tacho.addView(text("GPS-GESCHWINDIGKEIT", 13f, MUTED, true))
         speedValue = text("—", 96f, Color.WHITE, true).apply { includeFontPadding = false }
         tacho.addView(speedValue)
-        tacho.addView(text("km/h", 22f, ACCENT, true))
+        speedUnitLabel = text("km/h", 22f, ACCENT, true)
+        tacho.addView(speedUnitLabel)
         gpsStatus = text("GPS wird initialisiert …", 12f, MUTED)
         tacho.addView(gpsStatus)
         left.addView(tacho, LinearLayout.LayoutParams(-1, 0, 1f).apply {
@@ -237,7 +242,8 @@ class MotoDashboardActivity : AppCompatActivity() {
         tacho.addView(text("GPS-GESCHWINDIGKEIT", 14f, MUTED, true))
         speedValue = text("—", 104f, Color.WHITE, true).apply { includeFontPadding = false }
         tacho.addView(speedValue)
-        tacho.addView(text("km/h", 24f, ACCENT, true))
+        speedUnitLabel = text("km/h", 24f, ACCENT, true)
+        tacho.addView(speedUnitLabel)
         gpsStatus = text("GPS wird initialisiert …", 13f, MUTED)
         tacho.addView(gpsStatus)
         root.addView(tacho, LinearLayout.LayoutParams(-1, 0, 1f).apply {
@@ -311,16 +317,13 @@ class MotoDashboardActivity : AppCompatActivity() {
         ) return
 
         val snapshot = MotoTripStore.snapshot(this)
-        tripDistanceValue.text = String.format(
-            Locale.getDefault(), "%.1f km", snapshot.distanceMeters / 1_000.0
-        )
+        tripDistanceValue.text = formatTripDistance(snapshot.distanceMeters)
         tripDurationValue.text = formatDuration(snapshot.elapsedMillis)
         tripActionButton.text = if (snapshot.isRunning) "FAHRT PAUSIEREN" else "FAHRT STARTEN"
 
         if (snapshot.isRunning) {
             stopGpsUpdates()
-            val speed = snapshot.speedKmh
-            speedValue.text = speed?.toString() ?: "—"
+            renderSpeedKmh(snapshot.speedKmh)
             gpsStatus.text = if (speed != null) "GPS · Fahrtmessung aktiv" else "GPS · warte auf Fix"
         } else {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
@@ -335,6 +338,40 @@ class MotoDashboardActivity : AppCompatActivity() {
                 gpsStatus.text = "GPS · kein aktueller Fix"
             }
         }
+    }
+
+    private fun updateSpeedUnitLabel() {
+        if (!::speedUnitLabel.isInitialized) return
+        speedUnitLabel.text = when (App.provide(this).settings.motoSpeedUnit) {
+            Settings.MotoSpeedUnit.KMH -> "km/h"
+            Settings.MotoSpeedUnit.MPH -> "mph"
+            Settings.MotoSpeedUnit.KNOTS -> "kn"
+        }
+    }
+
+    private fun renderSpeedKmh(speedKmh: Int?) {
+        if (!::speedValue.isInitialized) return
+        updateSpeedUnitLabel()
+        if (speedKmh == null) {
+            speedValue.text = "—"
+            return
+        }
+        val displaySpeed = when (App.provide(this).settings.motoSpeedUnit) {
+            Settings.MotoSpeedUnit.KMH -> speedKmh.toDouble()
+            Settings.MotoSpeedUnit.MPH -> speedKmh * KMH_TO_MPH
+            Settings.MotoSpeedUnit.KNOTS -> speedKmh / KMH_PER_KNOT
+        }
+        speedValue.text = String.format(Locale.getDefault(), "%.0f", displaySpeed)
+    }
+
+    private fun formatTripDistance(distanceMeters: Double): String {
+        val settings = App.provide(this).settings
+        val (value, unit) = when (settings.motoDistanceUnit) {
+            Settings.MotoDistanceUnit.KILOMETERS -> distanceMeters / 1_000.0 to "km"
+            Settings.MotoDistanceUnit.MILES -> distanceMeters / METERS_PER_MILE to "mi"
+            Settings.MotoDistanceUnit.NAUTICAL_MILES -> distanceMeters / METERS_PER_NAUTICAL_MILE to "NM"
+        }
+        return String.format(Locale.getDefault(), "%.1f %s", value, unit)
     }
 
     private fun formatDuration(durationMillis: Long): String {
@@ -522,6 +559,10 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     companion object {
         private const val GPS_STALE_AFTER_MS = 10_000L
+        private const val KMH_TO_MPH = 0.621371
+        private const val KMH_PER_KNOT = 1.852
+        private const val METERS_PER_MILE = 1_609.344
+        private const val METERS_PER_NAUTICAL_MILE = 1_852.0
         private val ACCENT = Color.rgb(255, 194, 71)
         private val MUTED = Color.rgb(164, 179, 191)
         private val PANEL = Color.rgb(21, 32, 43)
