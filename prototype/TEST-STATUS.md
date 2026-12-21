@@ -78,3 +78,27 @@ Successful CI and emulator tests do not replace testing on a physical motorcycle
 - Long-running trip tracking, background execution and battery impact
 
 The APK is a debug prototype, not a production or Play Store release. Do not treat emulator tests as proof of hardware behavior.
+
+## Integration branch verification – run #59
+
+After synchronization, `moto-integration` completed its own workflow [#59](https://github.com/andreasneu17/moto-headunit/actions/runs/50757618729) successfully:
+
+- Moto debug APK assembled and unit tests passed.
+- APK package/signature verification passed.
+- Android 6 / API 23 and Android 16 / API 36 dashboard startup smoke tests passed.
+- Both the music-player and internet-radio dashboard button flows passed on both APIs.
+- The publication step was correctly skipped on `moto-integration`; the canonical APK remains published from `moto-development`.
+
+## General Android CI validation after manifest changes
+
+The temporary draft PR [#3](https://github.com/andreasneu17/moto-headunit/pull/3) triggered general Android CI [run #6](https://github.com/andreasneu17/moto-headunit/actions/runs/50758089314) against the current `moto-development` base. All jobs passed:
+
+- Generic GitHub debug APK build
+- Generic GitHub unit tests
+- Connection lifecycle host harness
+- Lint gate
+- Workflow/security/source checks and generated protobuf consistency
+- Dex/API compatibility check
+- Emulator startup smoke tests on API 16, 19, 21 and 23
+
+PR #3 was closed without merging after validation. Its branch contains only a temporary documentation marker and is not part of either Moto development branch.
