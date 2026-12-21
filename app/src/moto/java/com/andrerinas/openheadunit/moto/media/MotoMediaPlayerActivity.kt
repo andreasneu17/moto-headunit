@@ -181,7 +181,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
         statusText.gravity = Gravity.CENTER_VERTICAL
         root.addView(statusText, LinearLayout.LayoutParams(-1, dp(48)))
 
-        root.addView(button("MUSIKORDNER AUSWÄHLEN") {
+        root.addView(button(getString(R.string.moto_player_select_folder)) {
             treePicker.launch(MotoMusicLibrary.selectedTreeUri(this))
         }, LinearLayout.LayoutParams(-1, dp(72)).apply {
             topMargin = dp(6)
@@ -240,9 +240,9 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
 
     private fun showSavedFolderState() {
         statusText.text = if (MotoMusicLibrary.selectedTreeUri(this) == null) {
-            "Wähle Musik auf internem Speicher oder SD-Karte aus"
+            getString(R.string.moto_player_folder_prompt)
         } else {
-            "Gespeicherter Musikordner wird geladen …"
+            getString(R.string.moto_player_folder_loading)
         }
     }
 
@@ -298,7 +298,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
 
     private fun togglePlayback() {
         val player = controller ?: run {
-            statusText.text = "Musikdienst wird verbunden …"
+            statusText.text = getString(R.string.moto_player_service_connecting)
             connectController()
             return
         }
