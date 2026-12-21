@@ -1,0 +1,130 @@
+package com.andrerinas.openheadunit.moto.media
+
+import android.content.Context
+import android.net.Uri
+import androidx.documentfile.provider.DocumentFile
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import java.util.Locale
+
+/**
+ * User-selected local music tree. Storage access is limited to the folder URI granted via SAF;
+ * no broad storage permission or filesystem path assumptions are used.
+ */
+internal object MotoMusicLibrary {
+    private const val PREFS_NAME = "moto_music_library"
+    private const val KEY_TREE_URI = "tree_uri"
+    private const val MAX_TRACKS = 2_000
+    private const val MAX_DEPTH = 10
+
+    data class ScanResult(
+        val tracks: List<MediaItem>,
+        val folderName: String?,
+        val error: String? = null
+    )
+
+    fun saveSelectedTree(context: Context, uri: Uri): Boolean {
+        return try {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+            preferences(context).edit().putString(KEY_TREE_URI, uri.toString()).apply()
+            true
+        } catch (_: SecurityException) {
+            false
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
+
+    fun selectedTreeUri(context: Context): Uri? =
+        preferences(context).getString(KEY_TREE_URI, null)?.let(Uri::parse)
+
+    fun clearSelectedTree(context: Context) {
+        val uri = selectedTreeUri(context)
+        if (uri != null) {
+            try {
+                context.contentResolver.releasePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) {
+                // A user may already have revoked this folder permission in Android Settings.
+            }
+        }
+        preferences(context).edit().remove(KEY_TREE_URI).apply()
+    }
+
+    fun scan(context: Context): ScanResult {
+        val uri = selectedTreeUri(context) ?: return ScanResult(emptyList(), null, "Kein Musikordner ausgewählt")
+        val root = try {
+            DocumentFile.fromTreeUri(context, uri)
+        } catch (_: Exception) {
+            null
+        } ?: return ScanResult(emptyList(), null, "Der ausgewählte Ordner ist nicht mehr verfügbar")
+
+        if (!root.canRead()) {
+            return ScanResult(emptyList(), root.name, "Keine Leseberechtigung für diesen Ordner")
+        }
+
+        val files = mutableListOf<DocumentFile>()
+        try {
+            collectAudioFiles(root, 0, files)
+        } catch (_: SecurityException) {
+            return ScanResult(emptyList(), root.name, "Der Zugriff auf den Musikordner wurde widerrufen")
+        } catch (_: Exception) {
+            return ScanResult(emptyList(), root.name, "Der Musikordner konnte nicht vollständig gelesen werden")
+        }
+
+        val items = files
+            .sortedBy { it.name.orEmpty().lowercase(Locale.ROOT) }
+            .mapNotNull { file ->
+                val uriForFile = file.uri
+                val name = file.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                MediaItem.Builder()
+                    .setMediaId(uriForFile.toString())
+                    .setUri(uriForFile)
+                    .setMediaMetadata(
+                        MediaMetadata.Builder()
+                            .setTitle(name.substringBeforeLast('.', name))
+                            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+                            .build()
+                    )
+                    .build()
+            }
+
+        return ScanResult(items, root.name)
+    }
+
+    private fun collectAudioFiles(
+        directory: DocumentFile,
+        depth: Int,
+        output: MutableList<DocumentFile>
+    ) {
+        if (depth > MAX_DEPTH || output.size >= MAX_TRACKS || !directory.isDirectory) return
+
+        directory.listFiles().forEach { child ->
+            if (output.size >= MAX_TRACKS) return
+            when {
+                child.isDirectory -> collectAudioFiles(child, depth + 1, output)
+                child.isFile && isSupportedAudio(child) -> output.add(child)
+            }
+        }
+    }
+
+    private fun isSupportedAudio(file: DocumentFile): Boolean {
+        val name = file.name ?: return false
+        val extension = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        if (extension in SUPPORTED_EXTENSIONS) return true
+        return file.type?.startsWith("audio/", ignoreCase = true) == true
+    }
+
+    private fun preferences(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    private val SUPPORTED_EXTENSIONS = setOf(
+        "mp3", "m4a", "m4b", "aac", "flac", "wav", "ogg", "oga", "opus",
+        "3gp", "amr", "mid", "midi", "mka", "mp4", "webm"
+    )
+}
