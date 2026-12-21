@@ -213,6 +213,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
                 preferences.edit().putBoolean(KEY_AUTO_RECONNECT, !enabled).apply()
                 updateAutoReconnectButton()
                 if (!enabled) {
+                    clearBlePresenceState()
                     stopPresenceObservation()
                 } else {
                     preferredDevice()?.let { ensurePresenceAssociation(it) }
@@ -365,6 +366,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             else getString(R.string.moto_headset_set_preferred)
         ) {
             stopPresenceObservation()
+            clearBlePresenceState()
             preferences.edit()
                 .putString(KEY_PREFERRED_ADDRESS, device.address)
                 .putBoolean(
@@ -385,6 +387,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             val currentPreferred = preferences.getString(KEY_PREFERRED_ADDRESS, null)
             if (!currentPreferred.equals(device.address, ignoreCase = true)) {
                 stopPresenceObservation()
+                clearBlePresenceState()
                 preferences.edit()
                     .putString(KEY_PREFERRED_ADDRESS, device.address)
                     // Selecting a different device from the manual connect button must not
@@ -397,6 +400,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             }
             if (connected == true) {
                 preferences.edit().putBoolean(KEY_AUTO_RECONNECT, false).apply()
+                clearBlePresenceState()
                 stopPresenceObservation()
                 requestDeviceDisconnection(device)
             } else {
@@ -422,6 +426,13 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
     private fun updateAutoReconnectButton() {
         autoReconnectButton?.text = autoReconnectLabel()
+    }
+
+    private fun clearBlePresenceState() {
+        preferences.edit()
+            .putBoolean(KEY_BLE_PRESENT, false)
+            .putLong(KEY_BLE_PRESENCE_UPDATED, SystemClock.elapsedRealtime())
+            .apply()
     }
 
     @SuppressLint("MissingPermission")
@@ -869,6 +880,8 @@ class MotoHeadsetActivity : AppCompatActivity() {
         private const val KEY_PRESENCE_OBSERVING = "presence_observing"
         private const val KEY_PRESENCE_OBSERVED_ADDRESS = "presence_observed_address"
         private const val KEY_LAST_AUTO_ATTEMPT = "last_auto_attempt_elapsed"
+        private const val KEY_BLE_PRESENT = "preferred_ble_present"
+        private const val KEY_BLE_PRESENCE_UPDATED = "preferred_ble_presence_updated_elapsed"
         private const val CONNECTION_REQUEST_TIMEOUT_MS = 15_000L
     }
 }
