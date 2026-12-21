@@ -22,8 +22,8 @@
         <!-- The generic car-key receiver remains dynamically registered while the app is active,
              but must not be a second manifest receiver for Media3's legacy media-button bridge. -->
         <receiver android:name=".connection.carkey.CarKeyBroadcastReceiver" tools:node="merge">
-            <intent-filter>
-                <action android:name="android.intent.action.MEDIA_BUTTON" tools:node="remove" />
+            <intent-filter tools:node="remove">
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>
         </receiver>
 
