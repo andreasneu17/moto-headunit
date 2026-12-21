@@ -267,10 +267,18 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [ ] Stream-Codec-Wechsel, HLS, HTTP-Weiterleitungen und längere Wiedergabe auf realer Headunit testen.
 
 ### Phase 4 – Helm-Headset
-- Gekoppelte Geräte und Profilstatus erfassen.
-- Systemseitigen Verbindungs-/Pairing-Flow einbinden.
-- Best-effort-Wiederverbindung und Audi routing testen.
-- Optional OEM-spezifische Integrationen nur nach Geräteprüfung.
+- [x] Eigene handschuhfreundliche Headset-Verwaltung im Moto-Cockpit; gekoppelte Geräte, Gerätenamen und Verbindungsstatus anzeigen.
+- [x] Bevorzugtes Helm-/Intercom-Gerät lokal speichern.
+- [x] Bluetooth-Berechtigung ab Android 12 zur Laufzeit anfordern.
+- [x] Android-System-Bluetooth-Einstellungen als versionsübergreifenden Pairing-/Fallback-Pfad einbinden.
+- [x] Android 17/API 37: öffentliche `BluetoothDevice.connect()`-Funktion per Laufzeitprüfung für bereits gekoppelte bevorzugte Geräte integrieren.
+- [x] Android 17/API 37: direkte `disconnect()`-Funktion nur nach nutzerbestätigter Companion-Device-Zuordnung integrieren; die Android-API verlangt diese Zuordnung oder Systemprivilegien.
+- [x] Optionalen automatischen Wiederverbindungsversuch für das zuvor bevorzugte Headset auf Android 17+ ergänzen; Cooldown verhindert schnelle Wiederholschleifen.
+- [ ] Verbindungs-/Trennablauf auf Android 17/API 37 und mindestens einer älteren Headunit-Version testen.
+- [ ] Profilverhalten mit Cardo, Sena und weiteren gängigen Helm-Intercoms prüfen; Hersteller-/Firmware-Unterschiede dokumentieren.
+- [ ] Automatische Wiederverbindung nach Neustart, Reichweitenverlust und längerer Standzeit testen.
+- [ ] Audio-Routing und gleichzeitige Android-Auto-Verbindung auf echter Hardware testen.
+- [ ] Optional OEM-spezifische Integrationen nur nach Geräteprüfung.
 
 ### Phase 5 – Skins, Handschuhe und Release
 - Sunlight-, Night-, Monochrome- und Classic-Skin.
@@ -286,6 +294,7 @@ Jede Phase wird erst integriert, wenn Build und passende Tests erfolgreich sind.
 - Fahrtzeit nach App-Neustart, Display-Aus und Wechsel in Android Auto prüfen.
 - Lokale Wiedergabe mit mehreren Codecs und SD-Karten-Berechtigungen testen.
 - Bluetooth-Fernbedienungen mit echten HID- und Media-Key-Geräten testen.
+- Helm-Headsets: Companion-Zuordnung, direkte Android-17-Profilverbindung und Rückfall auf System-Bluetooth auf realer Hardware testen.
 - Audio-Ausgabe parallel zu Navigationsansagen und Telefon-/Systemtönen prüfen.
 - Radio-Verzeichnis bei DNS-/Netzausfall testen.
 - Handschuhbedienung bei Sonne, Regen-/Nachtprofil und Vibration prüfen.
