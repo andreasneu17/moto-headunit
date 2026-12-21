@@ -34,6 +34,7 @@ import com.andrerinas.openheadunit.moto.trip.MotoTripStore
 import com.andrerinas.openheadunit.moto.trip.MotoTripTrackingService
 import com.andrerinas.openheadunit.moto.units.MotoUnitConversion
 import com.andrerinas.openheadunit.utils.BluetoothHelper
+import com.andrerinas.openheadunit.utils.Settings
 import java.util.Locale
 
 /** Motorcycle-first launch shell; the original MainActivity still owns every AA connection path. */
@@ -55,6 +56,7 @@ class MotoDashboardActivity : AppCompatActivity() {
     private lateinit var totalSummaryValue: TextView
     private lateinit var tripActionButton: TextView
     private lateinit var headsetButton: TextView
+    private var appliedSkin: Settings.MotoSkin? = null
     private val headsetPreferences by lazy {
         getSharedPreferences("moto_helmet_settings", MODE_PRIVATE)
     }
@@ -133,6 +135,7 @@ class MotoDashboardActivity : AppCompatActivity() {
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         setContentView(buildDashboard())
+        appliedSkin = App.provide(this).settings.motoSkin
     }
 
     override fun onStart() {
@@ -160,6 +163,13 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        val selectedSkin = App.provide(this).settings.motoSkin
+        if (appliedSkin != null && appliedSkin != selectedSkin) {
+            appliedSkin = selectedSkin
+            recreate()
+            return
+        }
+        appliedSkin = selectedSkin
         clockHandler.removeCallbacks(clockTick)
         clockHandler.post(clockTick)
         updateSpeedUnitLabel()
