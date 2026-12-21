@@ -1,5 +1,6 @@
 # Changelog
 ### 4.2.3 (unreleased)
+- Moto headUnit: use Android 16/API 36 companion BLE appeared/disappeared events to show whether the preferred dual-mode headset is in range on the cockpit; direct reconnect attempts remain gated to Android 17/API 37 and the option is labelled as presence monitoring on API 36.
 - Moto headUnit: persist local music folder selection changes before releasing the previous SAF grant; clearing the folder now removes the stored URI before releasing access, avoiding a stale selection without permission after a failed preference write.
 - Moto headUnit: allow Android companion-device presence observation to restart for the same headset after best-effort cleanup cleared the active-observation flag but retained the device address.
 - Moto headUnit: release the previous local music folder's persisted Storage Access Framework read grant after a replacement folder is successfully selected, avoiding accumulated stale permissions while preserving access if the new selection fails.
