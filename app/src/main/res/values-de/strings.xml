@@ -2236,4 +2236,11 @@
     <string name="moto_settings_headset">Helm-Headset / Intercom</string>
     <string name="moto_settings_headset_summary">Bevorzugtes Headset auswählen und Verbindung verwalten.</string>
 
+
+    <string name="moto_dashboard_headset_not_selected">HELM-HEADSET AUSWÄHLEN</string>
+    <string name="moto_dashboard_headset_not_paired">HEADSET NICHT GEKOPPELT</string>
+    <string name="moto_dashboard_headset_connected">HELM VERBUNDEN</string>
+    <string name="moto_dashboard_headset_disconnected">HELM VERBINDEN</string>
+    <string name="moto_dashboard_headset_status_unknown">HEADSET-STATUS UNBEKANNT</string>
+
 </resources>
