@@ -2244,4 +2244,27 @@
     <string name="moto_distance_unit_miles">Miles (mi)</string>
     <string name="moto_distance_unit_nautical">Nautical miles (NM)</string>
 
+
+    <string name="moto_player_title">MUSIC PLAYER</string>
+    <string name="moto_player_back">BACK</string>
+    <string name="moto_player_folder_prompt">Choose music from internal storage or SD card</string>
+    <string name="moto_player_folder_loading">Reading music folder…</string>
+    <string name="moto_player_folder_access_error">Could not keep access to this folder</string>
+    <string name="moto_player_folder_searching">Searching for music files…</string>
+    <string name="moto_player_folder_selected">%1$d tracks · %2$s</string>
+    <string name="moto_player_no_tracks">No supported music files found</string>
+    <string name="moto_player_service_error">Music service could not be started</string>
+    <string name="moto_player_connection_error">Could not connect to music player</string>
+    <string name="moto_player_select_folder">SELECT MUSIC FOLDER</string>
+    <string name="moto_player_no_title">No track selected</string>
+    <string name="moto_player_choose_track">Choose a music folder and a track</string>
+    <string name="moto_player_play">PLAY</string>
+    <string name="moto_player_pause">PAUSE</string>
+    <string name="moto_player_previous">PREVIOUS</string>
+    <string name="moto_player_next">NEXT</string>
+    <string name="moto_player_track_list">TRACK LIST</string>
+    <string name="moto_player_track_position">Track %1$d of %2$d</string>
+    <string name="moto_player_track_row">%1$d. %2$s</string>
+    <string name="moto_player_service_connecting">Connecting to music service…</string>
+
 </resources>
