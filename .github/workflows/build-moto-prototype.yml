@@ -9,6 +9,7 @@ on:
       - moto-integration
     paths:
       - ".github/workflows/build-moto-prototype.yml"
+      - ".github/scripts/moto-emulator-smoke.sh"
       - "app/**"
       - "contract/**"
       - "gradle/**"
@@ -123,6 +124,17 @@ jobs:
         continue-on-error: true
         run: ./gradlew :app:testMotoDebugUnitTest --no-daemon --stacktrace
 
+      - name: Upload Moto unit test report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: moto-unit-test-report-${{ github.sha }}
+          path: |
+            app/build/reports/tests/testMotoDebugUnitTest
+            app/build/test-results/testMotoDebugUnitTest
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Verify APK package, launcher and signature
         id: verify
         if: ${{ always() && steps.build_apk.outcome == 'success' }}
@@ -228,3 +240,53 @@ jobs:
         run: |
           echo "::error::Moto unit tests failed. The APK artifact was still published for inspection."
           exit 1
+  moto-emulator-smoke:
+    name: Moto startup on API ${{ matrix.api-level }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [23, 36]
+
+    steps:
+      - name: Checkout selected source commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Download Moto debug APK
+        uses: actions/download-artifact@v8
+        with:
+          name: moto-headunit-prototype-${{ github.sha }}
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start Moto dashboard on emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        env:
+          API_LEVEL: ${{ matrix.api-level }}
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: default
+          arch: ${{ matrix.api-level == 23 && 'x86' || 'x86_64' }}
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash .github/scripts/moto-emulator-smoke.sh
+
+      - name: Upload Moto emulator diagnostics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: moto-smoke-api-${{ matrix.api-level }}
+          path: smoke/
+          if-no-files-found: warn
+          retention-days: 14
+
