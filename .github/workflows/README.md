@@ -1,5 +1,13 @@
 # Continuous Integration
 
+## `build-moto-prototype.yml` — Moto prototype APK
+
+Runs only on pushes that change Android/Gradle source on `moto-development`, or when manually started from that branch. It builds `motoDebug` with the pinned JDK 21, Android SDK 36, NDK 29 and CMake 3.22.1 toolchain, runs `testMotoDebugUnitTest`, verifies the generated package/launcher/signature and uploads the installable APK as a 30-day Actions artifact.
+
+After the artifact is uploaded, the workflow refreshes the branch tip and commits the APK to `prototype/moto-headunit-prototype.apk` when it is below the safe GitHub single-file threshold. The build metadata lives in `prototype/BUILD-INFO.md`. A stable cached debug keystore is used for repeatable prototype updates; this is not a production signing key. The workflow never builds or pushes to `main`.
+
+The repository's default branch is `moto-development`, so a new Google AI Studio GitHub import starts from the intended development branch. See [Moto + Google AI Studio](../../docs/MOTO_AI_STUDIO.md).
+
 ## `android-ci.yml` — Android CI
 
 Runs on every pull request and on pushes to `main`. The jobs run in parallel:
