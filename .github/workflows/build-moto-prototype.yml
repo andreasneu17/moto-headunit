@@ -1,0 +1,173 @@
+name: Build Moto prototype APK
+
+run-name: Moto prototype APK · ${{ github.ref_name }} · ${{ github.sha }}
+
+on:
+  push:
+    branches:
+      - moto-development
+    paths:
+      - ".github/workflows/build-moto-prototype.yml"
+      - "app/**"
+      - "contract/**"
+      - "gradle/**"
+      - "gradlew"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moto-prototype-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build, test and publish Moto debug APK
+    if: github.ref == 'refs/heads/moto-development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout moto-development
+        uses: actions/checkout@v7
+        with:
+          ref: moto-development
+          persist-credentials: true
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: ""
+
+      - name: Install pinned Android SDK, NDK and CMake
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if sdkmanager \
+              "platform-tools" \
+              "platforms;android-36" \
+              "build-tools;36.0.0" \
+              "ndk;29.0.14206865" \
+              "cmake;3.22.1"; then
+              exit 0
+            fi
+            echo "SDK package installation attempt ${attempt} failed; retrying in 15 seconds..." >&2
+            sleep 15
+          done
+          echo "Could not install the pinned Android build packages." >&2
+          exit 1
+
+      # Reuse the same non-release debug certificate between prototype builds. This lets
+      # the rider install a newer APK over the previous prototype without uninstalling it.
+      - name: Restore persistent Moto prototype debug signing key
+        uses: actions/cache@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: moto-prototype-debug-keystore-v1
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Build Moto debug APK and run Moto unit tests
+        run: |
+          chmod +x ./gradlew
+          ./gradlew \
+            :app:assembleMotoDebug \
+            :app:testMotoDebugUnitTest \
+            --no-daemon \
+            --stacktrace
+
+      - name: Verify APK package, launcher and signature
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find app/build/outputs/apk/moto/debug -maxdepth 1 -type f -name "*.apk" -print)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "Expected exactly one Moto debug APK; found ${#apks[@]}." >&2
+            printf '%s\n' "${apks[@]}"
+            exit 1
+          fi
+          apk="${apks[0]}"
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          apksigner="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$aapt" dump badging "$apk" | tee build-moto-apk-badging.txt
+          grep -F "package: name='com.andrerinas.headunitrevived.moto'" build-moto-apk-badging.txt
+          grep -F "application-label:'Moto headUnit'" build-moto-apk-badging.txt
+          "$apksigner" verify --verbose "$apk"
+          echo "apk_path=$apk" >> "$GITHUB_OUTPUT"
+          echo "apk_size=$(stat -c '%s' "$apk")" >> "$GITHUB_OUTPUT"
+          echo "apk_sha256=$(sha256sum "$apk" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+
+      - name: Upload installable Moto prototype APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: moto-headunit-prototype-${{ github.sha }}
+          path: |
+            ${{ steps.verify.outputs.apk_path }}
+            build-moto-apk-badging.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish latest prototype APK to moto-development
+        shell: bash
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          APK_PATH: ${{ steps.verify.outputs.apk_path }}
+          APK_SIZE: ${{ steps.verify.outputs.apk_size }}
+          APK_SHA256: ${{ steps.verify.outputs.apk_sha256 }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p prototype
+          max_git_blob_bytes=$((90 * 1024 * 1024))
+          if [ "$APK_SIZE" -le "$max_git_blob_bytes" ]; then
+            cp "$APK_PATH" prototype/moto-headunit-prototype.apk
+            apk_status="APK is committed in this branch at prototype/moto-headunit-prototype.apk."
+            git add -f prototype/moto-headunit-prototype.apk
+          else
+            # Keep the repository below GitHub's single-file push limit. The complete APK
+            # remains downloadable from this workflow's artifact above.
+            rm -f prototype/moto-headunit-prototype.apk
+            apk_status="APK exceeds the safe Git blob size and is available as the workflow artifact only."
+            git rm -f --ignore-unmatch prototype/moto-headunit-prototype.apk || true
+          fi
+
+          cat > prototype/BUILD-INFO.md <<EOF
+          # Moto headUnit prototype build
+
+          - Source branch: `moto-development`
+          - Source commit: `$SOURCE_SHA`
+          - Workflow run: [$GITHUB_RUN_NUMBER]($RUN_URL)
+          - Variant: `motoDebug` (debug certificate; not a release build)
+          - Package: `com.andrerinas.headunitrevived.moto`
+          - APK size: `$APK_SIZE` bytes
+          - SHA-256: `$APK_SHA256`
+          - Result: $apk_status
+          - Artifact retention: 30 days in GitHub Actions.
+
+          Install/preview instructions are in [README.md](README.md).
+          EOF
+
+          git add prototype/BUILD-INFO.md
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "build(moto): publish prototype APK"
+            git push origin "HEAD:moto-development"
+          else
+            echo "Prototype output is already up to date."
+          fi
