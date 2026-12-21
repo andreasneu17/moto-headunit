@@ -52,6 +52,7 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
             DevicePresenceEvent.EVENT_BLE_APPEARED -> prefs.edit()
                 .putBoolean(KEY_BLE_PRESENT, true)
                 .putLong(KEY_BLE_PRESENCE_UPDATED, now)
+                .putLong(KEY_BLE_PRESENCE_BOOT_COUNT, currentBootCount())
                 .apply()
             DevicePresenceEvent.EVENT_BLE_DISAPPEARED -> prefs.edit()
                 .putBoolean(KEY_BLE_PRESENT, false)
@@ -66,6 +67,19 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
             event.event != DevicePresenceEvent.EVENT_BT_DISCONNECTED
         ) return
         attemptConnect(preferredAddress, prefs)
+    }
+
+    private fun currentBootCount(): Long {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return -1L
+        return try {
+            android.provider.Settings.Global.getInt(
+                contentResolver,
+                android.provider.Settings.Global.BOOT_COUNT,
+                -1
+            ).toLong()
+        } catch (_: Exception) {
+            -1L
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -143,6 +157,7 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
         private const val KEY_LAST_AUTO_ATTEMPT = "last_auto_attempt_elapsed"
         private const val KEY_BLE_PRESENT = "preferred_ble_present"
         private const val KEY_BLE_PRESENCE_UPDATED = "preferred_ble_presence_updated_elapsed"
+        private const val KEY_BLE_PRESENCE_BOOT_COUNT = "preferred_ble_presence_boot_count"
         private const val ANDROID_17_API = 37
     }
 }
