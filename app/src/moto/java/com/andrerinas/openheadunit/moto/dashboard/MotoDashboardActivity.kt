@@ -3,6 +3,7 @@ package com.andrerinas.openheadunit.moto.dashboard
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
@@ -95,7 +96,96 @@ class MotoDashboardActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun buildDashboard(): View {
+    private fun buildDashboard(): View =
+        if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            buildLandscapeDashboard()
+        } else {
+            buildPortraitDashboard()
+        }
+
+    private fun buildLandscapeDashboard(): View {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            setBackgroundColor(Color.rgb(8, 13, 18))
+        }
+
+        val left = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(text("MOTO HEADUNIT", 17f, Color.WHITE, true), weightParams(1f))
+        left.addView(header, LinearLayout.LayoutParams(-1, dp(40)))
+
+        val tacho = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = panelBackground()
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+        }
+        tacho.addView(text("GPS-GESCHWINDIGKEIT", 13f, MUTED, true))
+        speedValue = text("—", 96f, Color.WHITE, true).apply { includeFontPadding = false }
+        tacho.addView(speedValue)
+        tacho.addView(text("km/h", 22f, ACCENT, true))
+        gpsStatus = text("GPS wird initialisiert …", 12f, MUTED)
+        tacho.addView(gpsStatus)
+        left.addView(tacho, LinearLayout.LayoutParams(-1, 0, 1f).apply {
+            topMargin = dp(6)
+            bottomMargin = dp(8)
+        })
+
+        left.addView(actionButton("VERBINDUNG STARTEN", ACCENT, Color.BLACK) {
+            startActivity(Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_MOTO_START_CONNECTION, true))
+        }, LinearLayout.LayoutParams(-1, dp(68)))
+
+        root.addView(left, weightParams(1.35f, end = dp(8)))
+
+        val right = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        val rightHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        rightHeader.addView(text("UHRZEIT", 13f, MUTED, true), weightParams(1f))
+        clockValue = text("--:--", 22f, ACCENT, true)
+        rightHeader.addView(clockValue)
+        right.addView(rightHeader, LinearLayout.LayoutParams(-1, dp(40)))
+
+        val tripRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        tripRow.addView(infoPanel("TAGES-KM", "Noch nicht aktiv"), weightParams(1f, end = dp(5)))
+        tripRow.addView(infoPanel("FAHRTZEIT", "Noch nicht aktiv"), weightParams(1f, start = dp(5)))
+        right.addView(tripRow, LinearLayout.LayoutParams(-1, dp(68)).apply { topMargin = dp(6) })
+
+        val featureRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        featureRow.addView(infoPanel("MUSIK / RADIO", "In Entwicklung"), weightParams(1f, end = dp(5)))
+        featureRow.addView(infoPanel("HELM-HEADSET", "System-Pairing"), weightParams(1f, start = dp(5)))
+        right.addView(featureRow, LinearLayout.LayoutParams(-1, dp(68)).apply { topMargin = dp(8) })
+
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        bottom.addView(actionButton("BLUETOOTH", PANEL_LIGHT, Color.WHITE) {
+            openBluetoothSettings()
+        }, weightParams(1f, end = dp(5)))
+        bottom.addView(actionButton("EINSTELLUNGEN", PANEL_LIGHT, Color.WHITE) {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }, weightParams(1f, start = dp(5)))
+        right.addView(bottom, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(8) })
+
+        root.addView(right, weightParams(1f, start = dp(8)))
+        return root
+    }
+
+    private fun buildPortraitDashboard(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -124,7 +214,8 @@ class MotoDashboardActivity : AppCompatActivity() {
         gpsStatus = text("GPS wird initialisiert …", 13f, MUTED)
         tacho.addView(gpsStatus)
         root.addView(tacho, LinearLayout.LayoutParams(-1, 0, 1f).apply {
-            topMargin = dp(8); bottomMargin = dp(8)
+            topMargin = dp(8)
+            bottomMargin = dp(8)
         })
 
         val tripRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -133,8 +224,8 @@ class MotoDashboardActivity : AppCompatActivity() {
         root.addView(tripRow, LinearLayout.LayoutParams(-1, dp(76)))
 
         val features = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        features.addView(infoPanel("MUSIK & RADIO", "Player folgt in Phase 2/3"), weightParams(1f, end = dp(6)))
-        features.addView(infoPanel("HELM-HEADSET", "System-Pairing verfügbar"), weightParams(1f, start = dp(6)))
+        features.addView(infoPanel("MUSIK & RADIO", "In Entwicklung"), weightParams(1f, end = dp(6)))
+        features.addView(infoPanel("HELM-HEADSET", "System-Pairing"), weightParams(1f, start = dp(6)))
         root.addView(features, LinearLayout.LayoutParams(-1, dp(76)).apply { topMargin = dp(8) })
 
         root.addView(actionButton("AUSGEWÄHLTE VERBINDUNG STARTEN", ACCENT, Color.BLACK) {
