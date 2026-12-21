@@ -16,7 +16,7 @@ It runs on Android 4.1 and newer (Android 5.0 and newer for the Play Store build
 
 ## Moto headUnit edition
 
-This fork adds a motorcycle-first launcher and dashboard while retaining the original Open Headunit connection engine. The Moto build is a separate install (application ID suffix `.moto`) and requires Android 6.0 / API 23 or newer. The cockpit now includes a live GPS speed display, a persistent GPS trip computer with start/pause/reset, and a unit selector for km/h, mph, knots, kilometres, miles and nautical miles. Connection requests continue through the existing USB/Wi-Fi/Self Mode flow. The local music player, Internet radio, dedicated headset management and the full glove-friendly skin system are still being developed.
+This fork adds a motorcycle-first launcher and dashboard while retaining the original Open Headunit connection engine. The Moto build is a separate install (application ID suffix `.moto`) and requires Android 6.0 / API 23 or newer. The cockpit now includes a live GPS speed display, a persistent GPS trip computer with start/pause/reset, and a unit selector for km/h, mph, knots, kilometres, miles and nautical miles. Connection requests continue through the existing USB/Wi-Fi/Self Mode flow. The first local music player increment is now included: choose a music folder on internal storage or SD card, browse supported audio files, and control playback through a separate Media3 session. Internet radio, richer library metadata/playlists, dedicated headset management and the full glove-friendly skin system are still being developed.
 
 Build the Moto debug APK and run its flavour-specific unit tests with:
 
