@@ -147,6 +147,7 @@ Umsetzung:
 1. Serverliste nach API-Dokumentation dynamisch ermitteln; keinen einzelnen Server als dauerhaften Endpunkt hardcodieren.
    - DNS-Servernamen werden auf eine einzelne gültige Subdomain mit begrenzter DNS-Label-Länge normalisiert; JSON-Fallback und persistierter Servercache akzeptieren ausschließlich HTTPS-Basen ohne Credentials, Port oder Zusatzpfad.
    - Antwortkörper beim Lesen auf 4 MiB begrenzen und Suchergebnisse anhand einer Anforderungs-ID schützen, damit übergroße Antworten oder verspätete parallele Suchläufe die Oberfläche nicht destabilisieren bzw. überschreiben.
+   - Eine neuere Suche trennt zusätzlich die aktive HTTP-Verbindung des vorherigen Suchlaufs; Favoritenwechsel und endgültiges Schließen brechen ebenfalls ab, während ein lediglich verdeckter Screen sein Ergebnis noch im Hintergrund übernehmen darf.
 2. Einen aussagekräftigen User-Agent mit App-Name und Version senden.
 3. Senderlisten paginiert und bedarfsgerecht laden; nicht bei jedem Start die komplette Datenbank abrufen.
 4. Favoriten, zuletzt gehört und letzte Katalogabfrage lokal zwischenspeichern.
