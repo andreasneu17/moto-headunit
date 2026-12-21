@@ -10,7 +10,7 @@ Der Fork wurde am 20. Dezember 2026 angelegt. Sein `main`-Branch steht aktuell a
 
 - `9b676f57f10c840322d4ac243527b1fb26e1dd65`
 - Das Repository ist Kotlin-basiert und verwendet AGPL-3.0.
-- Der Fork enthält derzeit noch keine Moto-spezifischen Codeänderungen.
+- Der Branch `moto-development` enthält inzwischen die erste getrennte Moto-Buildvariante und ein erstes Cockpit-Grundgerüst; `main` bleibt bis auf Weiteres unverändert und ist mit dem Upstream synchron.
 - Das Original hat bereits eine umfangreiche Start-/Einstellungsoberfläche, Android-Auto- und experimentelle CarPlay-Unterstützung, Bluetooth-/Audioverarbeitung, ein Tasten-Mapping und Tag-/Nachtanpassungen.
 
 Wichtige vorhandene Anknüpfungspunkte:
@@ -59,13 +59,17 @@ Bevorzugtes Ziel:
 
 ### Eigene Buildvariante
 
-Empfohlen wird eine zusätzliche Gradle-Produktdimension `edition` mit `standard` und `moto`, zusätzlich zur existierenden Dimension `distribution` (GitHub/Play Store). Daraus entstehen getrennte Standard- und Moto-Artefakte, ohne die normale Ausgabe mit Motorrad-Abhängigkeiten zu belasten.
+Erster Umsetzungsschritt: Die vorhandene Gradle-Flavor-Dimension `distribution` wurde bewusst beibehalten, damit die Aufgaben `assembleGithubDebug` und `assemblePlaystoreDebug` des Originals unverändert bleiben. Eine zusätzliche Flavor `moto` erzeugt `assembleMotoDebug`; sie erhält `applicationIdSuffix = ".moto"`, `versionNameSuffix = "-moto"` und `minSdk = 23`. Die vorhandenen GitHub- und Play-Store-Flavors bleiben mit ihren bisherigen Mindestversionen erhalten. Ein BuildConfig-Flag `MOTO_EDITION` kennzeichnet die Edition.
 
-Media3/ExoPlayer benötigt für die aktuellen Audio-Anwendungsfälle mindestens Android API 23. Deshalb sollte nur die Moto-Edition minSdk 23 erhalten; der bisherige Standard-Build soll seine bisherige Kompatibilität behalten. Die Änderung der Flavor-Dimension ändert allerdings auch die Namen der Build-Varianten und muss in Gradle-Tasks, Workflows, Release-Dateinamen und Dokumentation mitgezogen werden.
+Das ist eine pragmatische erste Trennung in einem einzigen APK-/Build-Modul. Falls später separate Moto-GitHub- und Moto-Play-Store-Ausgaben nötig werden, kann eine zweite Flavor-Dimension `edition` ergänzt werden. Die Umstellung sollte erst erfolgen, wenn die Auswirkungen auf sämtliche CI-/Release-Aufgaben bekannt sind.
 
 ## 3. Dashboard vor Android Auto
 
-Die Moto-Edition erhält eine eigene, große und klar strukturierte Dashboard-Ansicht als Start-/Rückkehrfläche, solange keine Projektion angezeigt wird.
+**Erste Umsetzung vorhanden:** `app/src/moto/java/com/andrerinas/openheadunit/moto/dashboard/MotoDashboardActivity.kt` stellt einen eigenen Launcher für die Moto-Edition bereit. Der Moto-Manifest-Overlay entfernt den Launcher-Filter der normalen `MainActivity` nur in dieser Flavor; die ursprüngliche Aktivität bleibt für Android-Auto-Verbindungen und Navigation registriert. Die Cockpit-Schaltfläche übergibt `EXTRA_MOTO_START_CONNECTION` an `MainActivity`. Diese verwendet anschließend die bestehende Auswahl und Startlogik in `HomeFragment`, statt USB/WLAN/Self Mode doppelt zu implementieren.
+
+Das erste Cockpit zeigt eine Live-GPS-Geschwindigkeit in km/h und die Uhrzeit. Tageskilometer, Fahrtzeit, Medien und Helmverwaltung sind noch als klar markierte Platzhalter sichtbar. Die GPS-Abfrage des Cockpits läuft derzeit nur, solange die Aktivität sichtbar ist; sie ist ausdrücklich noch keine persistente Fahrtaufzeichnung.
+
+Die geplante vollständige Moto-Ansicht bleibt eine große und klar strukturierte Dashboard-Ansicht als Start-/Rückkehrfläche, solange keine Projektion angezeigt wird.
 
 Anordnung (konfigurierbar, zunächst Querformat):
 
@@ -219,10 +223,15 @@ Einstellungen sollen einzeln deaktivierbar sein; wer nur Android Auto nutzen mö
 ## 11. Umsetzung in Etappen
 
 ### Phase 0 – Grundlage und Build-Trennung
-- Baseline-Build des unveränderten Forks dokumentieren.
-- `moto-development` als Entwicklungszweig etablieren.
-- Moto-Produktvariante und Ressourcen-/Package-Trennung einführen.
-- Launcher-/HOME-Verhalten für Moto- und Standard-Build prüfen.
+- [x] `moto-development` als separaten Entwicklungszweig angelegt.
+- [x] Moto-Produktvariante mit eigener App-ID und minSdk 23 ergänzt.
+- [x] Eigenes Moto-Manifest mit Cockpit-Launcher ergänzt; MainActivity bleibt Verbindungs-/Navigationsziel.
+- [x] Startauftrag aus dem Cockpit an die bestehende Verbindungsauswahl weitergereicht.
+- [x] Basisdokumentation und Build-Befehl ergänzt.
+- [ ] Standard- und Moto-Varianten lokal mit Gradle bauen und Manifest-Mergergebnis prüfen.
+- [ ] Moto-Launcher, Android-Auto-Start und Rückkehr auf echter Headunit testen.
+
+CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzliche Build-Matrix erweitert, um Actions-Kontingent und unnötige Builds zu vermeiden. Die tatsächliche Gradle-Kompilierung ist daher noch nicht bestätigt.
 
 ### Phase 1 – Dashboard und Fahrtmessung
 - Eigenes Dashboard mit großen Bedienelementen.
