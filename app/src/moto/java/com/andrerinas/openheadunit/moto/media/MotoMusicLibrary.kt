@@ -96,7 +96,12 @@ internal object MotoMusicLibrary {
             null
         } ?: return ScanResult(emptyList(), null, context.getString(R.string.moto_player_folder_unavailable))
 
-        if (!root.canRead()) {
+        val canRead = try {
+            root.canRead()
+        } catch (_: SecurityException) {
+            false
+        }
+        if (!canRead) {
             return ScanResult(emptyList(), root.name, context.getString(R.string.moto_player_folder_no_read_access))
         }
 
@@ -112,27 +117,35 @@ internal object MotoMusicLibrary {
             return ScanResult(emptyList(), root.name, context.getString(R.string.moto_player_folder_read_error))
         }
 
-        val items = files
-            .sortedBy { it.name.orEmpty().lowercase(Locale.ROOT) }
-            .mapNotNull { file ->
-                ensureScanNotInterrupted()
-                val uriForFile = file.uri
-                val fileName = file.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                val titleFallback = fileName.substringBeforeLast('.', fileName)
-                val tags = readTags(context, uriForFile, titleFallback)
-                MediaItem.Builder()
-                    .setMediaId(uriForFile.toString())
-                    .setUri(uriForFile)
-                    .setMediaMetadata(
-                        MediaMetadata.Builder()
-                            .setTitle(tags.title)
-                            .setArtist(tags.artist)
-                            .setAlbumTitle(tags.album)
-                            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
-                            .build()
-                    )
-                    .build()
-            }
+        val items = try {
+            files
+                .sortedBy { it.name.orEmpty().lowercase(Locale.ROOT) }
+                .mapNotNull { file ->
+                    ensureScanNotInterrupted()
+                    val uriForFile = file.uri
+                    val fileName = file.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    val titleFallback = fileName.substringBeforeLast('.', fileName)
+                    val tags = readTags(context, uriForFile, titleFallback)
+                    MediaItem.Builder()
+                        .setMediaId(uriForFile.toString())
+                        .setUri(uriForFile)
+                        .setMediaMetadata(
+                            MediaMetadata.Builder()
+                                .setTitle(tags.title)
+                                .setArtist(tags.artist)
+                                .setAlbumTitle(tags.album)
+                                .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+                                .build()
+                        )
+                        .build()
+                }
+        } catch (interrupted: InterruptedException) {
+            throw interrupted
+        } catch (_: SecurityException) {
+            return ScanResult(emptyList(), root.name, context.getString(R.string.moto_player_folder_permission_revoked))
+        } catch (_: Exception) {
+            return ScanResult(emptyList(), root.name, context.getString(R.string.moto_player_folder_read_error))
+        }
 
         return ScanResult(items, root.name)
     }
