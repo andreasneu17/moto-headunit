@@ -2175,4 +2175,30 @@
     <string name="moto_radio_clear_filter">FILTER LÖSCHEN</string>
 
     <string name="moto_player_artist_album_position">%1$s · %2$s</string>
+
+    <string name="moto_headset_title">MOTORRAD-HELMHEADSET</string>
+    <string name="moto_headset_back">ZURÜCK</string>
+    <string name="moto_headset_loading">Bluetooth-Geräte werden gelesen …</string>
+    <string name="moto_headset_preferred">BEVORZUGTES HELM-/INTERCOM-HEADSET</string>
+    <string name="moto_headset_none">Noch kein bevorzugtes Headset ausgewählt</string>
+    <string name="moto_headset_pair">KOPPELN / VERBINDEN</string>
+    <string name="moto_headset_refresh">AKTUALISIEREN</string>
+    <string name="moto_headset_paired_devices">GEKOPPELTE GERÄTE</string>
+    <string name="moto_headset_permission_required">Zum Anzeigen gekoppelter Geräte wird die Bluetooth-Berechtigung benötigt</string>
+    <string name="moto_headset_unavailable">Bluetooth-Adapter nicht verfügbar</string>
+    <string name="moto_headset_bluetooth_off">Bluetooth ist ausgeschaltet</string>
+    <string name="moto_headset_device_count">%1$d gekoppelte Geräte</string>
+    <string name="moto_headset_no_devices">Keine gekoppelten Bluetooth-Geräte gefunden. Koppel dein Helm-Headset in den Android-Bluetooth-Einstellungen.</string>
+    <string name="moto_headset_connected">Verbunden</string>
+    <string name="moto_headset_disconnected">Nicht verbunden</string>
+    <string name="moto_headset_state_unknown">Verbindungsstatus nicht verfügbar</string>
+    <string name="moto_headset_preferred_suffix"> · BEVORZUGT</string>
+    <string name="moto_headset_preferred_button">BEVORZUGT</string>
+    <string name="moto_headset_set_preferred">ALS BEVORZUGT SETZEN</string>
+    <string name="moto_headset_connect">VERBINDEN</string>
+    <string name="moto_headset_disconnect">TRENNEN</string>
+    <string name="moto_headset_unknown_name">Unbekanntes Bluetooth-Gerät</string>
+    <string name="moto_headset_grant_permission">BLUETOOTH-BERECHTIGUNG ERTEILEN</string>
+    <string name="moto_headset_system_note">Die tatsächliche Kopplung und Verbindung werden von Android und dem Bluetooth-System der Headunit verwaltet. Verbinden/Trennen öffnet die System-Bluetooth-Seite für das ausgewählte Gerät. Bereits gekoppelte Headsets können sich – soweit vom System unterstützt – automatisch wieder verbinden; Moto überwacht und zeigt den Verbindungsstatus an.</string>
+
 </resources>
