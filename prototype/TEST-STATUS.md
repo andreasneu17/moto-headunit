@@ -52,3 +52,15 @@ Successful CI and emulator startup checks do not replace testing on a physical m
 - Long-running trip tracking, background execution and battery impact
 
 The APK is a debug prototype, not a production or Play Store release. Do not treat emulator startup checks as proof of hardware behavior. Continue integration work on `moto-integration`; keep upstream `main` unchanged unless a deliberate upstream contribution is prepared.
+
+## Integration PR #2 – verified and merged
+
+The integration PR [#2](https://github.com/andreasneu17/moto-headunit/pull/2) was merged into `moto-development` after all required checks passed.
+
+- Merge commit: `080ab54fd458d77cf556dbf95f49a3b5f0182b36`
+- Moto CI: [run 50748424390](https://github.com/andreasneu17/moto-headunit/actions/runs/50748424390) – build, Moto unit tests, APK identity/signature checks, and emulator startup on API 23 and API 36 all passed.
+- General CI: [run 50748424347](https://github.com/andreasneu17/moto-headunit/actions/runs/50748424347) – source checks, GitHub debug build, unit tests, lint, dex API check, and startup smoke tests on API 16, 19, 21 and 23 all passed.
+- `moto-integration` was aligned to the exact same merge commit as `moto-development`.
+- Both Moto branches are 435 commits ahead of upstream `main` and 0 commits behind it. Upstream `main` was not modified.
+
+A fresh Moto prototype build was automatically triggered from the merged `moto-development` commit. Its final APK publication is tracked separately in [workflow run 50749586403](https://github.com/andreasneu17/moto-headunit/actions/runs/50749586403).
