@@ -26,6 +26,7 @@ internal object MotoTripStore {
     private const val KEY_BOOT_EPOCH_MS = "boot_epoch_ms"
     private const val KEY_SPEED_KMH = "speed_kmh"
     private const val KEY_SPEED_UPDATED_ELAPSED_MS = "speed_updated_elapsed_ms"
+    private const val KEY_GPS_PROVIDER_ENABLED = "gps_provider_enabled"
 
     data class Snapshot(
         val distanceMeters: Double,
@@ -33,7 +34,8 @@ internal object MotoTripStore {
         val elapsedMillis: Long,
         val totalElapsedMillis: Long,
         val isRunning: Boolean,
-        val speedKmh: Int?
+        val speedKmh: Int?,
+        val gpsProviderEnabled: Boolean
     )
 
     @Synchronized
@@ -70,7 +72,8 @@ internal object MotoTripStore {
             elapsedMillis = timers.tripElapsedMillis,
             totalElapsedMillis = timers.totalElapsedMillis,
             isRunning = running,
-            speedKmh = speed
+            speedKmh = speed,
+            gpsProviderEnabled = prefs.getBoolean(KEY_GPS_PROVIDER_ENABLED, true)
         )
     }
 
@@ -140,6 +143,17 @@ internal object MotoTripStore {
             .putLong(KEY_TOTAL_ELAPSED_BASE_MS, timers.totalBaseMillis)
             .putLong(KEY_STARTED_ELAPSED_MS, timers.startedElapsedMillis)
             .apply()
+    }
+
+    @Synchronized
+    fun setGpsProviderEnabled(context: Context, enabled: Boolean) {
+        val editor = preferences(context).edit()
+            .putBoolean(KEY_GPS_PROVIDER_ENABLED, enabled)
+        if (!enabled) {
+            // A disabled provider invalidates any cached live speed immediately.
+            editor.putLong(KEY_SPEED_UPDATED_ELAPSED_MS, 0L)
+        }
+        editor.apply()
     }
 
     @Synchronized
