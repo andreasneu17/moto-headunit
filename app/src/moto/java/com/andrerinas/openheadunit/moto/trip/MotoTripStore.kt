@@ -50,10 +50,15 @@ internal object MotoTripStore {
         }
 
         val base = prefs.getLong(KEY_ELAPSED_BASE_MS, 0L).coerceAtLeast(0L)
-        val started = prefs.getLong(KEY_STARTED_ELAPSED_MS, now)
-        val elapsed = if (running && now >= started) base + (now - started) else base
         val totalElapsedBase = prefs.getLong(KEY_TOTAL_ELAPSED_BASE_MS, 0L).coerceAtLeast(0L)
-        val totalElapsed = if (running && now >= started) totalElapsedBase + (now - started) else totalElapsedBase
+        val started = prefs.getLong(KEY_STARTED_ELAPSED_MS, now)
+        val timers = MotoTripTimerMath.snapshot(
+            tripBaseMillis = base,
+            totalBaseMillis = totalElapsedBase,
+            startedElapsedMillis = started,
+            nowElapsedMillis = now,
+            isRunning = running
+        )
         val speedTime = prefs.getLong(KEY_SPEED_UPDATED_ELAPSED_MS, 0L)
         val speed = if (speedTime > 0L && now >= speedTime && now - speedTime <= SPEED_STALE_AFTER_MS) {
             prefs.getInt(KEY_SPEED_KMH, -1).takeIf { it >= 0 }
@@ -62,8 +67,8 @@ internal object MotoTripStore {
         return Snapshot(
             distanceMeters = prefs.getLong(KEY_DISTANCE_MM, 0L).coerceAtLeast(0L) / 1_000.0,
             totalDistanceMeters = prefs.getLong(KEY_TOTAL_DISTANCE_MM, 0L).coerceAtLeast(0L) / 1_000.0,
-            elapsedMillis = elapsed,
-            totalElapsedMillis = totalElapsed,
+            elapsedMillis = timers.tripElapsedMillis,
+            totalElapsedMillis = timers.totalElapsedMillis,
             isRunning = running,
             speedKmh = speed
         )
@@ -89,14 +94,14 @@ internal object MotoTripStore {
         val now = SystemClock.elapsedRealtime()
         val started = prefs.getLong(KEY_STARTED_ELAPSED_MS, now)
         val base = prefs.getLong(KEY_ELAPSED_BASE_MS, 0L)
-        val sameBootNow = sameBoot(prefs, context) && now >= started
-        val total = if (sameBootNow) base + now - started else base
         val lifetimeBase = prefs.getLong(KEY_TOTAL_ELAPSED_BASE_MS, 0L).coerceAtLeast(0L)
-        val lifetimeTotal = if (sameBootNow) lifetimeBase + now - started else lifetimeBase
+        val sameBootNow = sameBoot(prefs, context) && now >= started
+        val safeNow = if (sameBootNow) now else started
+        val timers = MotoTripTimerMath.pause(base, lifetimeBase, started, safeNow)
         prefs.edit()
             .putBoolean(KEY_RUNNING, false)
-            .putLong(KEY_ELAPSED_BASE_MS, total.coerceAtLeast(0L))
-            .putLong(KEY_TOTAL_ELAPSED_BASE_MS, lifetimeTotal.coerceAtLeast(0L))
+            .putLong(KEY_ELAPSED_BASE_MS, timers.tripBaseMillis)
+            .putLong(KEY_TOTAL_ELAPSED_BASE_MS, timers.totalBaseMillis)
             .putLong(KEY_STARTED_ELAPSED_MS, 0L)
             .apply()
     }
@@ -108,16 +113,12 @@ internal object MotoTripStore {
         val now = SystemClock.elapsedRealtime()
         val started = prefs.getLong(KEY_STARTED_ELAPSED_MS, now)
         val lifetimeBase = prefs.getLong(KEY_TOTAL_ELAPSED_BASE_MS, 0L).coerceAtLeast(0L)
-        val lifetimeAtReset = if (wasRunning && now >= started) {
-            lifetimeBase + (now - started)
-        } else {
-            lifetimeBase
-        }
+        val timers = MotoTripTimerMath.reset(lifetimeBase, started, now, wasRunning)
         prefs.edit()
             .putLong(KEY_DISTANCE_MM, 0L)
-            .putLong(KEY_ELAPSED_BASE_MS, 0L)
-            .putLong(KEY_TOTAL_ELAPSED_BASE_MS, lifetimeAtReset.coerceAtLeast(0L))
-            .putLong(KEY_STARTED_ELAPSED_MS, if (wasRunning) now else 0L)
+            .putLong(KEY_ELAPSED_BASE_MS, timers.tripBaseMillis)
+            .putLong(KEY_TOTAL_ELAPSED_BASE_MS, timers.totalBaseMillis)
+            .putLong(KEY_STARTED_ELAPSED_MS, timers.startedElapsedMillis)
             .putLong(KEY_BOOT_COUNT, currentBootCount(context))
             .putLong(KEY_BOOT_EPOCH_MS, currentBootEpoch())
             .putBoolean(KEY_RUNNING, wasRunning)
@@ -133,11 +134,11 @@ internal object MotoTripStore {
         if (now < started) return
         val base = prefs.getLong(KEY_ELAPSED_BASE_MS, 0L)
         val lifetimeBase = prefs.getLong(KEY_TOTAL_ELAPSED_BASE_MS, 0L).coerceAtLeast(0L)
-        val interval = now - started
+        val timers = MotoTripTimerMath.checkpoint(base, lifetimeBase, started, now)
         prefs.edit()
-            .putLong(KEY_ELAPSED_BASE_MS, (base + interval).coerceAtLeast(0L))
-            .putLong(KEY_TOTAL_ELAPSED_BASE_MS, (lifetimeBase + interval).coerceAtLeast(0L))
-            .putLong(KEY_STARTED_ELAPSED_MS, now)
+            .putLong(KEY_ELAPSED_BASE_MS, timers.tripBaseMillis)
+            .putLong(KEY_TOTAL_ELAPSED_BASE_MS, timers.totalBaseMillis)
+            .putLong(KEY_STARTED_ELAPSED_MS, timers.startedElapsedMillis)
             .apply()
     }
 
