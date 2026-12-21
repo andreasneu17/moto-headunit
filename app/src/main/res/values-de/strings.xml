@@ -2220,4 +2220,20 @@
     <string name="moto_headset_presence_permission_error">Android hat die Berechtigung zur Überwachung des ausgewählten Begleitgeräts nicht erteilt</string>
     <string name="moto_headset_presence_unavailable">Die Hintergrundüberwachung des Headsets ist auf diesem Gerät nicht verfügbar</string>
 
+
+    <string name="moto_skin">COCKPIT-SKIN</string>
+    <string name="moto_skin_help">Legt das Darstellungsprofil für Moto-Cockpit, Musikplayer, Radio und Headset-Seiten fest. Sonnenschein bietet den stärksten Kontrast; Nacht verwendet gedämpfte rote Akzente.</string>
+    <string name="moto_skin_sunlight">Sonnenschein · maximaler Kontrast</string>
+    <string name="moto_skin_dark">Dark · Amber</string>
+    <string name="moto_skin_night">Nacht · Rot</string>
+    <string name="moto_skin_monochrome">Monochrom · Schwarz-Weiß</string>
+    <string name="moto_quick_access">MOTORRAD-FUNKTIONEN</string>
+    <string name="moto_open">ÖFFNEN</string>
+    <string name="moto_settings_music">Lokaler Musikplayer</string>
+    <string name="moto_settings_music_summary">Musikordner auf internem Speicher und SD-Karten durchsuchen.</string>
+    <string name="moto_settings_radio">Internetradio</string>
+    <string name="moto_settings_radio_summary">Sender und Genres suchen sowie Länder und Favoriten verwalten.</string>
+    <string name="moto_settings_headset">Helm-Headset / Intercom</string>
+    <string name="moto_settings_headset_summary">Bevorzugtes Headset auswählen und Verbindung verwalten.</string>
+
 </resources>
