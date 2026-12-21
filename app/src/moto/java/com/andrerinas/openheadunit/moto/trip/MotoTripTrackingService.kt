@@ -48,33 +48,45 @@ class MotoTripTrackingService : Service(), LocationListener {
         val action = intent?.action ?: ACTION_RESTORE
         val wasRunning = MotoTripStore.snapshot(this).isRunning
 
-        startTrackingNotification()
-
         when (action) {
-            ACTION_START -> startTracking()
             ACTION_PAUSE -> pauseTracking()
             ACTION_RESET -> {
                 MotoTripStore.reset(this)
                 previousAcceptedLocation = null
-                if (wasRunning) {
+                if (wasRunning && hasLocationPermission()) {
+                    startTrackingNotification()
                     ensureLocationUpdates()
                     startCheckpoints()
+                } else {
+                    if (wasRunning) MotoTripStore.pause(this)
+                    checkpointHandler.removeCallbacks(checkpointRunnable)
+                    stopLocationUpdates()
+                    stopForeground(true)
+                    stopSelf(startId)
+                }
+            }
+            ACTION_START -> {
+                if (hasLocationPermission()) {
+                    startTrackingNotification()
+                    startTracking()
                 } else {
                     stopForeground(true)
                     stopSelf(startId)
                 }
             }
             ACTION_RESTORE -> {
-                if (MotoTripStore.snapshot(this).isRunning) {
+                if (MotoTripStore.snapshot(this).isRunning && hasLocationPermission()) {
+                    startTrackingNotification()
                     ensureLocationUpdates()
                     startCheckpoints()
                 } else {
+                    MotoTripStore.pause(this)
                     stopForeground(true)
                     stopSelf(startId)
                 }
             }
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onLocationChanged(location: Location) {
@@ -102,10 +114,12 @@ class MotoTripTrackingService : Service(), LocationListener {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    private fun hasLocationPermission(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+
     private fun startTracking() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
+        if (!hasLocationPermission()) {
             stopForeground(true)
             stopSelf()
             return
