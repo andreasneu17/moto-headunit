@@ -77,11 +77,37 @@ jobs:
       # Reuse the same non-release debug certificate between prototype builds. This lets
       # the rider install a newer APK over the previous prototype without uninstalling it.
       - name: Restore persistent Moto prototype debug signing key
-        uses: actions/cache@v6
+        id: moto_debug_key_cache
+        uses: actions/cache/restore@v6
         with:
           path: ~/.android/debug.keystore
           key: moto-prototype-debug-keystore-v1
-          save-always: true
+
+      - name: Ensure Moto prototype debug signing key exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          key_file="$HOME/.android/debug.keystore"
+          mkdir -p "$(dirname "$key_file")"
+          if [ ! -f "$key_file" ]; then
+            keytool -genkeypair -noprompt -v \
+              -keystore "$key_file" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          keytool -list -keystore "$key_file" -storepass android -alias androiddebugkey >/dev/null
+
+      - name: Save persistent Moto prototype debug signing key
+        if: steps.moto_debug_key_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.android/debug.keystore
+          key: moto-prototype-debug-keystore-v1
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -115,7 +141,12 @@ jobs:
           "$aapt" dump badging "$apk" | tee build-moto-apk-badging.txt
           grep -F "package: name='com.andrerinas.headunitrevived.moto'" build-moto-apk-badging.txt
           grep -F "application-label:'Moto headUnit'" build-moto-apk-badging.txt
-          "$apksigner" verify --verbose "$apk"
+          "$apksigner" verify --verbose --print-certs "$apk" | tee build-moto-apk-signature.txt
+          signer_sha256="$(sed -n 's/.*certificate SHA-256 digest: //p' build-moto-apk-signature.txt | head -n 1)"
+          if [ -z "$signer_sha256" ]; then
+            echo "Could not read the APK signing certificate fingerprint." >&2
+            exit 1
+          fi
           {
             printf 'apk_path=%s\n' "$apk"
             printf 'apk_size=%s\n' "$(stat -c '%s' "$apk")"
@@ -131,6 +162,7 @@ jobs:
           path: |
             ${{ steps.verify.outputs.apk_path }}
             build-moto-apk-badging.txt
+            build-moto-apk-signature.txt
           if-no-files-found: error
           retention-days: 30
 
@@ -143,6 +175,7 @@ jobs:
           APK_PATH: ${{ steps.verify.outputs.apk_path }}
           APK_SIZE: ${{ steps.verify.outputs.apk_size }}
           APK_SHA256: ${{ steps.verify.outputs.apk_sha256 }}
+          APK_SIGNER_SHA256: ${{ steps.verify.outputs.apk_signer_sha256 }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
