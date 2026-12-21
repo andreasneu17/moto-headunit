@@ -120,6 +120,20 @@ class MotoDashboardActivity : AppCompatActivity() {
     }
 
     private val gpsListener = object : LocationListener {
+        override fun onProviderEnabled(provider: String) {
+            if (provider != LocationManager.GPS_PROVIDER) return
+            lastGpsUpdateElapsedRealtime = 0L
+            speedValue.text = "—"
+            gpsStatus.text = "GPS · warte auf Fix"
+        }
+
+        override fun onProviderDisabled(provider: String) {
+            if (provider != LocationManager.GPS_PROVIDER) return
+            lastGpsUpdateElapsedRealtime = 0L
+            speedValue.text = "—"
+            gpsStatus.text = "GPS am Gerät deaktiviert"
+        }
+
         override fun onLocationChanged(location: Location) {
             val nowElapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
             val accuracyMeters = if (location.hasAccuracy()) location.accuracy else Float.NaN
@@ -732,17 +746,19 @@ class MotoDashboardActivity : AppCompatActivity() {
         }
         locationManager = manager
         try {
-            if (!manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                gpsStatus.text = "GPS am Gerät deaktiviert"
-                return
-            }
+            // Keep the listener registered even while GPS is switched off. The provider callback
+            // below can then refresh the cockpit as soon as the rider enables GPS again.
             speedValue.text = "—"
             lastGpsUpdateElapsedRealtime = 0L
             manager.requestLocationUpdates(
                 LocationManager.GPS_PROVIDER, 1_000L, 0f, gpsListener, Looper.getMainLooper()
             )
             gpsListenerRegistered = true
-            gpsStatus.text = "GPS · warte auf Fix"
+            gpsStatus.text = if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                "GPS · warte auf Fix"
+            } else {
+                "GPS am Gerät deaktiviert"
+            }
         } catch (_: SecurityException) {
             gpsStatus.text = "GPS-Zugriff nicht verfügbar"
         } catch (_: IllegalArgumentException) {
