@@ -30,20 +30,55 @@ if ! grep -Fq "MotoDashboardActivity" smoke/activities.txt; then
   exit 1
 fi
 
-# Exercise both Settings quick-access destinations on each supported emulator API.
-# Explicit component launches validate the exact Activities used by the Settings click handlers.
-for entry in "music:$music_activity:MotoMediaPlayerActivity" "radio:$radio_activity:MotoRadioActivity"; do
-  IFS=: read -r label component expected_activity <<< "$entry"
-  echo "Opening Moto $label screen" | tee -a smoke/progress.txt
-  timeout 60s adb shell am start -n "$component" | tee "smoke/start-$label.txt"
+# Open both screens through the actual dashboard buttons. The Activities are intentionally
+# non-exported, so adb shell cannot start them directly; UI Automator taps exercise the same
+# in-app click listeners used by a rider.
+open_dashboard_button() {
+  local label="$1"
+  local expected_activity="$2"
+  local screen="$3"
+  echo "Finding dashboard button: $label" | tee -a smoke/progress.txt
+  timeout 30s adb shell uiautomator dump /sdcard/moto-window.xml > "smoke/uiautomator-$screen.txt"
+  timeout 30s adb shell cat /sdcard/moto-window.xml > "smoke/ui-$screen.xml"
+  local coordinates
+  coordinates="$(python3 - "$label" "smoke/ui-$screen.xml" <<'PY'
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+target = sys.argv[1].casefold()
+root = ET.parse(sys.argv[2]).getroot()
+for node in root.iter("node"):
+    text = node.attrib.get("text", "").strip().casefold()
+    description = node.attrib.get("content-desc", "").strip().casefold()
+    if target not in text and target not in description:
+        continue
+    match = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", node.attrib.get("bounds", ""))
+    if match:
+        left, top, right, bottom = map(int, match.groups())
+        print((left + right) // 2, (top + bottom) // 2)
+        break
+else:
+    raise SystemExit(f"Dashboard button not found in UI hierarchy: {sys.argv[1]}")
+PY
+)"
+  local x y
+  read -r x y <<< "$coordinates"
+  echo "Tapping $label at $x,$y" | tee -a smoke/progress.txt
+  timeout 30s adb shell input tap "$x" "$y"
   sleep 5
-  timeout 60s adb shell dumpsys activity activities > "smoke/activities-$label.txt"
-  if ! grep -Fq "$expected_activity" "smoke/activities-$label.txt"; then
-    echo "$expected_activity did not appear in the activity stack." >&2
+  timeout 60s adb shell dumpsys activity activities > "smoke/activities-$screen.txt"
+  if ! grep -Fq "$expected_activity" "smoke/activities-$screen.txt"; then
+    echo "$expected_activity did not appear after tapping $label." >&2
     exit 1
   fi
-  echo "Moto $label screen started successfully." | tee -a smoke/progress.txt
-done
+  echo "Moto $screen screen opened through the dashboard button." | tee -a smoke/progress.txt
+}
+
+open_dashboard_button "MUSIKPLAYER" "MotoMediaPlayerActivity" music
+timeout 30s adb shell input keyevent 4
+sleep 2
+open_dashboard_button "INTERNET RADIO" "MotoRadioActivity" radio
 
 echo "Collecting process list" | tee -a smoke/progress.txt
 timeout 30s adb shell ps > smoke/processes.txt
