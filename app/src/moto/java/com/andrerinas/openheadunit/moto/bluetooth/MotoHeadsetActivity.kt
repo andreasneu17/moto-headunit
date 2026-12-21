@@ -207,7 +207,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             bottomMargin = dp(8)
         })
 
-        if (MotoHeadsetConnectionPolicy.supportsDirectDeviceConnection(Build.VERSION.SDK_INT)) {
+        if (MotoHeadsetConnectionPolicy.supportsPresenceObservation(Build.VERSION.SDK_INT)) {
             autoReconnectButton = button(autoReconnectLabel()) {
                 val enabled = preferences.getBoolean(KEY_AUTO_RECONNECT, false)
                 preferences.edit().putBoolean(KEY_AUTO_RECONNECT, !enabled).apply()
@@ -367,7 +367,10 @@ class MotoHeadsetActivity : AppCompatActivity() {
             stopPresenceObservation()
             preferences.edit()
                 .putString(KEY_PREFERRED_ADDRESS, device.address)
-                .putBoolean(KEY_AUTO_RECONNECT, true)
+                .putBoolean(
+                    KEY_AUTO_RECONNECT,
+                    MotoHeadsetConnectionPolicy.supportsPresenceObservation(Build.VERSION.SDK_INT)
+                )
                 .apply()
             renderDevices()
             ensurePresenceAssociation(device)
@@ -389,7 +392,10 @@ class MotoHeadsetActivity : AppCompatActivity() {
                 stopPresenceObservation()
                 requestDeviceDisconnection(device)
             } else {
-                preferences.edit().putBoolean(KEY_AUTO_RECONNECT, true).apply()
+                preferences.edit().putBoolean(
+                    KEY_AUTO_RECONNECT,
+                    MotoHeadsetConnectionPolicy.supportsPresenceObservation(Build.VERSION.SDK_INT)
+                ).apply()
                 requestDeviceConnection(device, automatic = false)
             }
         }, weightParams(1f, start = dp(4)))
@@ -399,14 +405,16 @@ class MotoHeadsetActivity : AppCompatActivity() {
         })
     }
 
-    private fun autoReconnectLabel(): String =
-        getString(
-            if (preferences.getBoolean(KEY_AUTO_RECONNECT, false)) {
-                R.string.moto_headset_auto_reconnect_on
-            } else {
-                R.string.moto_headset_auto_reconnect_off
-            }
-        )
+    private fun autoReconnectLabel(): String {
+        val enabled = preferences.getBoolean(KEY_AUTO_RECONNECT, false)
+        val label = when {
+            MotoHeadsetConnectionPolicy.supportsDirectDeviceConnection(Build.VERSION.SDK_INT) ->
+                if (enabled) R.string.moto_headset_auto_reconnect_on else R.string.moto_headset_auto_reconnect_off
+            else ->
+                if (enabled) R.string.moto_headset_presence_on else R.string.moto_headset_presence_off
+        }
+        return getString(label)
+    }
 
     private fun updateAutoReconnectButton() {
         autoReconnectButton?.text = autoReconnectLabel()
@@ -490,7 +498,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
     @SuppressLint("MissingPermission")
     private fun ensurePresenceAssociation(device: BluetoothDevice) {
-        if (!MotoHeadsetConnectionPolicy.supportsDirectDeviceConnection(Build.VERSION.SDK_INT)) return
+        if (!MotoHeadsetConnectionPolicy.supportsPresenceObservation(Build.VERSION.SDK_INT)) return
         if (isAssociated(device)) {
             startPresenceObservation(device)
         } else {
@@ -744,23 +752,28 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
     @SuppressLint("MissingPermission")
     private fun maybeAutoReconnect() {
-        if (!MotoHeadsetConnectionPolicy.supportsDirectDeviceConnection(Build.VERSION.SDK_INT) ||
+        if (!MotoHeadsetConnectionPolicy.supportsPresenceObservation(Build.VERSION.SDK_INT) ||
             !preferences.getBoolean(KEY_AUTO_RECONNECT, false) ||
-            connectionRequestInFlight ||
             !hasConnectPermission()
         ) return
         val device = preferredDevice() ?: return
+        if (!isAssociated(device)) {
+            ensurePresenceAssociation(device)
+            return
+        }
+        startPresenceObservation(device)
+
+        // Android 16 provides BLE range events for cockpit status, but no direct public
+        // BluetoothDevice.connect() call. The actual automatic reconnect is Android 17+ only.
+        if (!MotoHeadsetConnectionPolicy.supportsDirectDeviceConnection(Build.VERSION.SDK_INT) ||
+            connectionRequestInFlight
+        ) return
         val connected = try {
             BluetoothHelper.deviceConnectionState(device)
         } catch (_: Exception) {
             null
         }
         if (connected == true) return
-        if (!isAssociated(device)) {
-            ensurePresenceAssociation(device)
-            return
-        }
-        startPresenceObservation(device)
         val now = SystemClock.elapsedRealtime()
         val previous = preferences.getLong(KEY_LAST_AUTO_ATTEMPT, lastAutoConnectAttemptAt)
         if (!MotoHeadsetConnectionPolicy.shouldAttemptAutoReconnect(
