@@ -1,0 +1,5 @@
+{
+  "name": "Moto headUnit",
+  "description": "Motorcycle-first Android Auto and CarPlay head unit preview and imported repository inspector for andreasneu17/moto-headunit.",
+  "requestFramePermissions": ["geolocation"]
+}
