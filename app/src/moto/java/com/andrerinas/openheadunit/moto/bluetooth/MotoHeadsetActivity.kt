@@ -193,7 +193,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             bottomMargin = dp(8)
         })
 
-        if (Build.VERSION.SDK_INT >= ANDROID_17_API) {
+        if (MotoHeadsetConnectionPolicy.supportsDirectDeviceConnection(Build.VERSION.SDK_INT)) {
             autoReconnectButton = button(autoReconnectLabel()) {
                 val enabled = preferences.getBoolean(KEY_AUTO_RECONNECT, false)
                 preferences.edit().putBoolean(KEY_AUTO_RECONNECT, !enabled).apply()
@@ -473,7 +473,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
     @SuppressLint("MissingPermission")
     private fun ensurePresenceAssociation(device: BluetoothDevice) {
-        if (Build.VERSION.SDK_INT < ANDROID_17_API) return
+        if (!MotoHeadsetConnectionPolicy.supportsDirectDeviceConnection(Build.VERSION.SDK_INT)) return
         if (isAssociated(device)) {
             startPresenceObservation(device)
         } else {
@@ -483,7 +483,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
     @SuppressLint("MissingPermission")
     private fun startPresenceObservation(device: BluetoothDevice) {
-        if (Build.VERSION.SDK_INT < ANDROID_16_API ||
+        if (!MotoHeadsetConnectionPolicy.supportsPresenceObservation(Build.VERSION.SDK_INT) ||
             !preferences.getBoolean(KEY_AUTO_RECONNECT, false) ||
             !packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)
         ) return
@@ -533,7 +533,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
     @SuppressLint("MissingPermission")
     private fun stopPresenceObservationForAddress(address: String) {
-        if (Build.VERSION.SDK_INT < ANDROID_16_API ||
+        if (!MotoHeadsetConnectionPolicy.supportsPresenceObservation(Build.VERSION.SDK_INT) ||
             !packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)
         ) return
         val manager = getSystemService(CompanionDeviceManager::class.java) ?: return
@@ -627,7 +627,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
     @SuppressLint("MissingPermission")
     private fun requestDeviceConnection(device: BluetoothDevice, automatic: Boolean) {
-        if (Build.VERSION.SDK_INT < ANDROID_17_API) {
+        if (!MotoHeadsetConnectionPolicy.supportsDirectDeviceConnection(Build.VERSION.SDK_INT)) {
             if (!automatic) {
                 statusText.text = getString(R.string.moto_headset_system_connection_handoff)
                 openSystemBluetoothSettings()
@@ -649,7 +649,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
     @SuppressLint("MissingPermission")
     private fun requestDeviceDisconnection(device: BluetoothDevice) {
-        if (Build.VERSION.SDK_INT < ANDROID_17_API) {
+        if (!MotoHeadsetConnectionPolicy.supportsDirectDeviceConnection(Build.VERSION.SDK_INT)) {
             statusText.text = getString(R.string.moto_headset_system_connection_handoff)
             openSystemBluetoothSettings()
             return
@@ -710,7 +710,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
     @SuppressLint("MissingPermission")
     private fun maybeAutoReconnect() {
-        if (Build.VERSION.SDK_INT < ANDROID_17_API ||
+        if (!MotoHeadsetConnectionPolicy.supportsDirectDeviceConnection(Build.VERSION.SDK_INT) ||
             !preferences.getBoolean(KEY_AUTO_RECONNECT, false) ||
             connectionRequestInFlight ||
             !hasConnectPermission()
@@ -729,7 +729,16 @@ class MotoHeadsetActivity : AppCompatActivity() {
         startPresenceObservation(device)
         val now = SystemClock.elapsedRealtime()
         val previous = preferences.getLong(KEY_LAST_AUTO_ATTEMPT, lastAutoConnectAttemptAt)
-        if (previous > 0L && now >= previous && now - previous < AUTO_RECONNECT_COOLDOWN_MS) return
+        if (!MotoHeadsetConnectionPolicy.shouldAttemptAutoReconnect(
+                apiLevel = Build.VERSION.SDK_INT,
+                enabled = preferences.getBoolean(KEY_AUTO_RECONNECT, false),
+                hasConnectPermission = hasConnectPermission(),
+                isAssociated = true,
+                isConnected = connected == true,
+                nowElapsedMillis = now,
+                lastAttemptElapsedMillis = previous
+            )
+        ) return
         requestDeviceConnection(device, automatic = true)
     }
 
@@ -809,9 +818,6 @@ class MotoHeadsetActivity : AppCompatActivity() {
         private const val KEY_PRESENCE_OBSERVING = "presence_observing"
         private const val KEY_PRESENCE_OBSERVED_ADDRESS = "presence_observed_address"
         private const val KEY_LAST_AUTO_ATTEMPT = "last_auto_attempt_elapsed"
-        private const val ANDROID_16_API = 36
-        private const val ANDROID_17_API = 37
         private const val CONNECTION_REQUEST_TIMEOUT_MS = 15_000L
-        private const val AUTO_RECONNECT_COOLDOWN_MS = 30_000L
     }
 }
