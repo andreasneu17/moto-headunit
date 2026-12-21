@@ -1,13 +1,13 @@
 # Moto headUnit prototype build
 
 - Source branch: moto-integration
-- Source commit: 63574130084db88e1c3e6f8029136e94ccc351d4
-- Workflow run: [39](https://github.com/andreasneu17/moto-headunit/actions/runs/50726426200)
+- Source commit: 8d09fa71e598b264d067f31762c8b0aea14f0c3f
+- Workflow run: [44](https://github.com/andreasneu17/moto-headunit/actions/runs/50729858597)
 - Variant: motoDebug (debug certificate; not a release build)
 - Package: com.andrerinas.headunitrevived.moto
-- APK size: 52056221 bytes
-- Signing certificate SHA-256: 4c9bdf9c1c4e7f967f8b8a8c307ea0f08c58f3497a77fefef60bec0862e3edaf
-- SHA-256: 70e7f6fd0f45ed4e4b7e51d642b5e93edbddd15da186abeaaf2b1e8952ee6baa
+- APK size: 52056280 bytes
+- Signing certificate SHA-256: 9f01437edc53e671207fdfc8e87270e87db2ece5ebd6b75d34f178c55f88e2f1
+- SHA-256: 0b4e943274639cfbb473333b8b4cad0e40998f8a840435d9e30e5cc4ab37bce1
 - Result: APK is committed in this branch at prototype/moto-headunit-prototype.apk.
 - Artifact retention: 30 days in GitHub Actions.
 
