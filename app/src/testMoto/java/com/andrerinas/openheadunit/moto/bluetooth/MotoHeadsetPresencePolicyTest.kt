@@ -7,6 +7,38 @@ import org.junit.Test
 class MotoHeadsetPresencePolicyTest {
 
     @Test
+    fun skipsOnlyTheCurrentlyObservedCompanionAssociation() {
+        assertTrue(MotoHeadsetPresencePolicy.isSameObservedAssociation(
+            observedAddress = "AA:BB:CC:DD:EE:FF",
+            targetAddress = "aa:bb:cc:dd:ee:ff",
+            isObserving = true,
+            storedAssociationId = 42,
+            currentAssociationId = 42
+        ))
+        assertFalse(MotoHeadsetPresencePolicy.isSameObservedAssociation(
+            observedAddress = "AA:BB:CC:DD:EE:FF",
+            targetAddress = "AA:BB:CC:DD:EE:FF",
+            isObserving = false,
+            storedAssociationId = 42,
+            currentAssociationId = 42
+        ))
+        assertFalse(MotoHeadsetPresencePolicy.isSameObservedAssociation(
+            observedAddress = "AA:BB:CC:DD:EE:FF",
+            targetAddress = "AA:BB:CC:DD:EE:FF",
+            isObserving = true,
+            storedAssociationId = 42,
+            currentAssociationId = 43
+        ))
+        assertFalse(MotoHeadsetPresencePolicy.isSameObservedAssociation(
+            observedAddress = "AA:BB:CC:DD:EE:FF",
+            targetAddress = "AA:BB:CC:DD:EE:FF",
+            isObserving = true,
+            storedAssociationId = 42,
+            currentAssociationId = -1
+        ))
+    }
+
+    @Test
     fun acceptsPresenceFromCurrentBoot() {
         assertTrue(MotoHeadsetPresencePolicy.isNearby(
             blePresent = true,
