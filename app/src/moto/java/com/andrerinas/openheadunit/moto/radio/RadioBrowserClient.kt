@@ -235,9 +235,7 @@ internal object RadioBrowserClient {
                 val mirrors = getJson("https://all.api.radio-browser.info/json/servers")
                 for (i in 0 until mirrors.length()) {
                     val host = mirrors.optJSONObject(i)?.optString("name").orEmpty()
-                    if (host.endsWith(".api.radio-browser.info")) {
-                        discovered.add("https://$host")
-                    }
+                    RadioBrowserServerPolicy.httpsBaseUrl(host)?.let(discovered::add)
                 }
             } catch (_: Exception) {
                 // Keep the all.api round-robin endpoint as final fallback.
@@ -258,9 +256,9 @@ internal object RadioBrowserClient {
 
     private fun parseServerList(raw: String): List<String> {
         val json = JSONArray(raw)
-        return (0 until json.length()).mapNotNull { json.optString(it).takeIf { value ->
-            value.startsWith("https://") && value.endsWith(".api.radio-browser.info")
-        } }
+        return (0 until json.length()).mapNotNull { index ->
+            RadioBrowserServerPolicy.parseBaseUrl(json.optString(index))
+        }.distinct()
     }
 
     private fun getJson(address: String): JSONArray = JSONArray(getBody(address))
