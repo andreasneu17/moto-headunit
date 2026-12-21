@@ -270,12 +270,27 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 }
                 statusText.text = getString(R.string.moto_player_folder_selected, tracks.size, result.folderName ?: "")
                 tracks.forEachIndexed { index, item ->
-                    val label = item.mediaMetadata.title?.toString() ?: getString(R.string.moto_player_no_title)
-                    val row = button(getString(R.string.moto_player_track_row, index + 1, label)) {
-                        playTrack(index)
-                    }.apply {
-                        textAlignment = View.TEXT_ALIGNMENT_TEXT_START
-                        setPadding(dp(14), 0, dp(14), 0)
+                    val title = item.mediaMetadata.title?.toString()
+                        ?: getString(R.string.moto_player_no_title)
+                    val artist = item.mediaMetadata.artist?.toString()?.takeIf { it.isNotBlank() }
+                    val row = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(14), dp(4), dp(14), dp(4))
+                        background = panelBackground()
+                        isClickable = true
+                        isFocusable = true
+                        contentDescription = listOfNotNull(title, artist).joinToString(" · ")
+                        setOnClickListener { playTrack(index) }
+                        addView(text(
+                            getString(R.string.moto_player_track_row, index + 1, title),
+                            15f,
+                            Color.WHITE,
+                            true
+                        ), LinearLayout.LayoutParams(-1, dp(30)))
+                        artist?.let {
+                            addView(text(it, 12f, MUTED), LinearLayout.LayoutParams(-1, dp(22)))
+                        }
                     }
                     trackList.addView(row, LinearLayout.LayoutParams(-1, dp(64)).apply {
                         bottomMargin = dp(4)
@@ -327,7 +342,16 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
         val current = player.currentMediaItem
         titleText.text = current?.mediaMetadata?.title?.toString() ?: getString(R.string.moto_player_no_title)
         subtitleText.text = if (player.mediaItemCount > 0) {
-            getString(R.string.moto_player_track_position, player.currentMediaItemIndex + 1, player.mediaItemCount)
+            val position = getString(
+                R.string.moto_player_track_position,
+                player.currentMediaItemIndex + 1,
+                player.mediaItemCount
+            )
+            val artist = current?.mediaMetadata?.artist?.toString()?.takeIf { it.isNotBlank() }
+            val album = current?.mediaMetadata?.albumTitle?.toString()?.takeIf { it.isNotBlank() }
+            val details = listOfNotNull(artist, album).joinToString(" · ")
+            if (details.isBlank()) position else
+                getString(R.string.moto_player_artist_album_position, details, position)
         } else {
             getString(R.string.moto_player_choose_track)
         }
