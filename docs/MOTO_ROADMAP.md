@@ -257,9 +257,14 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [ ] Bibliothek um Künstler/Album-Metadaten, Sortierung, Favoriten und gespeicherte Playlists erweitern.
 
 ### Phase 3 – Internetradio
-- Radio-Browser-Servererkennung, Such-API und Cache.
-- Sender-Favoriten, Länder-/Genre-Filter, Stream-Wiedergabe.
-- Ausfall-/Fallbackverhalten und Netzwerkausfälle testen.
+- [x] Radio-Browser-Servererkennung über DNS-Reverse-Lookup und dokumentierte JSON-Serverliste; HTTPS-Round-Robin als Rückfall.
+- [x] Sender-Suche nach Name, Land, Sprache und Genre/Tag; Top-Sender und Favoritenansicht.
+- [x] Favoriten dauerhaft lokal speichern; Suchergebnisse pro Filterkombination bis zu sieben Tage offline zwischenspeichern (mit begrenzter Cache-Größe).
+- [x] Radio Browser Click-Count nach erfolgreichem Stream-Start melden.
+- [x] Wiedergabe über denselben Media3-Player mit HLS-Erkennung; HTTP-Streams werden vor Wiedergabe als unverschlüsselt gekennzeichnet.
+- [x] Senderliste bei geöffneter Radio-Ansicht im 30-Minuten-Abstand aktualisieren; beim erneuten Öffnen sofort frisch suchen.
+- [ ] Ausfall-/Fallbackverhalten und Netzwerkausfälle auf realen Mobilfunknetzen testen.
+- [ ] Stream-Codec-Wechsel, HLS, HTTP-Weiterleitungen und längere Wiedergabe auf realer Headunit testen.
 
 ### Phase 4 – Helm-Headset
 - Gekoppelte Geräte und Profilstatus erfassen.
