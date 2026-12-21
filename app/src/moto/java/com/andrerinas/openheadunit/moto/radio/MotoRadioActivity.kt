@@ -7,6 +7,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -46,10 +48,28 @@ class MotoRadioActivity : AppCompatActivity() {
     private var filterLanguage = ""
     private var filterTag = ""
     private var pendingStation: RadioBrowserClient.Station? = null
+    private var pendingClickStation: RadioBrowserClient.Station? = null
+    private val refreshHandler = Handler(Looper.getMainLooper())
+    private val autoRefresh = object : Runnable {
+        override fun run() {
+            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) &&
+                !showingFavorites
+            ) {
+                showAllStations()
+            }
+            refreshHandler.postDelayed(this, AUTO_REFRESH_INTERVAL_MS)
+        }
+    }
 
     private val playerListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             updateNowPlaying()
+            if (player.playbackState == Player.STATE_READY) {
+                pendingClickStation?.let { station ->
+                    pendingClickStation = null
+                    RadioBrowserClient.countClick(this@MotoRadioActivity, station)
+                }
+            }
         }
     }
 
@@ -68,9 +88,12 @@ class MotoRadioActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         connectController()
+        refreshHandler.removeCallbacks(autoRefresh)
+        refreshHandler.postDelayed(autoRefresh, AUTO_REFRESH_INTERVAL_MS)
     }
 
     override fun onStop() {
+        refreshHandler.removeCallbacks(autoRefresh)
         controller?.removeListener(playerListener)
         controller = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
@@ -419,10 +442,10 @@ class MotoRadioActivity : AppCompatActivity() {
         item: MediaItem,
         station: RadioBrowserClient.Station
     ) {
+        pendingClickStation = station
         player.setMediaItem(item)
         player.prepare()
         player.play()
-        RadioBrowserClient.countClick(this, station)
         nowPlayingText.text = station.name
         statusText.text = getString(R.string.moto_radio_playing)
     }
@@ -476,6 +499,7 @@ class MotoRadioActivity : AppCompatActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
+        private const val AUTO_REFRESH_INTERVAL_MS = 30 * 60 * 1_000L
         private val BACKGROUND = Color.rgb(8, 13, 18)
         private val PANEL = Color.rgb(21, 32, 43)
         private val BORDER = Color.rgb(64, 82, 98)
