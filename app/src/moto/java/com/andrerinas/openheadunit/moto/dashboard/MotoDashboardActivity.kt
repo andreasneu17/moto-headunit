@@ -200,7 +200,7 @@ class MotoDashboardActivity : AppCompatActivity() {
         featureRow.addView(actionButton("MUSIKPLAYER", PANEL_LIGHT, Color.WHITE) {
             startActivity(Intent(this, com.andrerinas.openheadunit.moto.media.MotoMediaPlayerActivity::class.java))
         }, weightParams(1f, end = dp(5)))
-        featureRow.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_headset_title), PANEL_LIGHT, Color.WHITE) {
+        featureRow.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset), PANEL_LIGHT, Color.WHITE) {
             startActivity(Intent(this, com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
         }, weightParams(1f, start = dp(5)))
         right.addView(featureRow, LinearLayout.LayoutParams(-1, dp(68)).apply { topMargin = dp(8) })
@@ -209,8 +209,8 @@ class MotoDashboardActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        bottom.addView(actionButton("BLUETOOTH", PANEL_LIGHT, Color.WHITE) {
-            openBluetoothSettings()
+        bottom.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset), PANEL_LIGHT, Color.WHITE) {
+            startActivity(Intent(this, com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
         }, weightParams(1f, end = dp(5)))
         bottom.addView(actionButton("EINSTELLUNGEN", PANEL_LIGHT, Color.WHITE) {
             startActivity(Intent(this, SettingsActivity::class.java))
@@ -279,8 +279,8 @@ class MotoDashboardActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        bottom.addView(actionButton("BLUETOOTH / HELM", PANEL_LIGHT, Color.WHITE) {
-            openBluetoothSettings()
+        bottom.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset), PANEL_LIGHT, Color.WHITE) {
+            startActivity(Intent(this, com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
         }, weightParams(1f, end = dp(6)))
         bottom.addView(actionButton("EINSTELLUNGEN", PANEL_LIGHT, Color.WHITE) {
             startActivity(Intent(this, SettingsActivity::class.java))
