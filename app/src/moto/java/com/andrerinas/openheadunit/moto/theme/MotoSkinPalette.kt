@@ -2,6 +2,8 @@ package com.andrerinas.openheadunit.moto.theme
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.utils.Settings
 
@@ -18,7 +20,39 @@ internal data class MotoSkinPalette(
     val muted: Int,
     val accent: Int,
     val accentText: Int
-) {
+ ) {
+    fun controlBackground(
+        context: Context,
+        fillColor: Int = panel,
+        cornerRadiusDp: Float = 14f
+    ): StateListDrawable {
+        val density = context.resources.displayMetrics.density
+        fun shape(fill: Int, stroke: Int, strokeDp: Int) = GradientDrawable().apply {
+            setColor(fill)
+            cornerRadius = cornerRadiusDp * density
+            setStroke((strokeDp * density).toInt().coerceAtLeast(1), stroke)
+        }
+
+        return StateListDrawable().apply {
+            addState(
+                intArrayOf(android.R.attr.state_pressed),
+                shape(panelRaised, accent, 3)
+            )
+            addState(
+                intArrayOf(android.R.attr.state_focused),
+                shape(panelRaised, accent, 3)
+            )
+            addState(
+                intArrayOf(android.R.attr.state_selected),
+                shape(panelRaised, accent, 2)
+            )
+            addState(
+                intArrayOf(),
+                shape(fillColor, border, 1)
+            )
+        }
+    }
+
     companion object {
         fun load(context: Context): MotoSkinPalette =
             when (App.provide(context).settings.motoSkin) {
