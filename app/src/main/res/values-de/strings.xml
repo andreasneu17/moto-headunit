@@ -2247,4 +2247,11 @@
     <string name="moto_total_summary">GESAMT: %1$s · %2$s Fahrzeit</string>
     <string name="moto_trip_reset_message">Tripstrecke und Tripzeit werden auf null gesetzt. Gesamtkilometerzähler und kumulierte Fahrzeit bleiben erhalten.</string>
 
+
+    <string name="moto_player_shuffle_off">ZUFALL: AUS</string>
+    <string name="moto_player_shuffle_on">ZUFALL: EIN</string>
+    <string name="moto_player_repeat_off">WIEDERHOLEN: AUS</string>
+    <string name="moto_player_repeat_one">WIEDERHOLEN: TITEL</string>
+    <string name="moto_player_repeat_all">WIEDERHOLEN: ALLE</string>
+
 </resources>
