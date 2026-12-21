@@ -6,7 +6,8 @@ import com.andrerinas.openheadunit.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
-import java.io.Reader
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.net.InetAddress
 import java.net.URL
 import java.util.Collections
@@ -29,7 +30,7 @@ internal object RadioBrowserClient {
     private const val KEY_FAVORITES = "favorites"
     private const val SERVER_CACHE_MS = 6 * 60 * 60 * 1_000L
     private const val SEARCH_CACHE_MS = 7 * 24 * 60 * 60 * 1_000L
-    private const val MAX_RESPONSE_CHARS = 4 * 1024 * 1024
+    private const val MAX_RESPONSE_BYTES = 4 * 1024 * 1024
     private const val MAX_MIRROR_ATTEMPTS = 2
     private const val MAX_CACHED_SEARCHES = 40
     private const val USER_AGENT = "MotoHeadUnit/0.2 (Android; github.com/andreasneu17/moto-headunit)"
@@ -336,8 +337,8 @@ internal object RadioBrowserClient {
             cancellation?.throwIfCancelled()
             val status = connection.responseCode
             if (status !in 200..299) throw IllegalStateException("Radio Browser HTTP $status")
-            return connection.inputStream.reader(Charsets.UTF_8).use { reader ->
-                readBounded(reader, MAX_RESPONSE_CHARS)
+            return connection.inputStream.use { input ->
+                readBounded(input, MAX_RESPONSE_BYTES)
             }
         } finally {
             cancellation?.detach(connection)
@@ -345,22 +346,22 @@ internal object RadioBrowserClient {
         }
     }
 
-    internal fun readBounded(reader: Reader, maximumCharacters: Int): String {
-        require(maximumCharacters >= 0) { "maximumCharacters must not be negative" }
-        val result = StringBuilder(minOf(maximumCharacters, 8 * 1024))
-        val buffer = CharArray(8 * 1024)
+    internal fun readBounded(input: InputStream, maximumBytes: Int): String {
+        require(maximumBytes >= 0) { "maximumBytes must not be negative" }
+        val output = ByteArrayOutputStream(minOf(maximumBytes, 8 * 1024))
+        val buffer = ByteArray(8 * 1024)
         while (true) {
-            val remaining = maximumCharacters - result.length
-            // Read at most one character beyond the limit so oversized responses are detected
+            val remaining = maximumBytes - output.size()
+            // Read at most one byte beyond the limit so oversized responses are detected
             // without materializing the full response in memory.
-            val count = reader.read(buffer, 0, minOf(buffer.size, remaining + 1))
+            val count = input.read(buffer, 0, minOf(buffer.size, remaining + 1))
             if (count < 0) break
             if (count > remaining) {
                 throw IllegalStateException("Radio Browser response too large")
             }
-            result.append(buffer, 0, count)
+            if (count > 0) output.write(buffer, 0, count)
         }
-        return result.toString()
+        return String(output.toByteArray(), Charsets.UTF_8)
     }
 
     private fun trimSearchCache(prefs: android.content.SharedPreferences) {
