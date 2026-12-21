@@ -17,6 +17,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import com.andrerinas.openheadunit.R
 
 /**
  * Keeps trip distance/time measurement alive while the Moto dashboard is covered by Android Auto.
@@ -109,7 +110,9 @@ class MotoTripTrackingService : Service(), LocationListener {
     @Suppress("DEPRECATION")
     override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
 
-    override fun onProviderEnabled(provider: String) = Unit
+    override fun onProviderEnabled(provider: String) {
+        previousAcceptedLocation = null
+    }
 
     override fun onProviderDisabled(provider: String) {
         previousAcceptedLocation = null
@@ -169,10 +172,8 @@ class MotoTripTrackingService : Service(), LocationListener {
         locationManager = manager
 
         try {
-            if (!manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                previousAcceptedLocation = null
-                return
-            }
+            // Register even while GPS is switched off. Android will notify this listener when
+            // the provider is enabled again, allowing the service to recover without a restart.
             manager.requestLocationUpdates(
                 LocationManager.GPS_PROVIDER,
                 LOCATION_INTERVAL_MS,
@@ -207,7 +208,7 @@ class MotoTripTrackingService : Service(), LocationListener {
 
     private fun startTrackingNotification() {
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setSmallIcon(R.drawable.ic_moto_trip_notification)
             .setContentTitle("Moto headUnit · Fahrtaufzeichnung")
             .setContentText("GPS-Fahrtmessung läuft")
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
