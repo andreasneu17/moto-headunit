@@ -2267,4 +2267,11 @@
     <string name="moto_player_track_row">%1$d. %2$s</string>
     <string name="moto_player_service_connecting">Connecting to music service…</string>
 
+
+    <string name="moto_player_no_folder">No music folder selected</string>
+    <string name="moto_player_folder_unavailable">The selected folder is no longer available</string>
+    <string name="moto_player_folder_no_read_access">No read access to this folder</string>
+    <string name="moto_player_folder_permission_revoked">Access to the music folder was revoked</string>
+    <string name="moto_player_folder_read_error">Could not read the music folder completely</string>
+
 </resources>
