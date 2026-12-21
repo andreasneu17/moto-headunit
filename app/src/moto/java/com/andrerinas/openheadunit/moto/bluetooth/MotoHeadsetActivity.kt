@@ -176,6 +176,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
         )
     }
 
+    @SuppressLint("MissingPermission")
     private fun renderDevices() {
         if (!::statusText.isInitialized || !::preferredText.isInitialized ||
             !::deviceList.isInitialized
@@ -188,7 +189,6 @@ class MotoHeadsetActivity : AppCompatActivity() {
             return
         }
 
-        @SuppressLint("MissingPermission")
         val adapter = try {
             BluetoothHelper.getBluetoothAdapter(this)
         } catch (_: Exception) {
