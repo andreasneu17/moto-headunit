@@ -1,5 +1,6 @@
 # Changelog
 ### 4.2.3 (unreleased)
+- Moto headUnit: keep the internal BLE proximity refresh receiver unexported and separate from the exported Bluetooth system receiver, preventing third-party apps from triggering repeated cockpit refreshes.
 - Moto headUnit: send a package-scoped internal broadcast after BLE presence changes so an already visible dashboard updates the preferred helmet's nearby/away status immediately.
 - Moto headUnit: persist and verify the exact Companion Device association ID for headset presence monitoring, so events from obsolete associations are ignored and cleanup never stops observation for a different headset; add association identity regression tests.
 - Moto headUnit: clear cached BLE proximity when monitoring is disabled or the preferred headset changes, and restart preference synchronization after Bluetooth permission is granted.
