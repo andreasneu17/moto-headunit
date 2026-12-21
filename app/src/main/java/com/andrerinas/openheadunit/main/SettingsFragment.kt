@@ -4942,6 +4942,26 @@ class SettingsFragment : Fragment() {
             startActivity(Intent(requireContext(), com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
         }
 
+        val motoHeadsetPreferences = requireContext()
+            .getSharedPreferences("moto_helmet_settings", Context.MODE_PRIVATE)
+        items.add(SettingItem.ToggleSettingEntry(
+            stableId = "motoAutoReconnectHeadset",
+            nameResId = R.string.moto_settings_headset_auto_reconnect,
+            descriptionResId = R.string.moto_settings_headset_auto_reconnect_summary,
+            helpResId = R.string.moto_settings_headset_auto_reconnect_help,
+            isChecked = motoHeadsetPreferences.getBoolean("auto_reconnect", false),
+            searchKeywords = "motorcycle helmet intercom bluetooth automatic reconnect preferred headset companion device",
+            onCheckedChanged = { isChecked ->
+                motoHeadsetPreferences.edit().putBoolean("auto_reconnect", isChecked).apply()
+                updateSettingsList()
+                if (isChecked) {
+                    // Opens the manager so the rider can choose a preferred headset and approve
+                    // the Companion Device association when the Android version supports it.
+                    startActivity(Intent(requireContext(), com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
+                }
+            }
+        ))
+
         val speedUnits = Settings.MotoSpeedUnit.values()
         val speedLabels = speedUnits.map { unit ->
             getString(when (unit) {
