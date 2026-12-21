@@ -232,6 +232,8 @@ Einstellungen sollen einzeln deaktivierbar sein; wer nur Android Auto nutzen mö
 - [x] Persistenten Trip-Store, GPS-Tracking-Foreground-Service, Start/Pause/Reset und Dashboard-Anzeigen ergänzt.
 - [x] GPS-Distanzfilter und gezielte Unit-Tests für Sprünge, Genauigkeit, Bewegungslücken und Stillstandsrauschen ergänzt.
 - [ ] Fahrtzähler auf echter Headunit inkl. Android-Auto-Wechsel, Doze/Standby und GPS-Ausfällen praktisch testen.
+
+Die Hintergrundzeit basiert auf `elapsedRealtime`; der Location-Foreground-Service verwendet `START_STICKY` und periodische Checkpoints. Ein künstlicher Handler-Heartbeat-Timeout wurde bewusst entfernt, da Handler während tiefem Geräteschlaf verzögert werden können und sonst eine längere Fahrt fälschlich pausiert würde. Ein tatsächlicher Geräteneustart wird separat erkannt.
 - [ ] Moto-Launcher, Android-Auto-Start und Rückkehr auf echter Headunit testen.
 
 CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzliche Build-Matrix erweitert, um Actions-Kontingent und unnötige Builds zu vermeiden. Die tatsächliche Gradle-Kompilierung ist daher noch nicht bestätigt.
@@ -241,7 +243,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [x] GPS-Tacho in km/h.
 - [x] Trip-Tracking-Service, persistent gespeicherte Strecke und Fahrtdauer, Start/Pause/Reset.
 - [x] Filtertests für GPS-Sprünge, Genauigkeit, Bewegungslücken und Stillstandsrauschen.
-- [ ] Auswahl zwischen km/h, mph und kn sowie km, mi und NM.
+- [x] Umschaltung km/h, mph und kn sowie km, mi und NM in der bestehenden Settings-Oberfläche; deutsche und englische Texte.
 - [ ] Realgeräte-Tests für Android-Auto-Wechsel, Doze, längere GPS-Ausfälle und Prozessneustarts.
 
 ### Phase 2 – Musikplayer und Fernbedienung
