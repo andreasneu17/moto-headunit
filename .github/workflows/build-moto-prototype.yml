@@ -141,8 +141,8 @@ jobs:
           set -euo pipefail
           # Build the APK from github.sha, but base the generated-file commit on the
           # branch's newest tip so README/AI-Studio updates made during the build survive.
-          git fetch origin moto-development
-          git reset --mixed origin/moto-development
+          git fetch origin +refs/heads/moto-development:refs/remotes/origin/moto-development
+          git reset --mixed refs/remotes/origin/moto-development
           mkdir -p prototype
           max_git_blob_bytes=$((90 * 1024 * 1024))
           if [ "$APK_SIZE" -le "$max_git_blob_bytes" ]; then
