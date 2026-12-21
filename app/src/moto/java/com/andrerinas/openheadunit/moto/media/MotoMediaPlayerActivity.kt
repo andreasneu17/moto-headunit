@@ -93,10 +93,13 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 }
                 controller = connected
                 connected.addListener(playerListener)
-                updatePlaybackState()
-                if (tracks.isEmpty() && MotoMusicLibrary.selectedTreeUri(this) != null) {
+                if (tracks.isNotEmpty() && connected.mediaItemCount == 0) {
+                    connected.setMediaItems(tracks)
+                    connected.prepare()
+                } else if (tracks.isEmpty() && MotoMusicLibrary.selectedTreeUri(this) != null) {
                     scanSelectedFolder()
                 }
+                updatePlaybackState()
             } catch (_: ExecutionException) {
                 statusText.text = "Musikdienst konnte nicht gestartet werden"
             } catch (_: Exception) {
