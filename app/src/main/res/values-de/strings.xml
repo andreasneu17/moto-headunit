@@ -2216,4 +2216,8 @@
     <string name="moto_headset_connection_request_failed">Android konnte den Bluetooth-Vorgang nicht starten. Prüfe Bluetooth und die Systemeinstellungen.</string>
     <string name="moto_headset_system_connection_handoff">Die direkte Verbindungssteuerung ist in dieser Android-Version nicht verfügbar. Fahre in den Bluetooth-Systemeinstellungen fort.</string>
 
+
+    <string name="moto_headset_presence_permission_error">Android hat die Berechtigung zur Überwachung des ausgewählten Begleitgeräts nicht erteilt</string>
+    <string name="moto_headset_presence_unavailable">Die Hintergrundüberwachung des Headsets ist auf diesem Gerät nicht verfügbar</string>
+
 </resources>
