@@ -137,13 +137,6 @@ android {
         }
     }
 
-    // Configure the Moto flavor source set after productFlavors creates it. Moto is a
-    // non-Play Store distribution like github, so it reuses those adapter classes/resources.
-    sourceSets.getByName("moto") {
-        java.srcDir("src/github/java")
-        res.srcDir("src/github/res")
-    }
-
     testOptions {
         unitTests {
             // Robolectric needs the merged resources and manifest to resolve the app themes.
