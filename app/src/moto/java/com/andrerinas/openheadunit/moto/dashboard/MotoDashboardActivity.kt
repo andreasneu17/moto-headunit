@@ -188,7 +188,7 @@ class MotoDashboardActivity : AppCompatActivity() {
         bottom.addView(actionButton("EINSTELLUNGEN", PANEL_LIGHT, Color.WHITE) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }, weightParams(1f, start = dp(5)))
-        right.addView(bottom, LinearLayout.LayoutParams(-1, dp(56)).apply { topMargin = dp(8) })
+        right.addView(bottom, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(8) })
 
         root.addView(right, weightParams(1f, start = dp(8)))
         return root
