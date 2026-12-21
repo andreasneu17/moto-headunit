@@ -290,7 +290,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 ### Phase 4 – Helm-Headset
 - [x] Eigene handschuhfreundliche Headset-Verwaltung im Moto-Cockpit; gekoppelte Geräte, Gerätenamen und Verbindungsstatus anzeigen.
 - [x] Bevorzugtes Helm-/Intercom-Gerät lokal speichern.
-- [x] Automatische Wiederverbindung als Toggle in den Moto-Einstellungen und im Headset-Manager anbieten; beide Oberflächen verwenden denselben gespeicherten Zustand.
+- [x] Auf Android 16/API 36 BLE-Präsenzerkennung als eigene Option anbieten; auf Android 17/API 37 dieselbe Option zusätzlich für best-effort-Direktverbindung/Wiederverbindung verwenden. Die Beschriftung unterscheidet Präsenzüberwachung von automatischer Verbindung.
 - [x] Das Deaktivieren der gemeinsamen Wiederverbindungsoption stoppt die Android-Companion-Presence-Beobachtung direkt aus den Haupteinstellungen; bei einem Systemfehler bleibt der gespeicherte Gerätebezug für einen späteren Cleanup erhalten.
 - [x] Beim erneuten Aktivieren wird eine gespeicherte Geräteadresse nur dann als bereits beobachtet behandelt, wenn auch das lokale Beobachtungs-Flag aktiv ist; nach einem best-effort-Cleanup kann die Presence-Beobachtung dadurch wieder sauber gestartet werden.
 - [x] Bluetooth-Berechtigung ab Android 12 zur Laufzeit anfordern.
@@ -300,6 +300,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [x] Optionalen automatischen Wiederverbindungsversuch für das zuvor bevorzugte Headset auf Android 17+ ergänzen; Cooldown verhindert schnelle Wiederholschleifen.
 - [x] Den 30-Sekunden-Cooldown und die Android-17-API-Schranke in eine gemeinsame, getestete Policy verlagern; der Hintergrunddienst und der Headset-Manager verwenden dieselben Regeln.
 - [x] Companion-Device-Presence-Service für Hintergrundereignisse (BLE-Reichweitenwechsel sowie Bluetooth-Verbindungs-/Trennereignisse) ergänzen; App-Prozess muss dabei nicht dauerhaft im Vordergrund bleiben.
+- [x] BLE-Reichweitenstatus auf API 36/37 lokal speichern und im Dashboard als „Headset in Reichweite“ anzeigen; direkte Verbindungsversuche bleiben auf API 37+ begrenzt.
 - [x] Systemische Presence-Beobachtung erst nach expliziter Companion-Zuordnung und nur bei aktivierter automatischer Wiederverbindung einschalten.
 - [ ] Verbindungs-/Trennablauf auf Android 17/API 37 und mindestens einer älteren Headunit-Version testen.
 - [ ] Profilverhalten mit Cardo, Sena und weiteren gängigen Helm-Intercoms prüfen; Hersteller-/Firmware-Unterschiede dokumentieren.
