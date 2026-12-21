@@ -1,5 +1,7 @@
 package com.andrerinas.openheadunit.moto.dashboard
 
+import com.andrerinas.openheadunit.moto.theme.MotoSkinPalette
+
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -33,6 +35,14 @@ import java.util.Locale
 
 /** Motorcycle-first launch shell; the original MainActivity still owns every AA connection path. */
 class MotoDashboardActivity : AppCompatActivity() {
+    private val skin by lazy { MotoSkinPalette.load(this) }
+    private val BACKGROUND: Int get() = skin.background
+    private val PANEL: Int get() = skin.panel
+    private val PANEL_LIGHT: Int get() = skin.panelRaised
+    private val PANEL_BORDER: Int get() = skin.border
+    private val MUTED: Int get() = skin.muted
+    private val ACCENT: Int get() = skin.accent
+
     private lateinit var speedValue: TextView
     private lateinit var speedUnitLabel: TextView
     private lateinit var gpsStatus: TextView
@@ -97,8 +107,8 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(8, 13, 18)
-        window.navigationBarColor = Color.rgb(8, 13, 18)
+        window.statusBarColor = BACKGROUND
+        window.navigationBarColor = BACKGROUND
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility =
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
@@ -138,7 +148,7 @@ class MotoDashboardActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(14), dp(10), dp(14), dp(10))
-            setBackgroundColor(Color.rgb(8, 13, 18))
+            setBackgroundColor(BACKGROUND)
         }
 
         val left = LinearLayout(this).apply {
@@ -149,7 +159,7 @@ class MotoDashboardActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(text("MOTO HEADUNIT", 17f, Color.WHITE, true), weightParams(1f))
+        header.addView(text("MOTO HEADUNIT", 17f, skin.text, true), weightParams(1f))
         left.addView(header, LinearLayout.LayoutParams(-1, dp(40)))
 
         val tacho = LinearLayout(this).apply {
@@ -159,7 +169,7 @@ class MotoDashboardActivity : AppCompatActivity() {
             setPadding(dp(12), dp(6), dp(12), dp(6))
         }
         tacho.addView(text("GPS-GESCHWINDIGKEIT", 13f, MUTED, true))
-        speedValue = text("—", 96f, Color.WHITE, true).apply { includeFontPadding = false }
+        speedValue = text("—", 96f, skin.text, true).apply { includeFontPadding = false }
         tacho.addView(speedValue)
         speedUnitLabel = text("km/h", 22f, ACCENT, true)
         tacho.addView(speedUnitLabel)
@@ -170,7 +180,7 @@ class MotoDashboardActivity : AppCompatActivity() {
             bottomMargin = dp(8)
         })
 
-        left.addView(actionButton("VERBINDUNG STARTEN", ACCENT, Color.BLACK) {
+        left.addView(actionButton("VERBINDUNG STARTEN", ACCENT, skin.accentText) {
             startActivity(Intent(this, MainActivity::class.java)
                 .putExtra(MainActivity.EXTRA_MOTO_START_CONNECTION, true))
         }, LinearLayout.LayoutParams(-1, dp(68)))
@@ -197,10 +207,10 @@ class MotoDashboardActivity : AppCompatActivity() {
         addTripControls(right, heightDp = 56)
 
         val featureRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        featureRow.addView(actionButton("MUSIKPLAYER", PANEL_LIGHT, Color.WHITE) {
+        featureRow.addView(actionButton("MUSIKPLAYER", PANEL_LIGHT, skin.text) {
             startActivity(Intent(this, com.andrerinas.openheadunit.moto.media.MotoMediaPlayerActivity::class.java))
         }, weightParams(1f, end = dp(5)))
-        featureRow.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset), PANEL_LIGHT, Color.WHITE) {
+        featureRow.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset), PANEL_LIGHT, skin.text) {
             startActivity(Intent(this, com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
         }, weightParams(1f, start = dp(5)))
         right.addView(featureRow, LinearLayout.LayoutParams(-1, dp(68)).apply { topMargin = dp(8) })
@@ -209,10 +219,10 @@ class MotoDashboardActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        bottom.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset), PANEL_LIGHT, Color.WHITE) {
+        bottom.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset), PANEL_LIGHT, skin.text) {
             startActivity(Intent(this, com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
         }, weightParams(1f, end = dp(5)))
-        bottom.addView(actionButton("EINSTELLUNGEN", PANEL_LIGHT, Color.WHITE) {
+        bottom.addView(actionButton("EINSTELLUNGEN", PANEL_LIGHT, skin.text) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }, weightParams(1f, start = dp(5)))
         right.addView(bottom, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(8) })
@@ -226,13 +236,13 @@ class MotoDashboardActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(20), dp(12), dp(20), dp(12))
-            setBackgroundColor(Color.rgb(8, 13, 18))
+            setBackgroundColor(BACKGROUND)
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(text("MOTO HEADUNIT", 18f, Color.WHITE, true), weightParams(1f))
+        header.addView(text("MOTO HEADUNIT", 18f, skin.text, true), weightParams(1f))
         clockValue = text("--:--", 22f, ACCENT, true)
         header.addView(clockValue)
         root.addView(header, LinearLayout.LayoutParams(-1, dp(48)))
@@ -244,7 +254,7 @@ class MotoDashboardActivity : AppCompatActivity() {
             setPadding(dp(16), dp(8), dp(16), dp(8))
         }
         tacho.addView(text("GPS-GESCHWINDIGKEIT", 14f, MUTED, true))
-        speedValue = text("—", 104f, Color.WHITE, true).apply { includeFontPadding = false }
+        speedValue = text("—", 104f, skin.text, true).apply { includeFontPadding = false }
         tacho.addView(speedValue)
         speedUnitLabel = text("km/h", 24f, ACCENT, true)
         tacho.addView(speedUnitLabel)
@@ -262,15 +272,15 @@ class MotoDashboardActivity : AppCompatActivity() {
         addTripControls(root, heightDp = 60)
 
         val features = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        features.addView(actionButton("MUSIKPLAYER", PANEL_LIGHT, Color.WHITE) {
+        features.addView(actionButton("MUSIKPLAYER", PANEL_LIGHT, skin.text) {
             startActivity(Intent(this, com.andrerinas.openheadunit.moto.media.MotoMediaPlayerActivity::class.java))
         }, weightParams(1f, end = dp(6)))
-        features.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_headset_title), PANEL_LIGHT, Color.WHITE) {
+        features.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_headset_title), PANEL_LIGHT, skin.text) {
             startActivity(Intent(this, com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
         }, weightParams(1f, start = dp(6)))
         root.addView(features, LinearLayout.LayoutParams(-1, dp(76)).apply { topMargin = dp(8) })
 
-        root.addView(actionButton("AUSGEWÄHLTE VERBINDUNG STARTEN", ACCENT, Color.BLACK) {
+        root.addView(actionButton("AUSGEWÄHLTE VERBINDUNG STARTEN", ACCENT, skin.accentText) {
             startActivity(Intent(this, MainActivity::class.java)
                 .putExtra(MainActivity.EXTRA_MOTO_START_CONNECTION, true))
         }, LinearLayout.LayoutParams(-1, dp(76)).apply { topMargin = dp(10) })
@@ -279,10 +289,10 @@ class MotoDashboardActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        bottom.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset), PANEL_LIGHT, Color.WHITE) {
+        bottom.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset), PANEL_LIGHT, skin.text) {
             startActivity(Intent(this, com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
         }, weightParams(1f, end = dp(6)))
-        bottom.addView(actionButton("EINSTELLUNGEN", PANEL_LIGHT, Color.WHITE) {
+        bottom.addView(actionButton("EINSTELLUNGEN", PANEL_LIGHT, skin.text) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }, weightParams(1f, start = dp(6)))
         root.addView(bottom, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(8) })
@@ -296,7 +306,7 @@ class MotoDashboardActivity : AppCompatActivity() {
             background = panelBackground()
             setPadding(dp(12), dp(6), dp(12), dp(6))
             addView(text(title, 12f, MUTED, true))
-            val value = text("0.0 km", 18f, Color.WHITE, true)
+            val value = text("0.0 km", 18f, skin.text, true)
             onValueReady(value)
             addView(value)
         }
@@ -306,11 +316,11 @@ class MotoDashboardActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        tripActionButton = actionButton("FAHRT STARTEN", PANEL_LIGHT, Color.WHITE) {
+        tripActionButton = actionButton("FAHRT STARTEN", PANEL_LIGHT, skin.text) {
             toggleTripTracking()
         }
         controls.addView(tripActionButton, weightParams(1f, end = dp(5)))
-        controls.addView(actionButton("RESET", PANEL_LIGHT, Color.WHITE) {
+        controls.addView(actionButton("RESET", PANEL_LIGHT, skin.text) {
             resetTripTracking()
         }, weightParams(1f, start = dp(5)))
         parent.addView(controls, LinearLayout.LayoutParams(-1, dp(heightDp)).apply {
@@ -455,7 +465,7 @@ class MotoDashboardActivity : AppCompatActivity() {
             background = panelBackground()
             setPadding(dp(12), dp(8), dp(12), dp(8))
             addView(text(title, 12f, MUTED, true))
-            addView(text(value, 14f, Color.WHITE))
+            addView(text(value, 14f, skin.text))
         }
 
     private fun actionButton(label: String, bg: Int, fg: Int, action: () -> Unit): TextView =
@@ -559,10 +569,5 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     companion object {
         private const val GPS_STALE_AFTER_MS = 10_000L
-        private val ACCENT = Color.rgb(255, 194, 71)
-        private val MUTED = Color.rgb(164, 179, 191)
-        private val PANEL = Color.rgb(21, 32, 43)
-        private val PANEL_LIGHT = Color.rgb(39, 55, 68)
-        private val PANEL_BORDER = Color.rgb(64, 82, 98)
     }
 }
