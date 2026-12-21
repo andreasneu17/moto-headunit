@@ -2394,8 +2394,8 @@
     <string name="moto_player_repeat_all">REPEAT: ALL</string>
 
 
-    <string name="moto_settings_headset_auto_reconnect">Automatically reconnect preferred helmet headset</string>
-    <string name="moto_settings_headset_auto_reconnect_summary">Try to reconnect the selected helmet/intercom after Bluetooth reconnects or the device becomes available.</string>
-    <string name="moto_settings_headset_auto_reconnect_help">Select a preferred paired headset in Helmet Headset settings first. Android manages normal reconnection on older versions. Android 16/17 can monitor associated-device presence; Android 17 can request reconnection after you approve the Companion Device association. Behavior depends on the head-unit Bluetooth stack and headset firmware.</string>
+    <string name="moto_settings_headset_auto_reconnect">Monitor or reconnect preferred helmet headset</string>
+    <string name="moto_settings_headset_auto_reconnect_summary">Android 16 can show when a BLE-capable selected headset is in range. Android 17+ can additionally request reconnection after Bluetooth disconnects.</string>
+    <string name="moto_settings_headset_auto_reconnect_help">Select a preferred paired headset in Helmet Headset settings first. Android 16 uses Companion Device presence monitoring for BLE-capable headsets; Android 17 can additionally request a connection after you approve the Companion Device association. Classic-only intercoms do not provide BLE range status, and reconnect behavior depends on the Android Bluetooth stack and headset firmware.</string>
 
 </resources>
