@@ -2383,4 +2383,11 @@
     <string name="moto_total_summary">TOTAL: %1$s · %2$s riding time</string>
     <string name="moto_trip_reset_message">Trip distance and trip time will be reset to zero. The lifetime odometer and total riding time remain unchanged.</string>
 
+
+    <string name="moto_player_shuffle_off">SHUFFLE: OFF</string>
+    <string name="moto_player_shuffle_on">SHUFFLE: ON</string>
+    <string name="moto_player_repeat_off">REPEAT: OFF</string>
+    <string name="moto_player_repeat_one">REPEAT: TRACK</string>
+    <string name="moto_player_repeat_all">REPEAT: ALL</string>
+
 </resources>
