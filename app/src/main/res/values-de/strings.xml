@@ -2095,4 +2095,17 @@
     <string name="device_specific_tengshi_sound">Fehlenden Android-Auto-Ton beheben</string>
     <string name="device_specific_tengshi_sound_summary">Schaltet den Ton des Geräts vom Radio auf Android Auto um.</string>
     <string name="device_specific_tengshi_sound_help">Aktiviere die Option, wenn Android Auto sich verbindet, aber kein Ton zu hören ist oder das Radio weiterläuft. Bei jedem Öffnen von Android Auto schaltet Open Headunit den Ton des Geräts auf Android um. Lass sie aus, wenn du über das eigene Bluetooth des Fahrzeugs hörst.</string>
+
+    <string name="category_moto">Motorrad</string>
+    <string name="moto_speed_unit">Tacho-Einheit</string>
+    <string name="moto_speed_unit_help">Legt fest, in welcher Einheit der GPS-Tacho angezeigt wird. Intern bleibt die Geschwindigkeit in Kilometern pro Stunde gespeichert.</string>
+    <string name="moto_speed_unit_kmh">Kilometer pro Stunde (km/h)</string>
+    <string name="moto_speed_unit_mph">Meilen pro Stunde (mph)</string>
+    <string name="moto_speed_unit_knots">Knoten (kn)</string>
+    <string name="moto_distance_unit">Einheit der Fahrstrecke</string>
+    <string name="moto_distance_unit_help">Legt die Anzeigeeinheit für die aufgezeichnete Fahrstrecke fest. Die gespeicherte Strecke bleibt in Metern, sodass ein Einheitenwechsel die Messung nicht verändert.</string>
+    <string name="moto_distance_unit_km">Kilometer (km)</string>
+    <string name="moto_distance_unit_miles">Meilen (mi)</string>
+    <string name="moto_distance_unit_nautical">Seemeilen (NM)</string>
+
 </resources>
