@@ -287,7 +287,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [x] Wiedergabe über denselben Media3-Player mit HLS-Erkennung; HTTP-Streams werden vor Wiedergabe als unverschlüsselt gekennzeichnet.
 - [x] HTTPS-Sender der aktuellen Treffer-/Favoritenliste bilden eine MediaSession-Warteschlange für Vor/Zurück; HTTP-Sender bleiben isoliert, damit kein unverschlüsselter Stream ohne Bestätigung automatisch gestartet wird.
 - [x] Steuerkreuz links/rechts schaltet im Radio zum vorherigen/nächsten Sender; Suchfeld-Pfeiltasten bleiben für die Cursorbewegung verfügbar.
-- [x] Senderliste bei geöffneter Radio-Ansicht im 30-Minuten-Abstand aktualisieren und bei jedem erneuten `onStart`-Einstieg frisch suchen; Favoriten bleiben bei aktivem Favoritenmodus lokal erhalten.
+- [x] Senderliste bei geöffneter Radio-Ansicht im 30-Minuten-Abstand aktualisieren und bei erneutem `onStart` frisch suchen, sofern kein aktueller Abruf läuft; eine beim kurzzeitigen Verlassen aktive Suche darf fertig werden. Favoriten bleiben bei aktivem Favoritenmodus lokal erhalten.
 - [ ] Ausfall-/Fallbackverhalten und Netzwerkausfälle auf realen Mobilfunknetzen testen.
 - [ ] Stream-Codec-Wechsel, HLS, HTTP-Weiterleitungen und längere Wiedergabe auf realer Headunit testen.
 
