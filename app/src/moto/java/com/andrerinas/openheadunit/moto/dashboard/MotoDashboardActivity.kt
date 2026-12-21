@@ -106,7 +106,9 @@ class MotoDashboardActivity : AppCompatActivity() {
                 BluetoothAdapter.ACTION_STATE_CHANGED,
                 BluetoothDevice.ACTION_ACL_CONNECTED,
                 BluetoothDevice.ACTION_ACL_DISCONNECTED,
-                BluetoothDevice.ACTION_BOND_STATE_CHANGED -> updateHeadsetShortcut()
+                BluetoothDevice.ACTION_BOND_STATE_CHANGED,
+                com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetPresenceService.ACTION_BLE_PRESENCE_CHANGED ->
+                    updateHeadsetShortcut()
             }
         }
     }
@@ -166,6 +168,7 @@ class MotoDashboardActivity : AppCompatActivity() {
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
             addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
             addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+            addAction(com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetPresenceService.ACTION_BLE_PRESENCE_CHANGED)
         }
         try {
             ContextCompat.registerReceiver(
