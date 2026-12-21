@@ -283,6 +283,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [x] Eigene handschuhfreundliche Headset-Verwaltung im Moto-Cockpit; gekoppelte Geräte, Gerätenamen und Verbindungsstatus anzeigen.
 - [x] Bevorzugtes Helm-/Intercom-Gerät lokal speichern.
 - [x] Automatische Wiederverbindung als Toggle in den Moto-Einstellungen und im Headset-Manager anbieten; beide Oberflächen verwenden denselben gespeicherten Zustand.
+- [x] Das Deaktivieren der gemeinsamen Wiederverbindungsoption stoppt die Android-Companion-Presence-Beobachtung direkt aus den Haupteinstellungen; bei einem Systemfehler bleibt der gespeicherte Gerätebezug für einen späteren Cleanup erhalten.
 - [x] Bluetooth-Berechtigung ab Android 12 zur Laufzeit anfordern.
 - [x] Android-System-Bluetooth-Einstellungen als versionsübergreifenden Pairing-/Fallback-Pfad einbinden.
 - [x] Android 17/API 37: öffentliche `BluetoothDevice.connect()`-Funktion per Laufzeitprüfung integrieren; zuvor muss das bevorzugte Gerät durch den Nutzer über Companion Device Manager zugeordnet sein.
