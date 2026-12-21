@@ -1,5 +1,6 @@
 # Changelog
 ### 4.2.3 (unreleased)
+- Moto headUnit: move the Android 16/17 headset presence setting labels behind a flavour-specific settings seam, so Moto resources do not leak into shared locale-limit checks or non-Moto distributions; keep the summary within 80 characters.
 - Moto headUnit: avoid duplicate Radio Browser traffic on quick screen return by reusing the still-active search; start a fresh query on re-entry only when no current request is running, and surface unexpected search exceptions as a connection error.
 - Moto headUnit: refresh the Radio Browser station list whenever the radio Activity enters the started state again, rather than only when the Activity is first created; the local favorites view is preserved.
 - Moto headUnit: convert unexpected SAF provider exceptions in the player worker into visible folder-read errors, so a failed scan cannot leave the UI stuck on its loading message; existing queued playback remains untouched.

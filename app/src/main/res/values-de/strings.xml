@@ -2256,10 +2256,4 @@
     <string name="moto_player_repeat_off">WIEDERHOLEN: AUS</string>
     <string name="moto_player_repeat_one">WIEDERHOLEN: TITEL</string>
     <string name="moto_player_repeat_all">WIEDERHOLEN: ALLE</string>
-
-
-    <string name="moto_settings_headset_auto_reconnect">Bevorzugtes Helm-Headset überwachen / verbinden</string>
-    <string name="moto_settings_headset_auto_reconnect_summary">Android 16 kann anzeigen, ob ein BLE-fähiges ausgewähltes Headset in Reichweite ist. Android 17+ kann nach einer Bluetooth-Trennung zusätzlich eine Wiederverbindung anfordern.</string>
-    <string name="moto_settings_headset_auto_reconnect_help">Wähle zuerst in den Helm-Headset-Einstellungen ein bevorzugtes gekoppeltes Gerät aus. Android 16 nutzt die Companion-Gerätepräsenz für BLE-fähige Headsets; Android 17 kann nach deiner bestätigten Companion-Zuordnung zusätzlich eine Verbindung anfordern. Classic-only-Intercoms liefern keinen BLE-Reichweitenstatus; das Wiederverbindungsverhalten hängt vom Android-Bluetooth-Stack und der Headset-Firmware ab.</string>
-
 </resources>

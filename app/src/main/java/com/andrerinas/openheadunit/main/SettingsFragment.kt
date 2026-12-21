@@ -94,6 +94,7 @@ import com.andrerinas.openheadunit.utils.SettingsRestoreHandler
 import com.andrerinas.openheadunit.utils.ToastUtils
 import com.andrerinas.openheadunit.utils.NavigationShareControl
 import com.andrerinas.openheadunit.utils.VpnControl
+import com.andrerinas.openheadunit.utils.MotoHeadsetSettingsControl
 import com.andrerinas.openheadunit.utils.DialogUtils
 import com.andrerinas.openheadunit.utils.ProjectionSetupQrDialog
 import com.google.android.material.button.MaterialButton
@@ -4944,13 +4945,13 @@ class SettingsFragment : Fragment() {
 
         val motoHeadsetPreferences = requireContext()
             .getSharedPreferences("moto_helmet_settings", Context.MODE_PRIVATE)
-        if (Build.VERSION.SDK_INT >= 36) {
+        if (Build.VERSION.SDK_INT >= 36 && MotoHeadsetSettingsControl.isAvailable()) {
             items.add(
                 SettingItem.ToggleSettingEntry(
                     stableId = "motoAutoReconnectHeadset",
-                    nameResId = R.string.moto_settings_headset_auto_reconnect,
-                    descriptionResId = R.string.moto_settings_headset_auto_reconnect_summary,
-                    helpResId = R.string.moto_settings_headset_auto_reconnect_help,
+                    nameResId = MotoHeadsetSettingsControl.nameRes,
+                    descriptionResId = MotoHeadsetSettingsControl.summaryRes,
+                    helpResId = MotoHeadsetSettingsControl.helpRes,
                     isChecked = motoHeadsetPreferences.getBoolean("auto_reconnect", false),
                     searchKeywords = "motorcycle helmet intercom bluetooth automatic reconnect preferred headset companion device",
                     onCheckedChanged = { isChecked ->

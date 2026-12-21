@@ -9,4 +9,7 @@
     <string name="moto_navigation_share_apps_help">Sendet Abbiegehinweise aus der Android-Auto-Navigation an die hier ausgewählten Apps, zum Beispiel eine Statusleiste oder ein Dashboard auf diesem Gerät. Die ausgewählten Apps erhalten aktuelle und nächste Straße, Entfernung und Zeit bis zum nächsten Manöver, das Manöver selbst, Reststrecke und Restzeit bis zum Ziel sowie die voraussichtliche Ankunftszeit. Der eigene Standort und das Ziel werden nicht übertragen. Es werden nur die ausdrücklich ausgewählten Apps angesprochen.</string>
     <string name="moto_navigation_share_apps_off">Aus</string>
     <string name="moto_navigation_share_apps_none_installed">Keine Apps zur Auswahl installiert.</string>
+    <string name="moto_settings_headset_auto_reconnect">Monitor or reconnect preferred helmet headset</string>
+    <string name="moto_settings_headset_auto_reconnect_summary">BLE-Reichweite anzeigen; Android 17+ kann Wiederverbindung anfordern.</string>
+    <string name="moto_settings_headset_auto_reconnect_help">Wähle zuerst in den Helm-Headset-Einstellungen ein bevorzugtes gekoppeltes Gerät aus. Android 16 nutzt die Companion-Gerätepräsenz für BLE-fähige Headsets; Android 17 kann nach deiner bestätigten Companion-Zuordnung zusätzlich eine Verbindung anfordern. Classic-only-Intercoms liefern keinen BLE-Reichweitenstatus; das Wiederverbindungsverhalten hängt vom Android-Bluetooth-Stack und der Headset-Firmware ab.</string>
 </resources>
