@@ -2231,4 +2231,17 @@
     <string name="bg_color_green">Green</string>
     <string name="bg_color_blue">Blue</string>
     <string name="bg_color_hex_hint">Color (#RRGGBB)</string>
+
+    <string name="category_moto">Motorcycle</string>
+    <string name="moto_speed_unit">Speedometer unit</string>
+    <string name="moto_speed_unit_help">Choose the speed unit used by the Moto GPS speedometer. The internal GPS value remains stored in kilometres per hour and is converted for display.</string>
+    <string name="moto_speed_unit_kmh">Kilometres per hour (km/h)</string>
+    <string name="moto_speed_unit_mph">Miles per hour (mph)</string>
+    <string name="moto_speed_unit_knots">Knots (kn)</string>
+    <string name="moto_distance_unit">Trip distance unit</string>
+    <string name="moto_distance_unit_help">Choose how the trip distance is displayed. The stored distance remains in metres, so changing units never changes the recorded trip.</string>
+    <string name="moto_distance_unit_km">Kilometres (km)</string>
+    <string name="moto_distance_unit_miles">Miles (mi)</string>
+    <string name="moto_distance_unit_nautical">Nautical miles (NM)</string>
+
 </resources>
