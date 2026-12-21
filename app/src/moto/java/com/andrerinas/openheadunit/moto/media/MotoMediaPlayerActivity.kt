@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.moto.media
 
 import android.content.ComponentName
+import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
@@ -143,6 +144,9 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         header.addView(text(getString(R.string.moto_player_title), 19f, Color.WHITE, true), weightParams(1f))
+        header.addView(button(getString(R.string.moto_player_radio)) {
+            startActivity(Intent(this, com.andrerinas.openheadunit.moto.radio.MotoRadioActivity::class.java))
+        }, LinearLayout.LayoutParams(dp(104), dp(64)).apply { marginEnd = dp(4) })
         header.addView(button(getString(R.string.moto_player_back)) { finish() }, LinearLayout.LayoutParams(dp(104), dp(64)))
         left.addView(header, LinearLayout.LayoutParams(-1, dp(68)))
 
@@ -177,6 +181,9 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         header.addView(text(getString(R.string.moto_player_title), 21f, Color.WHITE, true), weightParams(1f))
+        header.addView(button(getString(R.string.moto_player_radio)) {
+            startActivity(Intent(this, com.andrerinas.openheadunit.moto.radio.MotoRadioActivity::class.java))
+        }, LinearLayout.LayoutParams(dp(112), dp(64)).apply { marginEnd = dp(4) })
         header.addView(button(getString(R.string.moto_player_back)) { finish() }, LinearLayout.LayoutParams(dp(112), dp(64)))
         root.addView(header, LinearLayout.LayoutParams(-1, dp(68)))
 
