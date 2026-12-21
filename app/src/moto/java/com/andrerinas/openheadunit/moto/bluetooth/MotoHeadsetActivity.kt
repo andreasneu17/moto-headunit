@@ -350,6 +350,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             if (isPreferred) getString(R.string.moto_headset_preferred_button)
             else getString(R.string.moto_headset_set_preferred)
         ) {
+            stopPresenceObservation()
             preferences.edit()
                 .putString(KEY_PREFERRED_ADDRESS, device.address)
                 .putBoolean(KEY_AUTO_RECONNECT, true)
@@ -363,14 +364,18 @@ class MotoHeadsetActivity : AppCompatActivity() {
             if (connected == true) getString(R.string.moto_headset_disconnect)
             else getString(R.string.moto_headset_connect)
         ) {
+            val currentPreferred = preferences.getString(KEY_PREFERRED_ADDRESS, null)
+            if (!currentPreferred.equals(device.address, ignoreCase = true)) {
+                stopPresenceObservation()
+            }
             preferences.edit().putString(KEY_PREFERRED_ADDRESS, device.address).apply()
             if (connected == true) {
                 preferences.edit().putBoolean(KEY_AUTO_RECONNECT, false).apply()
+                stopPresenceObservation()
                 requestDeviceDisconnection(device)
             } else {
                 preferences.edit().putBoolean(KEY_AUTO_RECONNECT, true).apply()
                 requestDeviceConnection(device, automatic = false)
-                ensurePresenceAssociation(device)
             }
         }, weightParams(1f, start = dp(4)))
         card.addView(controls, LinearLayout.LayoutParams(-1, dp(64)))
@@ -481,7 +486,13 @@ class MotoHeadsetActivity : AppCompatActivity() {
             !preferences.getBoolean(KEY_AUTO_RECONNECT, false) ||
             !packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)
         ) return
-        if (preferences.getBoolean(KEY_PRESENCE_OBSERVING, false)) return
+
+        val observedAddress = preferences.getString(KEY_PRESENCE_OBSERVED_ADDRESS, null)
+        if (observedAddress.equals(device.address, ignoreCase = true)) return
+        if (!observedAddress.isNullOrBlank()) {
+            stopPresenceObservationForAddress(observedAddress)
+        }
+
         val manager = getSystemService(CompanionDeviceManager::class.java) ?: return
         try {
             val association = manager.myAssociations.firstOrNull {
@@ -491,34 +502,57 @@ class MotoHeadsetActivity : AppCompatActivity() {
                 .setAssociationId(association.id)
                 .build()
             manager.startObservingDevicePresence(request)
-            preferences.edit().putBoolean(KEY_PRESENCE_OBSERVING, true).apply()
+            preferences.edit()
+                .putString(KEY_PRESENCE_OBSERVED_ADDRESS, device.address)
+                .putBoolean(KEY_PRESENCE_OBSERVING, true)
+                .apply()
         } catch (_: SecurityException) {
             preferences.edit()
                 .putBoolean(KEY_AUTO_RECONNECT, false)
                 .putBoolean(KEY_PRESENCE_OBSERVING, false)
+                .remove(KEY_PRESENCE_OBSERVED_ADDRESS)
                 .apply()
             updateAutoReconnectButton()
             statusText.text = getString(R.string.moto_headset_presence_permission_error)
         } catch (_: Exception) {
-            preferences.edit().putBoolean(KEY_PRESENCE_OBSERVING, false).apply()
+            preferences.edit()
+                .putBoolean(KEY_PRESENCE_OBSERVING, false)
+                .remove(KEY_PRESENCE_OBSERVED_ADDRESS)
+                .apply()
             statusText.text = getString(R.string.moto_headset_presence_unavailable)
         }
     }
 
     private fun stopPresenceObservation() {
+        val observedAddress = preferences.getString(KEY_PRESENCE_OBSERVED_ADDRESS, null)
+            ?: preferences.getString(KEY_PREFERRED_ADDRESS, null)
+            ?: return
+        stopPresenceObservationForAddress(observedAddress)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun stopPresenceObservationForAddress(address: String) {
         if (Build.VERSION.SDK_INT < ANDROID_16_API ||
             !packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)
         ) return
-        val device = preferredDevice() ?: return
         val manager = getSystemService(CompanionDeviceManager::class.java) ?: return
         try {
             val association = manager.myAssociations.firstOrNull {
-                it.deviceMacAddress?.toString()?.equals(device.address, ignoreCase = true) == true
-            } ?: return
+                it.deviceMacAddress?.toString()?.equals(address, ignoreCase = true) == true
+            } ?: run {
+                preferences.edit()
+                    .putBoolean(KEY_PRESENCE_OBSERVING, false)
+                    .remove(KEY_PRESENCE_OBSERVED_ADDRESS)
+                    .apply()
+                return
+            }
             manager.stopObservingDevicePresence(
                 ObservingDevicePresenceRequest.Builder().setAssociationId(association.id).build()
             )
-            preferences.edit().putBoolean(KEY_PRESENCE_OBSERVING, false).apply()
+            preferences.edit()
+                .putBoolean(KEY_PRESENCE_OBSERVING, false)
+                .remove(KEY_PRESENCE_OBSERVED_ADDRESS)
+                .apply()
         } catch (_: Exception) {
             // Disabling reconnect must never block the manual headset controls.
         }
@@ -598,6 +632,16 @@ class MotoHeadsetActivity : AppCompatActivity() {
                 openSystemBluetoothSettings()
             }
             return
+        }
+        // Public BluetoothDevice.connect() is restricted to devices associated with this app
+        // (unless the app is privileged). Obtain the user-approved companion association first.
+        if (!isAssociated(device)) {
+            if (!automatic) statusText.text = getString(R.string.moto_headset_association_waiting)
+            beginAssociation(device, disconnectAfter = false)
+            return
+        }
+        if (preferences.getBoolean(KEY_AUTO_RECONNECT, false)) {
+            startPresenceObservation(device)
         }
         invokeApi37DeviceMethod(device, "connect", automatic)
     }
@@ -762,6 +806,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
         private const val KEY_PREFERRED_ADDRESS = "preferred_address"
         private const val KEY_AUTO_RECONNECT = "auto_reconnect"
         private const val KEY_PRESENCE_OBSERVING = "presence_observing"
+        private const val KEY_PRESENCE_OBSERVED_ADDRESS = "presence_observed_address"
         private const val KEY_LAST_AUTO_ATTEMPT = "last_auto_attempt_elapsed"
         private const val ANDROID_16_API = 36
         private const val ANDROID_17_API = 37
