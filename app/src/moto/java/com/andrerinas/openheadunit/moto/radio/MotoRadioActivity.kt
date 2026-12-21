@@ -1,5 +1,7 @@
 package com.andrerinas.openheadunit.moto.radio
 
+import com.andrerinas.openheadunit.moto.theme.MotoSkinPalette
+
 import android.content.ComponentName
 import android.content.res.Configuration
 import android.graphics.Color
@@ -32,6 +34,12 @@ import java.util.concurrent.ExecutionException
 
 /** Radio Browser station discovery and playback using the shared Moto Media3 session. */
 class MotoRadioActivity : AppCompatActivity() {
+    private val skin by lazy { MotoSkinPalette.load(this) }
+    private val BACKGROUND: Int get() = skin.background
+    private val PANEL: Int get() = skin.panel
+    private val BORDER: Int get() = skin.border
+    private val MUTED: Int get() = skin.muted
+
 
     private lateinit var queryInput: EditText
     private lateinit var statusText: TextView
@@ -75,8 +83,8 @@ class MotoRadioActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(8, 13, 18)
-        window.navigationBarColor = Color.rgb(8, 13, 18)
+        window.statusBarColor = BACKGROUND
+        window.navigationBarColor = BACKGROUND
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility =
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
@@ -155,7 +163,7 @@ class MotoRadioActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(text(getString(R.string.moto_radio_title), 19f, Color.WHITE, true),
+        header.addView(text(getString(R.string.moto_radio_title), 19f, skin.text, true),
             weightParams(1f))
         header.addView(button(getString(R.string.moto_radio_back)) { finish() },
             LinearLayout.LayoutParams(dp(104), dp(64)))
@@ -182,7 +190,7 @@ class MotoRadioActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(text(getString(R.string.moto_radio_title), 21f, Color.WHITE, true),
+        header.addView(text(getString(R.string.moto_radio_title), 21f, skin.text, true),
             weightParams(1f))
         header.addView(button(getString(R.string.moto_radio_back)) { finish() },
             LinearLayout.LayoutParams(dp(112), dp(64)))
@@ -199,7 +207,7 @@ class MotoRadioActivity : AppCompatActivity() {
         queryInput = EditText(this).apply {
             setSingleLine(true)
             textSize = 16f
-            setTextColor(Color.WHITE)
+            setTextColor(skin.text)
             setHintTextColor(MUTED)
             hint = getString(R.string.moto_radio_search_hint)
             imeOptions = EditorInfo.IME_ACTION_SEARCH
@@ -253,7 +261,7 @@ class MotoRadioActivity : AppCompatActivity() {
             background = panelBackground()
             setPadding(dp(10), dp(6), dp(10), dp(6))
         }
-        nowPlayingText = text(getString(R.string.moto_radio_not_playing), 15f, Color.WHITE, true)
+        nowPlayingText = text(getString(R.string.moto_radio_not_playing), 15f, skin.text, true)
         panel.addView(nowPlayingText, LinearLayout.LayoutParams(-1, dp(38)))
         statusText = text(getString(R.string.moto_radio_loading), 12f, MUTED)
         panel.addView(statusText, LinearLayout.LayoutParams(-1, dp(30)))
@@ -377,7 +385,7 @@ class MotoRadioActivity : AppCompatActivity() {
                 isFocusable = true
                 setOnClickListener { playStation(station) }
             }
-            details.addView(text(station.name, 14f, Color.WHITE, true),
+            details.addView(text(station.name, 14f, skin.text, true),
                 LinearLayout.LayoutParams(-1, dp(28)))
             val metadata = listOf(station.country, station.codec, if (station.bitrate > 0) "${station.bitrate} kbps" else "")
                 .filter { it.isNotBlank() }
@@ -462,7 +470,7 @@ class MotoRadioActivity : AppCompatActivity() {
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
+            setTextColor(skin.text)
             minHeight = dp(64)
             isClickable = true
             isFocusable = true
@@ -500,9 +508,5 @@ class MotoRadioActivity : AppCompatActivity() {
 
     companion object {
         private const val AUTO_REFRESH_INTERVAL_MS = 30 * 60 * 1_000L
-        private val BACKGROUND = Color.rgb(8, 13, 18)
-        private val PANEL = Color.rgb(21, 32, 43)
-        private val BORDER = Color.rgb(64, 82, 98)
-        private val MUTED = Color.rgb(164, 179, 191)
     }
 }
