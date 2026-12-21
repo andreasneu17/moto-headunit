@@ -27,6 +27,7 @@ internal object RadioBrowserClient {
     private const val SEARCH_CACHE_MS = 7 * 24 * 60 * 60 * 1_000L
     private const val MAX_RESPONSE_CHARS = 4 * 1024 * 1024
     private const val MAX_MIRROR_ATTEMPTS = 2
+    private const val MAX_CACHED_SEARCHES = 40
     private const val USER_AGENT = "MotoHeadUnit/0.2 (Android; github.com/andreasneu17/moto-headunit)"
 
     data class Search(
@@ -133,6 +134,7 @@ internal object RadioBrowserClient {
                     .putString("${cachePrefix}_json", json.toString())
                     .putLong("${cachePrefix}_time", System.currentTimeMillis())
                     .apply()
+                trimSearchCache(prefs)
                 return SearchResult(stations, false, server)
             } catch (error: Exception) {
                 lastError = error.message
@@ -282,10 +284,35 @@ internal object RadioBrowserClient {
         }
     }
 
+    private fun trimSearchCache(prefs: android.content.SharedPreferences) {
+        val now = System.currentTimeMillis()
+        val entries = prefs.all.keys
+            .filter { it.startsWith("search_cache_") && it.endsWith("_time") }
+            .mapNotNull { timeKey ->
+                val prefix = timeKey.removeSuffix("_time")
+                val timestamp = (prefs.all[timeKey] as? Long) ?: return@mapNotNull null
+                prefix to timestamp
+            }
+        val remove = entries
+            .filter { now - it.second > SEARCH_CACHE_MS || now < it.second }
+            .map { it.first }
+            .toMutableSet()
+        val retained = entries.filterNot { it.first in remove }.sortedByDescending { it.second }
+        retained.drop(MAX_CACHED_SEARCHES).forEach { remove.add(it.first) }
+        if (remove.isNotEmpty()) {
+            val editor = prefs.edit()
+            remove.forEach { prefix ->
+                editor.remove("${prefix}_json")
+                editor.remove("${prefix}_time")
+            }
+            editor.apply()
+        }
+    }
+
     private fun cacheStorageKey(key: String): String {
         val digest = java.security.MessageDigest.getInstance("SHA-256")
             .digest(key.toByteArray(Charsets.UTF_8))
-        val suffix = digest.joinToString("") { byte -> "%02x".format(byte) }
+        val suffix = digest.joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
         return "search_cache_$suffix"
     }
 
