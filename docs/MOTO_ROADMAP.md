@@ -163,7 +163,13 @@ Im Dashboard und in den Einstellungen soll ein eigener Bereich erscheinen:
 - Taste „Verbindung trennen“ mit nachvollziehbarer Systemweiterleitung, soweit das Gerät/Android dies öffentlich unterstützt.
 - Option „Bevorzugtes Headset automatisch verwenden“: Verbindung erkennen, Status anzeigen und nach Wiederverbindung Audioausgabe sinnvoll routen.
 
-Technische Grenze: Die normalen Android-SDK-APIs lassen Apps gekoppelte Geräte und Profilstatus erkennen. Die direkten `connect()`-/`disconnect()`-Methoden der Headset-/A2DP-Profile sind jedoch keine allgemein verfügbaren öffentlichen App-APIs; AOSP kennzeichnet sie als verborgen bzw. systemprivilegiert. Die App soll daher nicht auf reflektierte Hidden APIs oder Root-Hacks bauen. Echte automatische Profil-Verbindungsversuche sind auf normalen Geräten nur best-effort und hängen vom Android-/OEM-Bluetooth-Stack ab. Auf privilegierten OEM-Geräten kann später eine getrennte, optionale Integrationsschicht ergänzt werden.
+Technische Grenze und tatsächlich genutzte APIs:
+- Bis einschließlich Android 16/API 36 existiert kein allgemeiner öffentlicher App-Aufruf, der beliebige gekoppelte Headset-Profile direkt verbindet oder trennt. Moto verwendet dort bewusst die System-Bluetooth-Oberfläche und vertraut für die normale Wiederverbindung auf Android und das Headset.
+- Android 17/API 37 ergänzt `BluetoothDevice.connect()` als öffentliche API für bereits gekoppelte Geräte; Moto ruft sie nur nach Nutzeraktion oder als begrenzten Wiederverbindungsversuch auf.
+- Android 17/API 37 ergänzt auch `BluetoothDevice.disconnect()`, verlangt jedoch zusätzlich zu `BLUETOOTH_CONNECT` eine Companion-Device-Manager-Zuordnung oder Systemprivilegien. Moto fordert diese Zuordnung erst über den Android-Systemdialog an, wenn der Nutzer ausdrücklich trennt bzw. die automatische Wiederverbindung aktiviert.
+- Ab Android 16/API 36 kann Moto mit `CompanionDeviceManager.startObservingDevicePresence()` und einem `CompanionDeviceService` im Hintergrund auf BLE-Präsenz- und Bluetooth-Verbindungsereignisse reagieren. Bei Android 17 kann die Präsenzkomponente daraufhin einen begrenzten Verbindungsversuch auslösen.
+- BLE-Präsenz eignet sich vor allem für Dual-Mode-Intercoms, die zusätzlich zum Classic-Audioprofil BLE bewerben. Bei reinen Classic-Geräten hängen Reichweiten-/Wiederverbindungsereignisse weiterhin vom Android-/OEM-Bluetooth-Stack und der Headset-Firmware ab. Diese Funktion ist daher ausdrücklich best-effort, keine garantierte Dauerverbindung.
+- Versteckte Profile-APIs, Root-Hacks oder nicht öffentliche Hersteller-Schnittstellen werden nicht verwendet.
 
 ### Bluetooth-Fernbedienung
 
@@ -274,9 +280,11 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [x] Android 17/API 37: öffentliche `BluetoothDevice.connect()`-Funktion per Laufzeitprüfung für bereits gekoppelte bevorzugte Geräte integrieren.
 - [x] Android 17/API 37: direkte `disconnect()`-Funktion nur nach nutzerbestätigter Companion-Device-Zuordnung integrieren; die Android-API verlangt diese Zuordnung oder Systemprivilegien.
 - [x] Optionalen automatischen Wiederverbindungsversuch für das zuvor bevorzugte Headset auf Android 17+ ergänzen; Cooldown verhindert schnelle Wiederholschleifen.
+- [x] Companion-Device-Presence-Service für Hintergrundereignisse (BLE-Auftauchen und Bluetooth-Trennung) ergänzen; App-Prozess muss dabei nicht dauerhaft im Vordergrund bleiben.
+- [x] Systemische Presence-Beobachtung erst nach expliziter Companion-Zuordnung und nur bei aktivierter automatischer Wiederverbindung einschalten.
 - [ ] Verbindungs-/Trennablauf auf Android 17/API 37 und mindestens einer älteren Headunit-Version testen.
 - [ ] Profilverhalten mit Cardo, Sena und weiteren gängigen Helm-Intercoms prüfen; Hersteller-/Firmware-Unterschiede dokumentieren.
-- [ ] Automatische Wiederverbindung nach Neustart, Reichweitenverlust und längerer Standzeit testen.
+- [ ] Automatische Wiederverbindung nach Neustart, BLE-Reichweitenverlust, Classic-Abbruch und längerer Standzeit testen; besonders Classic-only-Intercoms können nur vom OEM-Stack begrenzt erkannt werden.
 - [ ] Audio-Routing und gleichzeitige Android-Auto-Verbindung auf echter Hardware testen.
 - [ ] Optional OEM-spezifische Integrationen nur nach Geräteprüfung.
 
@@ -323,3 +331,10 @@ Vor Aufnahme jeder Drittbibliothek wird deren Lizenz dokumentiert. Radio-Browser
 ---
 
 **Empfohlene Produktentscheidung:** Variante A als Code-/Build-Architektur, Variante B als eigenständige Dashboard-Erfahrung. Der Fork behält den Open-Headunit-Kern; die Moto-Edition wird ein klar abgegrenztes Produkt mit eigenen Funktionen und eigener Oberfläche.
+
+
+### Android-Bluetooth-API-Grenze
+
+Die Android-17-API (Level 37) stellt `BluetoothDevice.connect()` öffentlich bereit. Damit können bereits gekoppelte Geräte ihre vom Nutzer aktivierten Bluetooth-Profile verbinden; hierfür ist keine Companion-Zuordnung erforderlich. `BluetoothDevice.disconnect()` ist ebenfalls neu, verlangt aber neben `BLUETOOTH_CONNECT` zusätzlich eine Companion-Device-Manager-Zuordnung oder Systemprivilegien. Moto fordert die Zuordnung deshalb erst beim bewussten Trennen oder beim Einschalten der automatischen Wiederverbindung an. Ab Android 16/API 36 liefert `CompanionDeviceService.onDevicePresenceEvent()` Präsenzereignisse für zugeordnete Geräte; auf Android 17 nutzt Moto diese Ereignisse für best-effort-Reconnects im Hintergrund. Bei Classic-only-Headsets bleibt die Erkennung vom Bluetooth-Stack und der Firmware abhängig.
+
+Referenzen: [BluetoothDevice.connect/disconnect](https://developer.android.com/reference/android/bluetooth/BluetoothDevice), [CompanionDeviceManager](https://developer.android.com/reference/android/companion/CompanionDeviceManager), [CompanionDeviceService](https://developer.android.com/reference/android/companion/CompanionDeviceService), [DevicePresenceEvent](https://developer.android.com/reference/android/companion/DevicePresenceEvent).
