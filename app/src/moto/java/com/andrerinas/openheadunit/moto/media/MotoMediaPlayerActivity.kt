@@ -49,6 +49,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     private var tracks: List<MediaItem> = emptyList()
     private var connecting = false
     private var replaceQueueOnConnect = false
+    private var scanGeneration = 0L
 
     private val treePicker =
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
@@ -107,6 +108,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        scanGeneration++ // Ignore folder scans that finish after this screen is no longer visible.
         controller?.removeListener(playerListener)
         controller = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
@@ -320,11 +322,15 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     }
 
     private fun scanSelectedFolder(replaceQueue: Boolean = false) {
+        val requestGeneration = ++scanGeneration
         statusText.text = getString(R.string.moto_player_folder_searching)
         Thread {
             val result = MotoMusicLibrary.scan(this)
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed ||
+                    requestGeneration != scanGeneration ||
+                    !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+                ) return@runOnUiThread
                 tracks = result.tracks
                 trackList.removeAllViews()
                 if (tracks.isEmpty()) {
