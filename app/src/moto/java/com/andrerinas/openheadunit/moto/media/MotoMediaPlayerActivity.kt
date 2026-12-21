@@ -334,6 +334,13 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 tracks = result.tracks
                 trackList.removeAllViews()
                 if (tracks.isEmpty()) {
+                    // A valid but empty new folder is an intentional new library selection.
+                    // Clear the previous queue only after the scan succeeded; a permission or
+                    // provider error must not destroy music that is already queued/playing.
+                    if (result.error == null && (replaceQueue || replaceQueueOnConnect)) {
+                        controller?.clearMediaItems()
+                        replaceQueueOnConnect = false
+                    }
                     statusText.text = result.error ?: getString(R.string.moto_player_no_tracks)
                     return@runOnUiThread
                 }
