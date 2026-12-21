@@ -2243,4 +2243,8 @@
     <string name="moto_dashboard_headset_disconnected">HELM VERBINDEN</string>
     <string name="moto_dashboard_headset_status_unknown">HEADSET-STATUS UNBEKANNT</string>
 
+
+    <string name="moto_total_summary">GESAMT: %1$s · %2$s Fahrzeit</string>
+    <string name="moto_trip_reset_message">Tripstrecke und Tripzeit werden auf null gesetzt. Gesamtkilometerzähler und kumulierte Fahrzeit bleiben erhalten.</string>
+
 </resources>
