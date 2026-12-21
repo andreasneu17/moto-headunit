@@ -77,21 +77,25 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: moto-prototype-debug-keystore-v1
+          save-always: true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build Moto debug APK and run Moto unit tests
+      - name: Assemble Moto debug APK
+        id: build_apk
         run: |
           chmod +x ./gradlew
-          ./gradlew \
-            :app:assembleMotoDebug \
-            :app:testMotoDebugUnitTest \
-            --no-daemon \
-            --stacktrace
+          ./gradlew :app:assembleMotoDebug --no-daemon --stacktrace
+
+      - name: Run Moto unit tests
+        id: moto_tests
+        continue-on-error: true
+        run: ./gradlew :app:testMotoDebugUnitTest --no-daemon --stacktrace
 
       - name: Verify APK package, launcher and signature
         id: verify
+        if: ${{ always() && steps.build_apk.outcome == 'success' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -113,6 +117,8 @@ jobs:
           echo "apk_sha256=$(sha256sum "$apk" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
 
       - name: Upload installable Moto prototype APK
+        id: upload_apk
+        if: ${{ always() && steps.verify.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: moto-headunit-prototype-${{ github.sha }}
@@ -123,6 +129,7 @@ jobs:
           retention-days: 30
 
       - name: Publish latest prototype APK to moto-development
+        if: ${{ always() && steps.upload_apk.outcome == 'success' }}
         shell: bash
         env:
           SOURCE_SHA: ${{ github.sha }}
@@ -173,3 +180,9 @@ jobs:
           else
             echo "Prototype output is already up to date."
           fi
+
+      - name: Fail the run if Moto unit tests failed
+        if: ${{ always() && steps.moto_tests.outcome == 'failure' }}
+        run: |
+          echo "::error::Moto unit tests failed. The APK artifact was still published for inspection."
+          exit 1
