@@ -14,6 +14,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
 import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -27,6 +28,16 @@ class MotoTripTrackingService : Service(), LocationListener {
     private var locationManager: LocationManager? = null
     private var updatesRegistered = false
     private var previousAcceptedLocation: Location? = null
+    private val checkpointHandler = Handler(Looper.getMainLooper())
+    private val checkpointRunnable = object : Runnable {
+        override fun run() {
+            if (MotoTripStore.snapshot(this@MotoTripTrackingService).isRunning) {
+                MotoTripStore.checkpoint(this@MotoTripTrackingService)
+                if (!updatesRegistered) ensureLocationUpdates()
+                checkpointHandler.postDelayed(this, CHECKPOINT_INTERVAL_MS)
+            }
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -47,6 +58,7 @@ class MotoTripTrackingService : Service(), LocationListener {
                 previousAcceptedLocation = null
                 if (wasRunning) {
                     ensureLocationUpdates()
+                    startCheckpoints()
                 } else {
                     stopForeground(true)
                     stopSelf(startId)
@@ -55,6 +67,7 @@ class MotoTripTrackingService : Service(), LocationListener {
             ACTION_RESTORE -> {
                 if (MotoTripStore.snapshot(this).isRunning) {
                     ensureLocationUpdates()
+                    startCheckpoints()
                 } else {
                     stopForeground(true)
                     stopSelf(startId)
@@ -82,6 +95,7 @@ class MotoTripTrackingService : Service(), LocationListener {
     }
 
     override fun onDestroy() {
+        checkpointHandler.removeCallbacksAndMessages(null)
         stopLocationUpdates()
         super.onDestroy()
     }
@@ -99,10 +113,12 @@ class MotoTripTrackingService : Service(), LocationListener {
         MotoTripStore.start(this)
         previousAcceptedLocation = null
         ensureLocationUpdates()
+        startCheckpoints()
     }
 
     private fun pauseTracking() {
         MotoTripStore.pause(this)
+        checkpointHandler.removeCallbacks(checkpointRunnable)
         previousAcceptedLocation = null
         stopLocationUpdates()
         stopForeground(true)
@@ -149,6 +165,11 @@ class MotoTripTrackingService : Service(), LocationListener {
         } catch (_: IllegalArgumentException) {
             previousAcceptedLocation = null
         }
+    }
+
+    private fun startCheckpoints() {
+        checkpointHandler.removeCallbacks(checkpointRunnable)
+        checkpointHandler.postDelayed(checkpointRunnable, CHECKPOINT_INTERVAL_MS)
     }
 
     private fun stopLocationUpdates() {
@@ -204,6 +225,7 @@ class MotoTripTrackingService : Service(), LocationListener {
         private const val CHANNEL_ID = "moto_trip_tracking"
         private const val NOTIFICATION_ID = 7104
         private const val LOCATION_INTERVAL_MS = 2_000L
+        private const val CHECKPOINT_INTERVAL_MS = 5_000L
         private const val MAX_LOCATION_ACCURACY_METERS = 35f
     }
 }
