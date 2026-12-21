@@ -1,0 +1,209 @@
+package com.andrerinas.openheadunit.moto.trip
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.os.Build
+import android.os.IBinder
+import android.os.Looper
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+
+/**
+ * Keeps trip distance/time measurement alive while the Moto dashboard is covered by Android Auto.
+ * Started only after an explicit user action while the dashboard is visible.
+ */
+class MotoTripTrackingService : Service(), LocationListener {
+
+    private var locationManager: LocationManager? = null
+    private var updatesRegistered = false
+    private var previousAcceptedLocation: Location? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        createNotificationChannel()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val action = intent?.action ?: ACTION_RESTORE
+        val wasRunning = MotoTripStore.snapshot(this).isRunning
+
+        startTrackingNotification()
+
+        when (action) {
+            ACTION_START -> startTracking()
+            ACTION_PAUSE -> pauseTracking()
+            ACTION_RESET -> {
+                MotoTripStore.reset(this)
+                previousAcceptedLocation = null
+                if (wasRunning) {
+                    ensureLocationUpdates()
+                } else {
+                    stopForeground(true)
+                    stopSelf(startId)
+                }
+            }
+            ACTION_RESTORE -> {
+                if (MotoTripStore.snapshot(this).isRunning) {
+                    ensureLocationUpdates()
+                } else {
+                    stopForeground(true)
+                    stopSelf(startId)
+                }
+            }
+        }
+        return START_STICKY
+    }
+
+    override fun onLocationChanged(location: Location) {
+        if (!MotoTripStore.snapshot(this).isRunning) return
+        if (!location.hasAccuracy() || location.accuracy > MAX_LOCATION_ACCURACY_METERS) return
+
+        MotoTripStore.recordLocation(this, location, previousAcceptedLocation)
+        previousAcceptedLocation = Location(location)
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
+
+    override fun onProviderEnabled(provider: String) = Unit
+
+    override fun onProviderDisabled(provider: String) {
+        previousAcceptedLocation = null
+    }
+
+    override fun onDestroy() {
+        stopLocationUpdates()
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun startTracking() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            stopForeground(true)
+            stopSelf()
+            return
+        }
+        MotoTripStore.start(this)
+        previousAcceptedLocation = null
+        ensureLocationUpdates()
+    }
+
+    private fun pauseTracking() {
+        MotoTripStore.pause(this)
+        previousAcceptedLocation = null
+        stopLocationUpdates()
+        stopForeground(true)
+        stopSelf()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun ensureLocationUpdates() {
+        if (updatesRegistered) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            MotoTripStore.pause(this)
+            stopForeground(true)
+            stopSelf()
+            return
+        }
+
+        val manager = getSystemService(LOCATION_SERVICE) as? LocationManager ?: run {
+            MotoTripStore.pause(this)
+            stopForeground(true)
+            stopSelf()
+            return
+        }
+        locationManager = manager
+
+        try {
+            if (!manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                previousAcceptedLocation = null
+                return
+            }
+            manager.requestLocationUpdates(
+                LocationManager.GPS_PROVIDER,
+                LOCATION_INTERVAL_MS,
+                0f,
+                this,
+                Looper.getMainLooper()
+            )
+            updatesRegistered = true
+        } catch (_: SecurityException) {
+            MotoTripStore.pause(this)
+            stopForeground(true)
+            stopSelf()
+        } catch (_: IllegalArgumentException) {
+            previousAcceptedLocation = null
+        }
+    }
+
+    private fun stopLocationUpdates() {
+        if (!updatesRegistered) return
+        try {
+            locationManager?.removeUpdates(this)
+        } catch (_: SecurityException) {
+            // Permission may have been revoked in Android Settings.
+        }
+        updatesRegistered = false
+    }
+
+    private fun startTrackingNotification() {
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setContentTitle("Moto headUnit · Fahrtaufzeichnung")
+            .setContentText("GPS-Fahrtmessung läuft")
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun createNotificationChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            "Moto-Fahrtaufzeichnung",
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = "Zeigt an, wenn der GPS-Fahrtzähler aktiv ist."
+        }
+        manager.createNotificationChannel(channel)
+    }
+
+    companion object {
+        const val ACTION_START = "com.andrerinas.openheadunit.moto.trip.START"
+        const val ACTION_PAUSE = "com.andrerinas.openheadunit.moto.trip.PAUSE"
+        const val ACTION_RESET = "com.andrerinas.openheadunit.moto.trip.RESET"
+        private const val ACTION_RESTORE = "com.andrerinas.openheadunit.moto.trip.RESTORE"
+        private const val CHANNEL_ID = "moto_trip_tracking"
+        private const val NOTIFICATION_ID = 7104
+        private const val LOCATION_INTERVAL_MS = 2_000L
+        private const val MAX_LOCATION_ACCURACY_METERS = 35f
+    }
+}
