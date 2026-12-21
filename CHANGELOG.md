@@ -1,5 +1,6 @@
 # Changelog
 ### 4.2.3 (unreleased)
+- Moto headUnit: allow Android companion-device presence observation to restart for the same headset after best-effort cleanup cleared the active-observation flag but retained the device address.
 - Moto headUnit: release the previous local music folder's persisted Storage Access Framework read grant after a replacement folder is successfully selected, avoiding accumulated stale permissions while preserving access if the new selection fails.
 - Moto headUnit: when Android 8+ supplies GPS speed accuracy, reject speed readings with uncertainty above 5 m/s; devices without this optional sensor field remain supported.
 - Moto headUnit: invalidate older local music library scans when a newer scan starts or the player screen stops, so late results cannot replace a newer folder selection.
