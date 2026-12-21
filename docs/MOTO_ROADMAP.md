@@ -248,6 +248,8 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [x] Eigenes Dashboard mit großen Bedienelementen (Grundgerüst).
 - [x] GPS-Tacho in km/h.
 - [x] Trip-Tracking-Service mit persistenter Tripstrecke und Tripzeit plus kumuliertem Gesamtkilometerzähler und Gesamtfahrzeit; Reset setzt nur die Tripwerte zurück.
+- [x] Kumulative Zähler migrieren vorhandene Tripwerte bei einem Upgrade; laufende Gesamtzeit bleibt auch bei Reset und periodischen Checkpoints korrekt.
+- [x] Reine Zeitberechnung für Snapshot, Pause, Reset und Checkpoint mit Unit-Tests abgesichert.
 - [x] Filtertests für GPS-Sprünge, Genauigkeit, Bewegungslücken und Stillstandsrauschen.
 - [x] Umschaltung km/h, mph und kn sowie km, mi und NM in der bestehenden Settings-Oberfläche; deutsche und englische Texte.
 - [x] Gesamtkilometer und kumulierte Fahrzeit zusätzlich zu den Werten seit letztem Reset anzeigen; alte Tripdaten beim Upgrade als Startwert übernehmen.
