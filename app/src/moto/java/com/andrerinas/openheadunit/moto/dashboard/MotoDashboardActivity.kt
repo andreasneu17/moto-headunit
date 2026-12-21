@@ -12,6 +12,7 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
+import android.os.SystemClock
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -31,12 +32,19 @@ class MotoDashboardActivity : AppCompatActivity() {
     private lateinit var clockValue: TextView
     private var locationManager: LocationManager? = null
     private var gpsListenerRegistered = false
+    private var lastGpsUpdateElapsedRealtime = 0L
     private val clockHandler = Handler(Looper.getMainLooper())
     private val clockTick = object : Runnable {
         override fun run() {
             if (::clockValue.isInitialized) {
                 clockValue.text = android.text.format.DateFormat.getTimeFormat(this@MotoDashboardActivity)
                     .format(java.util.Date())
+            }
+            if (lastGpsUpdateElapsedRealtime > 0L &&
+                SystemClock.elapsedRealtime() - lastGpsUpdateElapsedRealtime > GPS_STALE_AFTER_MS
+            ) {
+                speedValue.text = "—"
+                gpsStatus.text = "GPS · kein aktueller Fix"
             }
             clockHandler.postDelayed(this, 1_000L)
         }
@@ -52,6 +60,7 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     private val gpsListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
+            lastGpsUpdateElapsedRealtime = SystemClock.elapsedRealtime()
             if (location.hasSpeed()) {
                 speedValue.text = (location.speed * 3.6f).toInt().coerceAtLeast(0).toString()
                 gpsStatus.text = if (location.hasAccuracy()) {
@@ -321,6 +330,8 @@ class MotoDashboardActivity : AppCompatActivity() {
                 gpsStatus.text = "GPS am Gerät deaktiviert"
                 return
             }
+            speedValue.text = "—"
+            lastGpsUpdateElapsedRealtime = 0L
             manager.requestLocationUpdates(
                 LocationManager.GPS_PROVIDER, 1_000L, 0f, gpsListener, Looper.getMainLooper()
             )
@@ -348,6 +359,7 @@ class MotoDashboardActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val GPS_STALE_AFTER_MS = 10_000L
         private val ACCENT = Color.rgb(255, 194, 71)
         private val MUTED = Color.rgb(164, 179, 191)
         private val PANEL = Color.rgb(21, 32, 43)
