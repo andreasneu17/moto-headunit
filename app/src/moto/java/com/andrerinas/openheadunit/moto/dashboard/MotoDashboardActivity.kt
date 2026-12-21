@@ -29,6 +29,7 @@ import com.andrerinas.openheadunit.main.SettingsActivity
 import com.andrerinas.openheadunit.utils.Settings
 import com.andrerinas.openheadunit.moto.trip.MotoTripStore
 import com.andrerinas.openheadunit.moto.trip.MotoTripTrackingService
+import com.andrerinas.openheadunit.moto.units.MotoUnitConversion
 import java.util.Locale
 
 /** Motorcycle-first launch shell; the original MainActivity still owns every AA connection path. */
@@ -342,11 +343,7 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     private fun updateSpeedUnitLabel() {
         if (!::speedUnitLabel.isInitialized) return
-        speedUnitLabel.text = when (App.provide(this).settings.motoSpeedUnit) {
-            Settings.MotoSpeedUnit.KMH -> "km/h"
-            Settings.MotoSpeedUnit.MPH -> "mph"
-            Settings.MotoSpeedUnit.KNOTS -> "kn"
-        }
+        speedUnitLabel.text = MotoUnitConversion.speedLabel(App.provide(this).settings.motoSpeedUnit)
     }
 
     private fun renderSpeedKmh(speedKmh: Int?) {
@@ -356,22 +353,18 @@ class MotoDashboardActivity : AppCompatActivity() {
             speedValue.text = "—"
             return
         }
-        val displaySpeed = when (App.provide(this).settings.motoSpeedUnit) {
-            Settings.MotoSpeedUnit.KMH -> speedKmh.toDouble()
-            Settings.MotoSpeedUnit.MPH -> speedKmh * KMH_TO_MPH
-            Settings.MotoSpeedUnit.KNOTS -> speedKmh / KMH_PER_KNOT
-        }
+        val displaySpeed = MotoUnitConversion.speedFromKmh(
+            speedKmh, App.provide(this).settings.motoSpeedUnit
+        )
         speedValue.text = String.format(Locale.getDefault(), "%.0f", displaySpeed)
     }
 
     private fun formatTripDistance(distanceMeters: Double): String {
         val settings = App.provide(this).settings
-        val (value, unit) = when (settings.motoDistanceUnit) {
-            Settings.MotoDistanceUnit.KILOMETERS -> distanceMeters / 1_000.0 to "km"
-            Settings.MotoDistanceUnit.MILES -> distanceMeters / METERS_PER_MILE to "mi"
-            Settings.MotoDistanceUnit.NAUTICAL_MILES -> distanceMeters / METERS_PER_NAUTICAL_MILE to "NM"
-        }
-        return String.format(Locale.getDefault(), "%.1f %s", value, unit)
+        val unit = settings.motoDistanceUnit
+        val value = MotoUnitConversion.distanceFromMeters(distanceMeters, unit)
+        val label = MotoUnitConversion.distanceLabel(unit)
+        return String.format(Locale.getDefault(), "%.1f %s", value, label)
     }
 
     private fun formatDuration(durationMillis: Long): String {
@@ -559,10 +552,6 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     companion object {
         private const val GPS_STALE_AFTER_MS = 10_000L
-        private const val KMH_TO_MPH = 0.621371
-        private const val KMH_PER_KNOT = 1.852
-        private const val METERS_PER_MILE = 1_609.344
-        private const val METERS_PER_NAUTICAL_MILE = 1_852.0
         private val ACCENT = Color.rgb(255, 194, 71)
         private val MUTED = Color.rgb(164, 179, 191)
         private val PANEL = Color.rgb(21, 32, 43)
