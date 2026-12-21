@@ -131,6 +131,7 @@ class MotoRadioActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        stationLoadGeneration++ // Ignore searches that finish after the radio screen is no longer visible.
         refreshHandler.removeCallbacks(autoRefresh)
         controller?.removeListener(playerListener)
         controller = null
