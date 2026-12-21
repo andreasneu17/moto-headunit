@@ -253,7 +253,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 
 ### Phase 1 – Dashboard und Fahrtmessung
 - [x] Eigenes Dashboard mit großen Bedienelementen (Grundgerüst).
-- [x] GPS-Tacho in km/h.
+- [x] GPS-Tacho in km/h. Der Dashboard-Listener bleibt auch bei deaktiviertem GPS registriert und aktualisiert Status/Tacho bei Provider-Ein- und Ausschalten ohne Neustart der Activity.
 - [x] Live-GPS-Tacho zeigt nur Geschwindigkeitswerte bei ausreichender Positionsgenauigkeit (max. 35 m), frischem monotonem GPS-Zeitstempel (max. 15 s) und plausibler Geschwindigkeit (max. 360 km/h); falls verfügbar, wird auch die Geschwindigkeitsgenauigkeit (max. 5 m/s Unsicherheit) geprüft. Fehlende oder unplausible Messwerte werden als nicht verfügbar angezeigt.
 - [x] Trip-Tracking-Service mit persistenter Tripstrecke und Tripzeit plus kumuliertem Gesamtkilometerzähler und Gesamtfahrzeit; Reset setzt nur die Tripwerte zurück.
 - [x] Kumulative Zähler migrieren vorhandene Tripwerte bei einem Upgrade; laufende Gesamtzeit bleibt auch bei Reset und periodischen Checkpoints korrekt.
