@@ -67,9 +67,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
                 // Keep the pending device until the association check and disconnect request run.
                 completeAssociationForPendingDisconnect()
             } else {
-                pendingAssociationDevice = null
-                pendingAssociationDisconnectAfter = false
-                statusText.text = getString(R.string.moto_headset_association_cancelled)
+                failPendingAssociation(R.string.moto_headset_association_cancelled)
             }
         }
 
@@ -231,7 +229,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
         val note = text(getString(R.string.moto_headset_system_note), 12f, MUTED)
         note.gravity = Gravity.CENTER_VERTICAL
-        root.addView(note, LinearLayout.LayoutParams(-1, dp(86)))
+        root.addView(note, LinearLayout.LayoutParams(-1, dp(104)))
         return root
     }
 
@@ -413,9 +411,19 @@ class MotoHeadsetActivity : AppCompatActivity() {
         try {
             associationLauncher.launch(IntentSenderRequest.Builder(intentSender).build())
         } catch (_: Exception) {
-            pendingAssociationDevice = null
-            statusText.text = getString(R.string.moto_headset_association_failed)
+            failPendingAssociation(R.string.moto_headset_association_failed)
         }
+    }
+
+    private fun failPendingAssociation(messageResId: Int) {
+        val disconnectAfterAssociation = pendingAssociationDisconnectAfter
+        pendingAssociationDevice = null
+        pendingAssociationDisconnectAfter = false
+        if (!disconnectAfterAssociation) {
+            preferences.edit().putBoolean(KEY_AUTO_RECONNECT, false).apply()
+            updateAutoReconnectButton()
+        }
+        statusText.text = getString(messageResId)
     }
 
     @SuppressLint("MissingPermission")
@@ -464,6 +472,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             !preferences.getBoolean(KEY_AUTO_RECONNECT, false) ||
             !packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)
         ) return
+        if (preferences.getBoolean(KEY_PRESENCE_OBSERVING, false)) return
         val manager = getSystemService(CompanionDeviceManager::class.java) ?: return
         try {
             val association = manager.myAssociations.firstOrNull {
@@ -473,9 +482,16 @@ class MotoHeadsetActivity : AppCompatActivity() {
                 .setAssociationId(association.id)
                 .build()
             manager.startObservingDevicePresence(request)
+            preferences.edit().putBoolean(KEY_PRESENCE_OBSERVING, true).apply()
         } catch (_: SecurityException) {
+            preferences.edit()
+                .putBoolean(KEY_AUTO_RECONNECT, false)
+                .putBoolean(KEY_PRESENCE_OBSERVING, false)
+                .apply()
+            updateAutoReconnectButton()
             statusText.text = getString(R.string.moto_headset_presence_permission_error)
         } catch (_: Exception) {
+            preferences.edit().putBoolean(KEY_PRESENCE_OBSERVING, false).apply()
             statusText.text = getString(R.string.moto_headset_presence_unavailable)
         }
     }
@@ -493,6 +509,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             manager.stopObservingDevicePresence(
                 ObservingDevicePresenceRequest.Builder().setAssociationId(association.id).build()
             )
+            preferences.edit().putBoolean(KEY_PRESENCE_OBSERVING, false).apply()
         } catch (_: Exception) {
             // Disabling reconnect must never block the manual headset controls.
         }
@@ -515,12 +532,22 @@ class MotoHeadsetActivity : AppCompatActivity() {
             !packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)
         ) {
             statusText.text = getString(R.string.moto_headset_association_unavailable)
-            if (disconnectAfter) openSystemBluetoothSettings()
+            if (!disconnectAfter) {
+                preferences.edit().putBoolean(KEY_AUTO_RECONNECT, false).apply()
+                updateAutoReconnectButton()
+            } else {
+                openSystemBluetoothSettings()
+            }
             return
         }
         val manager = getSystemService(CompanionDeviceManager::class.java) ?: run {
             statusText.text = getString(R.string.moto_headset_association_unavailable)
-            if (disconnectAfter) openSystemBluetoothSettings()
+            if (!disconnectAfter) {
+                preferences.edit().putBoolean(KEY_AUTO_RECONNECT, false).apply()
+                updateAutoReconnectButton()
+            } else {
+                openSystemBluetoothSettings()
+            }
             return
         }
         try {
@@ -546,15 +573,11 @@ class MotoHeadsetActivity : AppCompatActivity() {
                 }
 
                 override fun onFailure(error: CharSequence?) {
-                    pendingAssociationDevice = null
-                    pendingAssociationDisconnectAfter = false
-                    statusText.text = getString(R.string.moto_headset_association_failed)
+                    failPendingAssociation(R.string.moto_headset_association_failed)
                 }
             }, Handler(Looper.getMainLooper()))
         } catch (_: Exception) {
-            pendingAssociationDevice = null
-            pendingAssociationDisconnectAfter = false
-            statusText.text = getString(R.string.moto_headset_association_failed)
+            failPendingAssociation(R.string.moto_headset_association_failed)
         }
     }
 
@@ -729,6 +752,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
         private const val PREFS_NAME = "moto_helmet_settings"
         private const val KEY_PREFERRED_ADDRESS = "preferred_address"
         private const val KEY_AUTO_RECONNECT = "auto_reconnect"
+        private const val KEY_PRESENCE_OBSERVING = "presence_observing"
         private const val KEY_LAST_AUTO_ATTEMPT = "last_auto_attempt_elapsed"
         private const val ANDROID_16_API = 36
         private const val ANDROID_17_API = 37
