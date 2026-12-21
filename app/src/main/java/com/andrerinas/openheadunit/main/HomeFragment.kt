@@ -1890,6 +1890,26 @@ class HomeFragment : Fragment() {
         }
     }
 
+    /**
+     * Completes a start request originating from the Moto dashboard using the same selected
+     * connection path as the existing primary home-screen button.
+     */
+    fun requestSelectedConnectionStart() {
+        val root = view
+        if (root == null || !isResumed) {
+            requestPrimaryAction = true
+            return
+        }
+        root.post {
+            if (isAdded && isResumed && view === root) {
+                requestPrimaryAction = false
+                onPrimaryActionClicked()
+            } else {
+                requestPrimaryAction = true
+            }
+        }
+    }
+
     private fun isCarPlayLive(): Boolean {
         val svc = AapService.instance ?: return false
         return svc.carPlayNativeManagerIfMade?.isLive == true ||
@@ -2299,6 +2319,7 @@ class HomeFragment : Fragment() {
         updateLauncherViews()
         renderHome()
         startHomeInfo()
+        if (requestPrimaryAction) requestSelectedConnectionStart()
         showUsbAccessHintIfNeeded()
 
         val appSettings = App.provide(requireContext()).settings
@@ -3384,6 +3405,7 @@ class HomeFragment : Fragment() {
         private var hasCheckedNativeDriverSelection = false
         var forceSelfModeLaunch = false
         var requestDriverSelection = false
+        @Volatile var requestPrimaryAction = false
         private const val MINUTE_MS = 60_000L
         private const val CLOCK_SLACK_MS = 250L
         private const val SPEED_INTERVAL_MS = 1_000L
