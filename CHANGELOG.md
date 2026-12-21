@@ -1,5 +1,6 @@
 # Changelog
 ### 4.2.3 (unreleased)
+- Moto headUnit: persist the foreground Android 17 automatic Bluetooth connect attempt before invoking the platform API, so rejected/throwing requests still respect the same 30-second cooldown as background Companion Device events.
 - Moto headUnit: also broadcast the validated Companion Device BT_CONNECTED/BT_DISCONNECTED events to the visible dashboard, which then re-queries the real headset state; BLE range updates continue to supply the nearby/away indicator.
 - Moto headUnit: clear an existing Media3 playlist when a successfully scanned replacement music folder is empty, while retaining the previous queue on provider/permission errors; keep valid folder scans alive while the player screen is merely covered.
 - Moto headUnit: cancel the previous Radio Browser HTTP connection when a newer search starts, and cancel active requests on favorites switch or radio-screen finish; hidden screens may still complete/cache a valid result. Add cancellation regression tests.
