@@ -1,5 +1,6 @@
 # Changelog
 ### 4.2.3 (unreleased)
+- Moto headUnit: keep the dashboard GPS listener registered while the provider is disabled and react to provider-enabled/disabled callbacks, so the speedometer resumes without requiring an Activity restart when the rider toggles GPS.
 - Moto headUnit: avoid starting a duplicate local music scan when returning to the player while a still-valid background scan is running.
 - Moto headUnit: cooperatively cancel an obsolete local music library scan when a new folder is selected or the player Activity is destroyed, checking interruption between directory entries and metadata reads to avoid wasting SD-card I/O and CPU.
 - Moto headUnit: persist the foreground Android 17 automatic Bluetooth connect attempt before invoking the platform API, so rejected/throwing requests still respect the same 30-second cooldown as background Companion Device events.
