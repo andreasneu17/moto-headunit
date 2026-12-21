@@ -92,13 +92,11 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
                 .putLong(KEY_BLE_PRESENCE_BOOT_COUNT, currentBootCount())
                 .apply()
         }
-        if (event.event == DevicePresenceEvent.EVENT_BLE_APPEARED ||
-            event.event == DevicePresenceEvent.EVENT_BLE_DISAPPEARED
-        ) {
-            sendBroadcast(
-                Intent(ACTION_BLE_PRESENCE_CHANGED).setPackage(packageName)
-            )
-        }
+        // Refresh the cockpit for both BLE range changes and Classic Bluetooth profile state
+        // changes. The UI queries Android's actual connection state; the broadcast carries no data.
+        sendBroadcast(
+            Intent(ACTION_BLE_PRESENCE_CHANGED).setPackage(packageName)
+        )
 
         // API 36 provides presence information only; the public direct connection operation
         // is available from API 37. Older Android versions keep the system reconnect behavior.
