@@ -111,6 +111,7 @@ Wichtig: Ein GPS-Tacho kann unter Tunneln, in Häuserschluchten oder bei schwach
 
 - Auswahl einzelner Dateien oder eines Musikordners auf internem Speicher oder SD-Karte über den Android Storage Access Framework Dateiauswahldialog.
 - Persistente Leseberechtigung für ausgewählte Ordner.
+- Bei einer neuen Ordnerauswahl wird die Berechtigung des vorherigen Ordners nach erfolgreicher Übernahme der neuen Berechtigung freigegeben; fehlgeschlagene Wechsel behalten den bisherigen Zugriff.
 - Asynchrone Medienbibliotheks-Scans werden bei einem neueren Scan oder beim Verlassen des Screens invalidiert; verspätete Ergebnisse dürfen keine neuere Ordnerauswahl überschreiben.
 - Bibliothek mit Interpret, Album, Titel, Playlists, Zufallswiedergabe und Wiederholung.
 - Unterstützung gängiger Formate wie MP3, AAC/M4A, FLAC, WAV, Ogg Vorbis und Opus, soweit der verwendete Decoder und das Zielgerät das jeweilige Format unterstützen.
