@@ -152,7 +152,11 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                     connected.setMediaItems(tracks)
                     connected.prepare()
                     replaceQueueOnConnect = false
-                } else if (tracks.isEmpty() && MotoMusicLibrary.selectedTreeUri(this) != null) {
+                } else if (
+                    tracks.isEmpty() &&
+                    MotoMusicLibrary.selectedTreeUri(this) != null &&
+                    scanThread?.isAlive != true
+                ) {
                     scanSelectedFolder()
                 }
                 updatePlaybackState()
