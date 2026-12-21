@@ -49,6 +49,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     private var tracks: List<MediaItem> = emptyList()
     private var connecting = false
     private var replaceQueueOnConnect = false
+    private var clearEmptyQueueOnConnect = false
     private var scanGeneration = 0L
 
     private val treePicker =
@@ -57,6 +58,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 if (MotoMusicLibrary.saveSelectedTree(this, uri)) {
                     statusText.text = getString(R.string.moto_player_folder_loading)
                     replaceQueueOnConnect = true
+                    clearEmptyQueueOnConnect = false
                     scanSelectedFolder(replaceQueue = true)
                 } else {
                     statusText.text = getString(R.string.moto_player_folder_access_error)
@@ -141,7 +143,12 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 }
                 controller = connected
                 connected.addListener(playerListener)
-                if (tracks.isNotEmpty() && (connected.mediaItemCount == 0 || replaceQueueOnConnect)) {
+                if (clearEmptyQueueOnConnect) {
+                    connected.clearMediaItems()
+                    clearEmptyQueueOnConnect = false
+                } else if (tracks.isNotEmpty() &&
+                    (connected.mediaItemCount == 0 || replaceQueueOnConnect)
+                ) {
                     connected.setMediaItems(tracks)
                     connected.prepare()
                     replaceQueueOnConnect = false
@@ -323,6 +330,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
 
     private fun scanSelectedFolder(replaceQueue: Boolean = false) {
         val requestGeneration = ++scanGeneration
+        clearEmptyQueueOnConnect = false // A newer scan supersedes a pending empty-folder result.
         statusText.text = getString(R.string.moto_player_folder_searching)
         Thread {
             val result = MotoMusicLibrary.scan(this)
@@ -338,7 +346,12 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                     // Clear the previous queue only after the scan succeeded; a permission or
                     // provider error must not destroy music that is already queued/playing.
                     if (result.error == null && (replaceQueue || replaceQueueOnConnect)) {
-                        controller?.clearMediaItems()
+                        val activePlayer = controller
+                        if (activePlayer != null) {
+                            activePlayer.clearMediaItems()
+                        } else {
+                            clearEmptyQueueOnConnect = true
+                        }
                         replaceQueueOnConnect = false
                     }
                     statusText.text = result.error ?: getString(R.string.moto_player_no_tracks)
