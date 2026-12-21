@@ -27,11 +27,26 @@ internal object MotoMusicLibrary {
 
     fun saveSelectedTree(context: Context, uri: Uri): Boolean {
         return try {
+            val prefs = preferences(context)
+            val previousUri = prefs.getString(KEY_TREE_URI, null)?.let(Uri::parse)
             context.contentResolver.takePersistableUriPermission(
                 uri,
                 android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
             )
-            preferences(context).edit().putString(KEY_TREE_URI, uri.toString()).apply()
+            prefs.edit().putString(KEY_TREE_URI, uri.toString()).apply()
+
+            // This library stores a single selected folder. Release the old grant only after the
+            // replacement grant and preference have succeeded, so a failed change keeps access.
+            if (previousUri != null && previousUri != uri) {
+                try {
+                    context.contentResolver.releasePersistableUriPermission(
+                        previousUri,
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                } catch (_: Exception) {
+                    // A previously selected folder may already have been revoked by Android.
+                }
+            }
             true
         } catch (_: SecurityException) {
             false
