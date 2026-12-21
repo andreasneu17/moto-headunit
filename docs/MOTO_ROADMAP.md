@@ -281,7 +281,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 ### Phase 3 – Internetradio
 - [x] Radio-Browser-Servererkennung über DNS-Reverse-Lookup und dokumentierte JSON-Serverliste; HTTPS-Round-Robin als Rückfall.
 - [x] Sender-Suche nach Name, Land, Sprache und Genre/Tag; Top-Sender und Favoritenansicht.
-- [x] Radio-Antwortkörper beim Einlesen auf 4 MiB begrenzen und überholte Suchantworten bei neuer Suche, Favoritenwechsel oder Screen-Wechsel verwerfen.
+- [x] Radio-Antwortkörper beim Einlesen auf 4 MiB begrenzen und überholte Suchantworten bei einer neueren Suche oder beim Favoritenwechsel verwerfen; die aktive HTTP-Verbindung wird dabei abgebrochen. Beim endgültigen Beenden des Radioscreens wird ebenfalls abgebrochen, während eine nur verdeckte Activity eine gültige Suche noch abschließen und cachen darf.
 - [x] Favoriten dauerhaft lokal speichern; Suchergebnisse pro Filterkombination bis zu sieben Tage offline zwischenspeichern (mit begrenzter Cache-Größe).
 - [x] Radio Browser Click-Count nach erfolgreichem Stream-Start melden.
 - [x] Wiedergabe über denselben Media3-Player mit HLS-Erkennung; HTTP-Streams werden vor Wiedergabe als unverschlüsselt gekennzeichnet.
