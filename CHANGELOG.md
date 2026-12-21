@@ -1,5 +1,6 @@
 # Changelog
 ### 4.2.3 (unreleased)
+- Moto headUnit: base the cached trip speed's 10-second expiry on the GPS fix's monotonic measurement timestamp, not on delayed callback arrival, preventing stale readings from being kept alive.
 - Moto headUnit: centralize instantaneous GPS speed conversion and reject negative, non-finite, or implausible readings above 360 km/h in both the dashboard and active trip computer; add boundary tests.
 - Moto headUnit: apply the same GPS fix freshness and accuracy gate to the visible dashboard speedometer, so delayed or malformed callbacks cannot refresh the live-speed display.
 - Moto headUnit: trip recording now rejects stale, future-dated, or malformed GPS fixes and drops the previous segment anchor after a rejected fix, preventing stale readings and distance bridging across GPS outages; added boundary-focused unit tests.
