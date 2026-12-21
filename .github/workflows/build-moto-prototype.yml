@@ -6,8 +6,10 @@ on:
   push:
     branches:
       - moto-development
+      - moto-integration
     paths:
       - ".github/workflows/build-moto-prototype.yml"
+      - ".github/scripts/moto-emulator-smoke.sh"
       - "app/**"
       - "contract/**"
       - "gradle/**"
@@ -15,6 +17,9 @@ on:
       - "build.gradle.kts"
       - "settings.gradle.kts"
       - "gradle.properties"
+  pull_request:
+    branches:
+      - moto-development
   workflow_dispatch:
 
 permissions:
@@ -27,14 +32,14 @@ concurrency:
 jobs:
   build:
     name: Build, test and publish Moto debug APK
-    if: github.ref == 'refs/heads/moto-development'
+    if: contains(fromJSON('["refs/heads/moto-development","refs/heads/moto-integration"]'), github.ref) || (github.event_name == 'pull_request' && github.head_ref == 'moto-integration')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
       contents: write
 
     steps:
-      - name: Checkout moto-development
+      - name: Checkout selected Moto branch
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
@@ -73,17 +78,53 @@ jobs:
       # Reuse the same non-release debug certificate between prototype builds. This lets
       # the rider install a newer APK over the previous prototype without uninstalling it.
       - name: Restore persistent Moto prototype debug signing key
-        uses: actions/cache@v6
+        id: moto_debug_key_cache
+        uses: actions/cache/restore@v6
         with:
-          path: ~/.android/debug.keystore
+          path: ${{ runner.temp }}/moto-debug.keystore
           key: moto-prototype-debug-keystore-v1
-          save-always: true
+
+      - name: Ensure Moto prototype debug signing key exists
+        id: ensure_moto_debug_key
+        shell: bash
+        run: |
+          set -euo pipefail
+          key_file="$RUNNER_TEMP/moto-debug.keystore"
+          mkdir -p "$(dirname "$key_file")"
+          if [ ! -f "$key_file" ]; then
+            keytool -genkeypair -noprompt -v \
+              -keystore "$key_file" \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          keytool -list -keystore "$key_file" -storepass android -alias androiddebugkey >/dev/null
+          keytool -list -v -keystore "$key_file" -storepass android -alias androiddebugkey > "$RUNNER_TEMP/moto-debug-keystore-info.txt"
+          keystore_sha256="$(sed -n 's/.*SHA256: //p' "$RUNNER_TEMP/moto-debug-keystore-info.txt" | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$keystore_sha256" ]; then
+            echo "Could not read the cached debug keystore certificate fingerprint." >&2
+            exit 1
+          fi
+          printf 'keystore_sha256=%s\n' "$keystore_sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Save persistent Moto prototype debug signing key
+        if: steps.moto_debug_key_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/moto-debug.keystore
+          key: moto-prototype-debug-keystore-v1
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
       - name: Assemble Moto debug APK
         id: build_apk
+        env:
+          MOTO_DEBUG_KEYSTORE: ${{ runner.temp }}/moto-debug.keystore
         run: |
           chmod +x ./gradlew
           ./gradlew :app:assembleMotoDebug --no-daemon --stacktrace
@@ -93,9 +134,22 @@ jobs:
         continue-on-error: true
         run: ./gradlew :app:testMotoDebugUnitTest --no-daemon --stacktrace
 
+      - name: Upload Moto unit test report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: moto-unit-test-report-${{ github.sha }}
+          path: |
+            app/build/reports/tests/testMotoDebugUnitTest
+            app/build/test-results/testMotoDebugUnitTest
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Verify APK package, launcher and signature
         id: verify
         if: ${{ always() && steps.build_apk.outcome == 'success' }}
+        env:
+          EXPECTED_SIGNER_SHA256: ${{ steps.ensure_moto_debug_key.outputs.keystore_sha256 }}
         shell: bash
         run: |
           set -euo pipefail
@@ -111,10 +165,24 @@ jobs:
           "$aapt" dump badging "$apk" | tee build-moto-apk-badging.txt
           grep -F "package: name='com.andrerinas.headunitrevived.moto'" build-moto-apk-badging.txt
           grep -F "application-label:'Moto headUnit'" build-moto-apk-badging.txt
-          "$apksigner" verify --verbose "$apk"
-          echo "apk_path=$apk" >> "$GITHUB_OUTPUT"
-          echo "apk_size=$(stat -c '%s' "$apk")" >> "$GITHUB_OUTPUT"
-          echo "apk_sha256=$(sha256sum "$apk" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+          "$apksigner" verify --verbose --print-certs "$apk" | tee build-moto-apk-signature.txt
+          signer_sha256="$(sed -n 's/.*certificate SHA-256 digest: //p' build-moto-apk-signature.txt | head -n 1)"
+          if [ -z "$signer_sha256" ]; then
+            echo "Could not read the APK signing certificate fingerprint." >&2
+            exit 1
+          fi
+          if [ "$signer_sha256" != "$EXPECTED_SIGNER_SHA256" ]; then
+            echo "APK signer does not match the persisted Moto debug keystore." >&2
+            echo "Expected: $EXPECTED_SIGNER_SHA256" >&2
+            echo "Actual:   $signer_sha256" >&2
+            exit 1
+          fi
+          {
+            printf 'apk_path=%s\n' "$apk"
+            printf 'apk_size=%s\n' "$(stat -c '%s' "$apk")"
+            printf 'apk_sha256=%s\n' "$(sha256sum "$apk" | awk '{print $1}')"
+            printf 'apk_signer_sha256=%s\n' "$signer_sha256"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Upload installable Moto prototype APK
         id: upload_apk
@@ -125,24 +193,27 @@ jobs:
           path: |
             ${{ steps.verify.outputs.apk_path }}
             build-moto-apk-badging.txt
+            build-moto-apk-signature.txt
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish latest prototype APK to moto-development
-        if: ${{ always() && steps.upload_apk.outcome == 'success' }}
+      - name: Publish latest prototype APK to the source branch
+        if: ${{ github.event_name == 'push' && always() && steps.upload_apk.outcome == 'success' }}
         shell: bash
         env:
           SOURCE_SHA: ${{ github.sha }}
+          SOURCE_BRANCH: ${{ github.ref_name }}
           APK_PATH: ${{ steps.verify.outputs.apk_path }}
           APK_SIZE: ${{ steps.verify.outputs.apk_size }}
           APK_SHA256: ${{ steps.verify.outputs.apk_sha256 }}
+          APK_SIGNER_SHA256: ${{ steps.verify.outputs.apk_signer_sha256 }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           # Build the APK from github.sha, but base the generated-file commit on the
-          # branch's newest tip so README/AI-Studio updates made during the build survive.
-          git fetch origin +refs/heads/moto-development:refs/remotes/origin/moto-development
-          git reset --mixed refs/remotes/origin/moto-development
+          # source branch's newest tip so concurrent documentation changes survive.
+          git fetch origin "+refs/heads/$SOURCE_BRANCH:refs/remotes/origin/$SOURCE_BRANCH"
+          git reset --mixed "refs/remotes/origin/$SOURCE_BRANCH"
           mkdir -p prototype
           max_git_blob_bytes=$((90 * 1024 * 1024))
           if [ "$APK_SIZE" -le "$max_git_blob_bytes" ]; then
@@ -158,17 +229,18 @@ jobs:
           fi
 
           {
-            printf '%s\\n' '# Moto headUnit prototype build' ''
-            printf '%s\\n' '- Source branch: `moto-development`'
-            printf -- '- Source commit: `%s`\\n' "$SOURCE_SHA"
-            printf -- '- Workflow run: [%s](%s)\\n' "$GITHUB_RUN_NUMBER" "$RUN_URL"
-            printf '%s\\n' '- Variant: `motoDebug` (debug certificate; not a release build)'
-            printf '%s\\n' '- Package: `com.andrerinas.headunitrevived.moto`'
-            printf -- '- APK size: `%s` bytes\\n' "$APK_SIZE"
-            printf -- '- SHA-256: `%s`\\n' "$APK_SHA256"
-            printf -- '- Result: %s\\n' "$apk_status"
-            printf '%s\\n' '- Artifact retention: 30 days in GitHub Actions.' ''
-            printf '%s\\n' 'Install/preview instructions are in [README.md](README.md).'
+            printf '%s\n' '# Moto headUnit prototype build' ''
+            printf -- '- Source branch: %s\n' "$SOURCE_BRANCH"
+            printf -- '- Source commit: %s\n' "$SOURCE_SHA"
+            printf -- '- Workflow run: [%s](%s)\n' "$GITHUB_RUN_NUMBER" "$RUN_URL"
+            printf '%s\n' '- Variant: motoDebug (debug certificate; not a release build)'
+            printf '%s\n' '- Package: com.andrerinas.headunitrevived.moto'
+            printf -- '- APK size: %s bytes\n' "$APK_SIZE"
+            printf -- '- Signing certificate SHA-256: %s\n' "$APK_SIGNER_SHA256"
+            printf -- '- SHA-256: %s\n' "$APK_SHA256"
+            printf -- '- Result: %s\n' "$apk_status"
+            printf '%s\n' '- Artifact retention: 30 days in GitHub Actions.' ''
+            printf '%s\n' 'Install/preview instructions are in [README.md](README.md).'
           } > prototype/BUILD-INFO.md
 
           git add prototype/BUILD-INFO.md
@@ -176,7 +248,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "build(moto): publish prototype APK"
-            git push origin "HEAD:moto-development"
+            git push origin "HEAD:$SOURCE_BRANCH"
           else
             echo "Prototype output is already up to date."
           fi
@@ -186,3 +258,53 @@ jobs:
         run: |
           echo "::error::Moto unit tests failed. The APK artifact was still published for inspection."
           exit 1
+  moto-emulator-smoke:
+    name: Moto startup on API ${{ matrix.api-level }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [23, 36]
+
+    steps:
+      - name: Checkout selected source commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Download Moto debug APK
+        uses: actions/download-artifact@v8
+        with:
+          name: moto-headunit-prototype-${{ github.sha }}
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start Moto dashboard on emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        env:
+          API_LEVEL: ${{ matrix.api-level }}
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: default
+          arch: ${{ matrix.api-level == 23 && 'x86' || 'x86_64' }}
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash .github/scripts/moto-emulator-smoke.sh
+
+      - name: Upload Moto emulator diagnostics
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: moto-smoke-api-${{ matrix.api-level }}
+          path: smoke/
+          if-no-files-found: warn
+          retention-days: 14
+

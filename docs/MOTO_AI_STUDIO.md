@@ -2,15 +2,15 @@
 
 ## Verbindlicher Branch
 
-Für Entwicklung, Vorschau und APK-Prototyp ist ausschließlich `moto-development` vorgesehen. Dieser Branch ist im Repository aktuell auch als **Default Branch** eingestellt. `main` ist nicht das Ziel dieses Workflows und wird durch den Moto-Prototyp-Build nicht verändert. Das ist absichtlich so gewählt, weil AI Studios offizielle GitHub-Dokumentation zwar Import und Zwei-Wege-Synchronisation beschreibt, aber keine verlässliche freie Branch-Auswahl dokumentiert; Community-Berichte weisen darauf hin, dass die Synchronisierung dem Default-Branch des Repositories folgt. Neue AI-Studio-Imports sollen deshalb immer von diesem Repository-Default ausgehen.
+Für Entwicklung, Vorschau und APK-Prototyp ist ausschließlich `moto-integration` vorgesehen. Dieser Branch ist im Repository aktuell auch als **Default Branch** eingestellt. `main` ist nicht das Ziel dieses Workflows und wird durch den Moto-Prototyp-Build nicht verändert. Das ist absichtlich so gewählt, weil AI Studios offizielle GitHub-Dokumentation zwar Import und Zwei-Wege-Synchronisation beschreibt, aber keine verlässliche freie Branch-Auswahl dokumentiert; Community-Berichte weisen darauf hin, dass die Synchronisierung dem Default-Branch des Repositories folgt. Neue AI-Studio-Imports sollen deshalb immer von diesem Repository-Default ausgehen.
 
 ## Repository in AI Studio öffnen
 
 1. Google AI Studio im **Build**-Bereich öffnen.
 2. Im Eingabebereich das Menü **+ / Add files** öffnen und **Import from GitHub** wählen.
 3. Das Repository `andreasneu17/moto-headunit` auswählen.
-4. Vor dem Arbeiten im GitHub-Bereich der AI-Studio-Einstellungen kontrollieren, dass die Verknüpfung auf dieses Repository und den Branch `moto-development` zeigt.
-5. Die Synchronisation nur für diesen Entwicklungsbranch verwenden. Änderungen aus AI Studio sollen in `moto-development` landen; Änderungen aus GitHub werden von dort zurück in die AI-Studio-Arbeitskopie übernommen.
+4. Vor dem Arbeiten im GitHub-Bereich der AI-Studio-Einstellungen kontrollieren, dass die Verknüpfung auf dieses Repository und den Branch `moto-integration` zeigt.
+5. Die Synchronisation nur für diesen Entwicklungsbranch verwenden. Änderungen aus AI Studio sollen in `moto-integration` landen; Änderungen aus GitHub werden von dort zurück in die AI-Studio-Arbeitskopie übernommen.
 
 Google AI Studio beschreibt den GitHub-Import und die Zwei-Wege-Synchronisation in seiner [Build-Mode-Dokumentation](https://ai.google.dev/gemini-api/docs/aistudio-build-mode). Native Android-Vorschau und Installation auf ein Gerät werden dort ebenfalls beschrieben.
 
@@ -34,7 +34,7 @@ Diese vorhandene Gradle-Struktur ist die maßgebliche Projektkonfiguration. Nich
 
 ## Moto-Prototyp-APK
 
-Jeder passende Push auf `moto-development` startet den Workflow **Build Moto prototype APK**. Er baut ausschließlich die Variante `motoDebug`, führt `testMotoDebugUnitTest` aus, prüft Paketname, Launcher-Label und APK-Signatur und veröffentlicht das Ergebnis:
+Jeder passende Push auf `moto-integration` startet den Workflow **Build Moto prototype APK**. Er baut ausschließlich die Variante `motoDebug`, führt `testMotoDebugUnitTest` aus, prüft Paketname, Launcher-Label und APK-Signatur und veröffentlicht das Ergebnis:
 
 - Im Branch: `prototype/moto-headunit-prototype.apk`, sofern die APK unter der GitHub-Einzeldateigrenze bleibt.
 - Als GitHub-Actions-Artefakt: immer nach erfolgreichem Build, 30 Tage verfügbar.
@@ -81,13 +81,13 @@ Das bestehende Moto-Projekt erfüllt diese Einschränkungen bewusst nicht: Es be
 
 **Verbindlicher Weg für den echten Moto-Prototyp:** GitHub bleibt die Quelle des Android-/Gradle-Projekts, GitHub Actions baut daraus `motoDebug`, und die installierbare APK liegt nach erfolgreichem Workflow unter `prototype/moto-headunit-prototype.apk` sowie als Actions-Artefakt vor. Die APK ist eine eigenständige Debug-App; AI Studio importiert nicht automatisch eine bereits gebaute APK als native Vorschau. Für GPS, Bluetooth/Intercom, Audio und SD-Karten ist ein echtes Android-Gerät bzw. eine Headunit erforderlich.
 
-Die allgemeine [AI-Studio-Build-Dokumentation](https://aistudio.google.com/docs/aistudio-build-mode) beschreibt GitHub-Import und Zwei-Wege-Synchronisation. Die Android-spezifische [Build-Dokumentation](https://aistudio.google.com/docs/aistudio-android) führt zusätzlich auf, dass der Android-Export derzeit nur als ZIP verfügbar ist und GitHub-Export für Android-Projekte noch nicht angeboten wird. Deshalb gilt: Einen bereits funktionierenden GitHub-Link nicht trennen oder durch ein neu erzeugtes AI-Studio-Projekt ersetzen. Für den hier gewünschten Branch-Workflow bleibt `moto-development` maßgeblich; die APK-Erstellung erfolgt unabhängig davon direkt auf diesem Branch.
+Die allgemeine [AI-Studio-Build-Dokumentation](https://aistudio.google.com/docs/aistudio-build-mode) beschreibt GitHub-Import und Zwei-Wege-Synchronisation. Die Android-spezifische [Build-Dokumentation](https://aistudio.google.com/docs/aistudio-android) führt zusätzlich auf, dass der Android-Export derzeit nur als ZIP verfügbar ist und GitHub-Export für Android-Projekte noch nicht angeboten wird. Deshalb gilt: Einen bereits funktionierenden GitHub-Link nicht trennen oder durch ein neu erzeugtes AI-Studio-Projekt ersetzen. Für den hier gewünschten Branch-Workflow bleibt `moto-integration` maßgeblich; die APK-Erstellung erfolgt unabhängig davon direkt auf diesem Branch.
 
 ### Sicherer Arbeitsauftrag für den AI-Studio-Agenten
 
 Beim Prüfen oder Bearbeiten des importierten Repositories soll der Agent:
 
-1. `moto-development` und die vorhandene Android-/Gradle-Struktur beibehalten;
+1. `moto-integration` und die vorhandene Android-/Gradle-Struktur beibehalten;
 2. keine neue Compose-App im Repository-Root erzeugen und keine Module, AppCompat-Activities, XML-Ressourcen, CMake-/NDK-Komponenten oder vorhandenen Flavours entfernen;
 3. Änderungen an der echten Android-App im vorhandenen `:app`-Modul vornehmen und Build-Anweisungen aus dieser Datei beachten;
 4. keine APK-Datei als Quellcode behandeln oder die generierte Datei unter `prototype/` überschreiben;

@@ -4922,7 +4922,7 @@ class SettingsFragment : Fragment() {
             R.string.moto_settings_music_summary,
             "music player mp3 flac sd card local audio"
         ) {
-            startActivity(Intent(requireContext(), com.andrerinas.openheadunit.moto.media.MotoMediaPlayerActivity::class.java))
+            MotoHeadsetSettingsControl.openMusicPlayer(requireContext())
         }
         addMotoScreenEntry(
             items,
@@ -4931,7 +4931,7 @@ class SettingsFragment : Fragment() {
             R.string.moto_settings_radio_summary,
             "internet radio station radio browser favourites"
         ) {
-            startActivity(Intent(requireContext(), com.andrerinas.openheadunit.moto.radio.MotoRadioActivity::class.java))
+            MotoHeadsetSettingsControl.openInternetRadio(requireContext())
         }
         addMotoScreenEntry(
             items,
@@ -4940,7 +4940,7 @@ class SettingsFragment : Fragment() {
             R.string.moto_settings_headset_summary,
             "helmet intercom bluetooth headset pairing connect disconnect"
         ) {
-            startActivity(Intent(requireContext(), com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
+            MotoHeadsetSettingsControl.openHeadsetManager(requireContext())
         }
 
         val motoHeadsetPreferences = requireContext()
@@ -5005,12 +5005,7 @@ class SettingsFragment : Fragment() {
                         if (isChecked) {
                             // Opens the manager so the rider can choose a preferred headset and approve
                             // the Companion Device association when the Android version supports it.
-                            startActivity(
-                                Intent(
-                                    requireContext(),
-                                    com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java
-                                )
-                            )
+                            MotoHeadsetSettingsControl.openHeadsetManager(requireContext())
                         }
                     }
                 )

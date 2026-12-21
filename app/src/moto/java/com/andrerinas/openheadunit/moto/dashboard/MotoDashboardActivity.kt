@@ -120,6 +120,9 @@ class MotoDashboardActivity : AppCompatActivity() {
     }
 
     private val gpsListener = object : LocationListener {
+        @Suppress("DEPRECATION")
+        override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
+
         override fun onProviderEnabled(provider: String) {
             if (provider != LocationManager.GPS_PROVIDER) return
             lastGpsUpdateElapsedRealtime = 0L
