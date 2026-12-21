@@ -1,0 +1,275 @@
+package com.andrerinas.openheadunit.moto.radio
+
+import android.content.Context
+import android.net.Uri
+import com.andrerinas.openheadunit.R
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.InetAddress
+import java.net.URL
+import java.util.Collections
+import java.util.Locale
+
+/**
+ * Radio Browser client.
+ *
+ * Uses the project's documented DNS mirror discovery first, the JSON mirror list as a fallback,
+ * and finally the round-robin hostname. Search responses are cached locally so the last results
+ * remain available when a rider temporarily loses mobile coverage.
+ */
+internal object RadioBrowserClient {
+    private const val PREFS = "moto_radio_browser"
+    private const val KEY_SERVERS = "servers"
+    private const val KEY_SERVERS_TIME = "servers_time"
+    private const val KEY_CACHE_KEY = "cache_key"
+    private const val KEY_CACHE_JSON = "cache_json"
+    private const val KEY_CACHE_TIME = "cache_time"
+    private const val KEY_FAVORITES = "favorites"
+    private const val SERVER_CACHE_MS = 6 * 60 * 60 * 1_000L
+    private const val SEARCH_CACHE_MS = 7 * 24 * 60 * 60 * 1_000L
+    private const val MAX_RESPONSE_CHARS = 4 * 1024 * 1024
+    private const val USER_AGENT = "MotoHeadUnit/0.2 (Android)"
+
+    data class Search(
+        val name: String = "",
+        val countryCode: String = "",
+        val language: String = "",
+        val tag: String = "",
+        val limit: Int = 80
+    ) {
+        fun cacheKey(): String = listOf(name, countryCode, language, tag, limit)
+            .joinToString("|") { it.trim().lowercase(Locale.ROOT) }
+    }
+
+    data class Station(
+        val uuid: String,
+        val name: String,
+        val streamUrl: String,
+        val country: String,
+        val countryCode: String,
+        val language: String,
+        val tags: String,
+        val codec: String,
+        val bitrate: Int,
+        val hls: Boolean
+    ) {
+        fun toJson(): JSONObject = JSONObject().apply {
+            put("stationuuid", uuid)
+            put("name", name)
+            put("url_resolved", streamUrl)
+            put("country", country)
+            put("countrycode", countryCode)
+            put("language", language)
+            put("tags", tags)
+            put("codec", codec)
+            put("bitrate", bitrate)
+            put("hls", if (hls) 1 else 0)
+        }
+
+        companion object {
+            fun fromJson(json: JSONObject): Station? {
+                val uuid = json.optString("stationuuid").trim()
+                val name = json.optString("name").trim()
+                val url = json.optString("url_resolved").ifBlank { json.optString("url") }.trim()
+                if (uuid.isBlank() || name.isBlank() ||
+                    !(url.startsWith("http://") || url.startsWith("https://"))
+                ) return null
+                return Station(
+                    uuid = uuid,
+                    name = name,
+                    streamUrl = url,
+                    country = json.optString("country"),
+                    countryCode = json.optString("countrycode"),
+                    language = json.optString("language"),
+                    tags = json.optString("tags"),
+                    codec = json.optString("codec"),
+                    bitrate = json.optInt("bitrate", 0),
+                    hls = json.optInt("hls", 0) == 1
+                )
+            }
+        }
+    }
+
+    data class SearchResult(
+        val stations: List<Station>,
+        val fromCache: Boolean,
+        val server: String?,
+        val error: String? = null
+    )
+
+    fun search(context: Context, search: Search): SearchResult {
+        val key = search.cacheKey()
+        val query = Uri.Builder()
+            .appendQueryParameter("name", search.name.trim().ifBlank { null })
+            .appendQueryParameter("countrycode", search.countryCode.trim().ifBlank { null })
+            .appendQueryParameter("language", search.language.trim().ifBlank { null })
+            .appendQueryParameter("tag", search.tag.trim().ifBlank { null })
+            .appendQueryParameter("hidebroken", "true")
+            .appendQueryParameter("order", "clickcount")
+            .appendQueryParameter("reverse", "true")
+            .appendQueryParameter("limit", search.limit.coerceIn(1, 200).toString())
+            .build()
+            .encodedQuery
+
+        var lastError: String? = null
+        for (server in serverUrls(context)) {
+            try {
+                val json = getJson("$server/json/stations/search?$query")
+                val stations = parseStations(json)
+                val prefs = preferences(context)
+                prefs.edit()
+                    .putString(KEY_CACHE_KEY, key)
+                    .putString(KEY_CACHE_JSON, json.toString())
+                    .putLong(KEY_CACHE_TIME, System.currentTimeMillis())
+                    .apply()
+                return SearchResult(stations, false, server)
+            } catch (error: Exception) {
+                lastError = error.message
+            }
+        }
+
+        val prefs = preferences(context)
+        val cachedJson = prefs.getString(KEY_CACHE_JSON, null)
+        val cachedKey = prefs.getString(KEY_CACHE_KEY, null)
+        val cacheAge = System.currentTimeMillis() - prefs.getLong(KEY_CACHE_TIME, 0L)
+        if (cachedJson != null && cachedKey == key && cacheAge in 0..SEARCH_CACHE_MS) {
+            return try {
+                SearchResult(parseStations(JSONArray(cachedJson)), true, null, lastError)
+            } catch (_: Exception) {
+                SearchResult(emptyList(), false, null, lastError ?: "Invalid cached station list")
+            }
+        }
+        return SearchResult(emptyList(), false, null, lastError ?: context.getString(R.string.moto_radio_no_connection))
+    }
+
+    fun favorites(context: Context): List<Station> {
+        val stored = preferences(context).getString(KEY_FAVORITES, "[]") ?: "[]"
+        return try {
+            parseStations(JSONArray(stored))
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    @Synchronized
+    fun toggleFavorite(context: Context, station: Station): Boolean {
+        val current = favorites(context).associateBy { it.uuid }.toMutableMap()
+        val added = if (current.containsKey(station.uuid)) {
+            current.remove(station.uuid)
+            false
+        } else {
+            current[station.uuid] = station
+            true
+        }
+        val array = JSONArray()
+        current.values.sortedBy { it.name.lowercase(Locale.ROOT) }.forEach { array.put(it.toJson()) }
+        preferences(context).edit().putString(KEY_FAVORITES, array.toString()).apply()
+        return added
+    }
+
+    fun countClick(context: Context, station: Station) {
+        // This is a best-effort analytics call required by Radio Browser; it never blocks playback.
+        Thread {
+            val path = "/json/url/${Uri.encode(station.uuid)}"
+            for (server in serverUrls(context)) {
+                try {
+                    getJson("$server$path")
+                    return@Thread
+                } catch (_: Exception) {
+                    // Try the next mirror.
+                }
+            }
+        }.start()
+    }
+
+    private fun parseStations(array: JSONArray): List<Station> {
+        val result = ArrayList<Station>(array.length())
+        for (index in 0 until array.length()) {
+            val json = array.optJSONObject(index) ?: continue
+            Station.fromJson(json)?.let { result.add(it) }
+        }
+        return result
+    }
+
+    private fun serverUrls(context: Context): List<String> {
+        val prefs = preferences(context)
+        val cached = prefs.getString(KEY_SERVERS, null)
+        val cacheAge = System.currentTimeMillis() - prefs.getLong(KEY_SERVERS_TIME, 0L)
+        if (!cached.isNullOrBlank() && cacheAge in 0..SERVER_CACHE_MS) {
+            val list = parseServerList(cached)
+            if (list.isNotEmpty()) return list
+        }
+
+        val discovered = linkedSetOf<String>()
+        try {
+            InetAddress.getAllByName("all.api.radio-browser.info").forEach { address ->
+                val host = address.canonicalHostName.lowercase(Locale.ROOT)
+                if (host.endsWith(".api.radio-browser.info") &&
+                    host != "all.api.radio-browser.info" &&
+                    host.matches(Regex("[a-z0-9-]+\\.api\\.radio-browser\\.info"))
+                ) {
+                    discovered.add("https://$host")
+                }
+            }
+        } catch (_: Exception) {
+            // The DNS-based method may be blocked on some Android networks. Use the documented
+            // JSON mirror list endpoint below instead.
+        }
+
+        if (discovered.isEmpty()) {
+            try {
+                val mirrors = getJson("https://all.api.radio-browser.info/json/servers")
+                for (i in 0 until mirrors.length()) {
+                    val host = mirrors.optJSONObject(i)?.optString("name").orEmpty()
+                    if (host.endsWith(".api.radio-browser.info")) {
+                        discovered.add("https://$host")
+                    }
+                }
+            } catch (_: Exception) {
+                // Keep the all.api round-robin endpoint as final fallback.
+            }
+        }
+
+        discovered.add("https://all.api.radio-browser.info")
+        val list = discovered.toMutableList()
+        Collections.shuffle(list)
+        val encoded = JSONArray()
+        list.forEach { encoded.put(it) }
+        prefs.edit()
+            .putString(KEY_SERVERS, encoded.toString())
+            .putLong(KEY_SERVERS_TIME, System.currentTimeMillis())
+            .apply()
+        return list
+    }
+
+    private fun parseServerList(raw: String): List<String> {
+        val json = JSONArray(raw)
+        return (0 until json.length()).mapNotNull { json.optString(it).takeIf { value ->
+            value.startsWith("https://") && value.endsWith(".api.radio-browser.info")
+        } }
+    }
+
+    private fun getJson(address: String): JSONArray {
+        val connection = (URL(address).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 7_000
+            readTimeout = 10_000
+            setRequestProperty("User-Agent", USER_AGENT)
+            setRequestProperty("Accept", "application/json")
+            instanceFollowRedirects = true
+        }
+        try {
+            val status = connection.responseCode
+            if (status !in 200..299) throw IllegalStateException("Radio Browser HTTP $status")
+            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            if (body.length > MAX_RESPONSE_CHARS) throw IllegalStateException("Radio Browser response too large")
+            return JSONArray(body)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun preferences(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+}
