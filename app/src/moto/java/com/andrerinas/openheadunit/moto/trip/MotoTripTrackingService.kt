@@ -101,7 +101,18 @@ class MotoTripTrackingService : Service(), LocationListener {
 
     override fun onLocationChanged(location: Location) {
         if (!MotoTripStore.snapshot(this).isRunning) return
-        if (!location.hasAccuracy() || location.accuracy > MAX_LOCATION_ACCURACY_METERS) return
+        val nowElapsedRealtimeNanos = android.os.SystemClock.elapsedRealtimeNanos()
+        val accuracyMeters = if (location.hasAccuracy()) location.accuracy else Float.NaN
+        if (!MotoTripLocationPolicy.isUsableFix(
+                accuracyMeters = accuracyMeters,
+                fixElapsedRealtimeNanos = location.elapsedRealtimeNanos,
+                nowElapsedRealtimeNanos = nowElapsedRealtimeNanos
+            )
+        ) {
+            // Do not connect a later point to a stale or malformed fix across a GPS outage.
+            previousAcceptedLocation = null
+            return
+        }
 
         MotoTripStore.recordLocation(this, location, previousAcceptedLocation)
         previousAcceptedLocation = Location(location)
@@ -250,6 +261,5 @@ class MotoTripTrackingService : Service(), LocationListener {
         private const val NOTIFICATION_ID = 7104
         private const val LOCATION_INTERVAL_MS = 2_000L
         private const val CHECKPOINT_INTERVAL_MS = 5_000L
-        private const val MAX_LOCATION_ACCURACY_METERS = 35f
     }
 }
