@@ -67,13 +67,19 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
         } catch (_: Exception) {
             null
         } ?: return
-        if (!adapter.isEnabled) return
+        val enabled = try {
+            adapter.isEnabled
+        } catch (_: SecurityException) {
+            false
+        }
+        if (!enabled) return
 
         val device = try {
             adapter.getRemoteDevice(address)
         } catch (_: Exception) {
             null
         } ?: return
+        if (device.bondState != android.bluetooth.BluetoothDevice.BOND_BONDED) return
 
         val isConnected = try {
             BluetoothDeviceState.isConnected(device)
