@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <application android:label="Moto headUnit">
         <activity android:name=".main.MainActivity" tools:node="merge">
             <intent-filter tools:node="remove">
@@ -8,6 +9,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <service
+            android:name=".moto.trip.MotoTripTrackingService"
+            android:exported="false"
+            android:foregroundServiceType="location"
+            android:stopWithTask="false" />
+
         <activity android:name=".moto.dashboard.MotoDashboardActivity"
             android:exported="true" android:launchMode="singleTask" android:theme="@style/AppTheme">
             <intent-filter>
