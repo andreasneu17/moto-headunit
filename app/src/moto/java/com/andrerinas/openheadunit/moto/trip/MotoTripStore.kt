@@ -178,8 +178,29 @@ internal object MotoTripStore {
         elapsedRealtimeNanos = elapsedRealtimeNanos
     )
 
-    private fun preferences(context: Context) =
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private fun preferences(context: Context): android.content.SharedPreferences {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        // Migrate existing Moto installs: before lifetime counters existed, the current trip
+        // values were the only persisted distance/time totals. Preserve them on first upgrade.
+        val editor = prefs.edit()
+        var changed = false
+        if (!prefs.contains(KEY_TOTAL_DISTANCE_MM)) {
+            editor.putLong(
+                KEY_TOTAL_DISTANCE_MM,
+                prefs.getLong(KEY_DISTANCE_MM, 0L).coerceAtLeast(0L)
+            )
+            changed = true
+        }
+        if (!prefs.contains(KEY_TOTAL_ELAPSED_BASE_MS)) {
+            editor.putLong(
+                KEY_TOTAL_ELAPSED_BASE_MS,
+                prefs.getLong(KEY_ELAPSED_BASE_MS, 0L).coerceAtLeast(0L)
+            )
+            changed = true
+        }
+        if (changed) editor.apply()
+        return prefs
+    }
 
     private fun sameBoot(prefs: android.content.SharedPreferences, context: Context): Boolean {
         val storedCount = prefs.getLong(KEY_BOOT_COUNT, -1L)
