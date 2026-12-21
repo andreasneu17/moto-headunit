@@ -106,10 +106,16 @@ class MotoDashboardActivity : AppCompatActivity() {
                 BluetoothAdapter.ACTION_STATE_CHANGED,
                 BluetoothDevice.ACTION_ACL_CONNECTED,
                 BluetoothDevice.ACTION_ACL_DISCONNECTED,
-                BluetoothDevice.ACTION_BOND_STATE_CHANGED,
-                com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetPresenceService.ACTION_BLE_PRESENCE_CHANGED ->
-                    updateHeadsetShortcut()
+                BluetoothDevice.ACTION_BOND_STATE_CHANGED -> updateHeadsetShortcut()
             }
+        }
+    }
+
+    private val blePresenceReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: Intent?) {
+            if (intent?.action ==
+                com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetPresenceService.ACTION_BLE_PRESENCE_CHANGED
+            ) updateHeadsetShortcut()
         }
     }
 
@@ -168,7 +174,6 @@ class MotoDashboardActivity : AppCompatActivity() {
             addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
             addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
             addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
-            addAction(com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetPresenceService.ACTION_BLE_PRESENCE_CHANGED)
         }
         try {
             ContextCompat.registerReceiver(
@@ -181,6 +186,18 @@ class MotoDashboardActivity : AppCompatActivity() {
             )
         } catch (_: IllegalArgumentException) {
             // The receiver may still be registered after a rapid start transition.
+        }
+        try {
+            ContextCompat.registerReceiver(
+                this,
+                blePresenceReceiver,
+                android.content.IntentFilter(
+                    com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetPresenceService.ACTION_BLE_PRESENCE_CHANGED
+                ),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        } catch (_: IllegalArgumentException) {
+            // Already registered during a rapid start transition.
         }
         updateHeadsetShortcut()
     }
@@ -210,6 +227,11 @@ class MotoDashboardActivity : AppCompatActivity() {
     override fun onStop() {
         try {
             unregisterReceiver(headsetStateReceiver)
+        } catch (_: IllegalArgumentException) {
+            // Not registered.
+        }
+        try {
+            unregisterReceiver(blePresenceReceiver)
         } catch (_: IllegalArgumentException) {
             // Not registered.
         }
