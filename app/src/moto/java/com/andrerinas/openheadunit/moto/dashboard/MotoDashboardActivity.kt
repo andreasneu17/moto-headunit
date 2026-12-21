@@ -553,7 +553,11 @@ class MotoDashboardActivity : AppCompatActivity() {
         if (snapshot.isRunning) {
             stopGpsUpdates()
             renderSpeedKmh(snapshot.speedKmh)
-            gpsStatus.text = if (snapshot.speedKmh != null) "GPS · Fahrtmessung aktiv" else "GPS · warte auf Fix"
+            gpsStatus.text = when {
+                !snapshot.gpsProviderEnabled -> "GPS am Gerät deaktiviert"
+                snapshot.speedKmh != null -> "GPS · Fahrtmessung aktiv"
+                else -> "GPS · warte auf Fix"
+            }
         } else {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED
