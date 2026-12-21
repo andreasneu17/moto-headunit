@@ -67,7 +67,7 @@ Das ist eine pragmatische erste Trennung in einem einzigen APK-/Build-Modul. Fal
 
 **Erste Umsetzung vorhanden:** `app/src/moto/java/com/andrerinas/openheadunit/moto/dashboard/MotoDashboardActivity.kt` stellt einen eigenen Launcher für die Moto-Edition bereit. Der Moto-Manifest-Overlay entfernt den Launcher-Filter der normalen `MainActivity` nur in dieser Flavor; die ursprüngliche Aktivität bleibt für Android-Auto-Verbindungen und Navigation registriert. Die Cockpit-Schaltfläche übergibt `EXTRA_MOTO_START_CONNECTION` an `MainActivity`. Diese verwendet anschließend die bestehende Auswahl und Startlogik in `HomeFragment`, statt USB/WLAN/Self Mode doppelt zu implementieren.
 
-Das erste Cockpit zeigt eine Live-GPS-Geschwindigkeit in km/h und die Uhrzeit. Tageskilometer, Fahrtzeit, Medien und Helmverwaltung sind noch als klar markierte Platzhalter sichtbar. Die GPS-Abfrage des Cockpits läuft derzeit nur, solange die Aktivität sichtbar ist; sie ist ausdrücklich noch keine persistente Fahrtaufzeichnung.
+Das Cockpit zeigt Live-GPS-Geschwindigkeit, Uhrzeit, persistente Fahrtstrecke und Fahrtzeit sowie große Einstiege in lokalen Musikplayer, Internetradio und Helm-Headset-Verwaltung. Die persistente Fahrtmessung läuft in einem separaten Location-Foreground-Service, auch wenn Android Auto das Cockpit überdeckt. Der Cockpit-Tacho selbst nutzt während einer aktiven Fahrt den gespeicherten GPS-Wert des Dienstes.
 
 Die geplante vollständige Moto-Ansicht bleibt eine große und klar strukturierte Dashboard-Ansicht als Start-/Rückkehrfläche, solange keine Projektion angezeigt wird.
 
@@ -277,8 +277,8 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [x] Bevorzugtes Helm-/Intercom-Gerät lokal speichern.
 - [x] Bluetooth-Berechtigung ab Android 12 zur Laufzeit anfordern.
 - [x] Android-System-Bluetooth-Einstellungen als versionsübergreifenden Pairing-/Fallback-Pfad einbinden.
-- [x] Android 17/API 37: öffentliche `BluetoothDevice.connect()`-Funktion per Laufzeitprüfung für bereits gekoppelte bevorzugte Geräte integrieren.
-- [x] Android 17/API 37: direkte `disconnect()`-Funktion nur nach nutzerbestätigter Companion-Device-Zuordnung integrieren; die Android-API verlangt diese Zuordnung oder Systemprivilegien.
+- [x] Android 17/API 37: öffentliche `BluetoothDevice.connect()`-Funktion per Laufzeitprüfung integrieren; zuvor muss das bevorzugte Gerät durch den Nutzer über Companion Device Manager zugeordnet sein.
+- [x] Android 17/API 37: direkte `disconnect()`-Funktion nach nutzerbestätigter Companion-Device-Zuordnung integrieren; die Android-API verlangt diese Zuordnung oder Systemprivilegien.
 - [x] Optionalen automatischen Wiederverbindungsversuch für das zuvor bevorzugte Headset auf Android 17+ ergänzen; Cooldown verhindert schnelle Wiederholschleifen.
 - [x] Companion-Device-Presence-Service für Hintergrundereignisse (BLE-Reichweitenwechsel sowie Bluetooth-Verbindungs-/Trennereignisse) ergänzen; App-Prozess muss dabei nicht dauerhaft im Vordergrund bleiben.
 - [x] Systemische Presence-Beobachtung erst nach expliziter Companion-Zuordnung und nur bei aktivierter automatischer Wiederverbindung einschalten.
@@ -289,10 +289,12 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [ ] Optional OEM-spezifische Integrationen nur nach Geräteprüfung.
 
 ### Phase 5 – Skins, Handschuhe und Release
-- Sunlight-, Night-, Monochrome- und Classic-Skin.
-- Touch-/D-Pad-/Fernbedienungstests.
-- Tests auf realer Headunit und mit echten Motorrad-Handschuhen.
-- Akku-/Temperatur-/GPS-/Audio-Dauerlauf und Release-Checkliste.
+- [x] Vier Moto-Skins mit gemeinsamer Farbpalette: Sunlight/Hochkontrast, Dark, Night und Monochrome.
+- [x] Skin-Auswahl im bestehenden Einstellungsmenü; alle vier Moto-Bereiche laden die gemeinsame Palette.
+- [x] Sichtbares Fokus-/Drück-Feedback für große Bedienflächen; primäre Aktionen nutzen die jeweilige Skin-Akzentfarbe.
+- [ ] Kontrast und Lesbarkeit bei direkter Sonneneinstrahlung auf realen Displays messen.
+- [ ] Touch-/D-Pad-/Bluetooth-Fernbedienung mit Handschuhen auf echter Headunit testen.
+- [ ] Akku-/Temperatur-/GPS-/Audio-Dauerlauf und Release-Checkliste.
 
 Jede Phase wird erst integriert, wenn Build und passende Tests erfolgreich sind. Zuerst lokal testen, CI nur gezielt einsetzen; keine unnötigen Build-Matrizen oder zeitgesteuerten Vollbuilds.
 
@@ -335,6 +337,6 @@ Vor Aufnahme jeder Drittbibliothek wird deren Lizenz dokumentiert. Radio-Browser
 
 ### Android-Bluetooth-API-Grenze
 
-Die Android-17-API (Level 37) stellt `BluetoothDevice.connect()` öffentlich bereit. Damit können bereits gekoppelte Geräte ihre vom Nutzer aktivierten Bluetooth-Profile verbinden; hierfür ist keine Companion-Zuordnung erforderlich. `BluetoothDevice.disconnect()` ist ebenfalls neu, verlangt aber neben `BLUETOOTH_CONNECT` zusätzlich eine Companion-Device-Manager-Zuordnung oder Systemprivilegien. Moto fordert die Zuordnung deshalb erst beim bewussten Trennen oder beim Einschalten der automatischen Wiederverbindung an. Ab Android 16/API 36 liefert `CompanionDeviceService.onDevicePresenceEvent()` Präsenzereignisse für zugeordnete Geräte; auf Android 17 nutzt Moto diese Ereignisse für best-effort-Reconnects im Hintergrund. Bei Classic-only-Headsets bleibt die Erkennung vom Bluetooth-Stack und der Firmware abhängig.
+Die Android-17-API (Level 37) stellt `BluetoothDevice.connect()` und `disconnect()` öffentlich bereit. Beide Methoden benötigen `BLUETOOTH_CONNECT` und entweder `BLUETOOTH_PRIVILEGED` oder eine Companion-Device-Manager-Zuordnung. Da Moto eine normale Drittanbieter-App ist, verwendet es keine privilegierte Berechtigung: Vor dem direkten Verbinden oder Trennen muss der Nutzer das ausgewählte Gerät daher über den Android-Systemdialog als Companion zuordnen. Ab Android 16/API 36 liefert `CompanionDeviceService.onDevicePresenceEvent()` Präsenzereignisse für zugeordnete Geräte; auf Android 17 nutzt Moto diese Ereignisse für best-effort-Reconnects im Hintergrund. Bei Classic-only-Headsets bleibt die Erkennung vom Bluetooth-Stack und der Firmware abhängig.
 
 Referenzen: [BluetoothDevice.connect/disconnect](https://developer.android.com/reference/android/bluetooth/BluetoothDevice), [CompanionDeviceManager](https://developer.android.com/reference/android/companion/CompanionDeviceManager), [CompanionDeviceService](https://developer.android.com/reference/android/companion/CompanionDeviceService), [DevicePresenceEvent](https://developer.android.com/reference/android/companion/DevicePresenceEvent).
