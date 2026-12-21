@@ -53,7 +53,7 @@ for node in root.iter("node"):
     description = node.attrib.get("content-desc", "").strip().casefold()
     if target not in text and target not in description:
         continue
-    match = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", node.attrib.get("bounds", ""))
+    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.attrib.get("bounds", ""))
     if match:
         left, top, right, bottom = map(int, match.groups())
         print((left + right) // 2, (top + bottom) // 2)
