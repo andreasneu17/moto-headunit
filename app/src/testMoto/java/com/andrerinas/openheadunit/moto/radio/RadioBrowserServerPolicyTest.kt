@@ -24,6 +24,11 @@ class RadioBrowserServerPolicyTest {
         assertNull(RadioBrowserServerPolicy.httpsBaseUrl("evil.api.radio-browser.info.example"))
         assertNull(RadioBrowserServerPolicy.httpsBaseUrl("evil.com/.api.radio-browser.info"))
         assertNull(RadioBrowserServerPolicy.httpsBaseUrl("de_1.api.radio-browser.info"))
+        assertNull(RadioBrowserServerPolicy.httpsBaseUrl("-de.api.radio-browser.info"))
+        assertNull(RadioBrowserServerPolicy.httpsBaseUrl("de-.api.radio-browser.info"))
+        assertNull(RadioBrowserServerPolicy.httpsBaseUrl(
+            "${"a".repeat(64)}.api.radio-browser.info"
+        ))
     }
 
     @Test
