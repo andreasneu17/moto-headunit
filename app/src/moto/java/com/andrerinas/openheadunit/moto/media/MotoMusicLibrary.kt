@@ -2,6 +2,7 @@ package com.andrerinas.openheadunit.moto.media
 
 import android.content.Context
 import android.net.Uri
+import android.media.MediaMetadataRetriever
 import androidx.documentfile.provider.DocumentFile
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -82,13 +83,17 @@ internal object MotoMusicLibrary {
             .sortedBy { it.name.orEmpty().lowercase(Locale.ROOT) }
             .mapNotNull { file ->
                 val uriForFile = file.uri
-                val name = file.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val fileName = file.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val titleFallback = fileName.substringBeforeLast('.', fileName)
+                val tags = readTags(context, uriForFile, titleFallback)
                 MediaItem.Builder()
                     .setMediaId(uriForFile.toString())
                     .setUri(uriForFile)
                     .setMediaMetadata(
                         MediaMetadata.Builder()
-                            .setTitle(name.substringBeforeLast('.', name))
+                            .setTitle(tags.title)
+                            .setArtist(tags.artist)
+                            .setAlbumTitle(tags.album)
                             .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
                             .build()
                     )
@@ -96,6 +101,35 @@ internal object MotoMusicLibrary {
             }
 
         return ScanResult(items, root.name)
+    }
+
+    private data class AudioTags(
+        val title: String,
+        val artist: String?,
+        val album: String?
+    )
+
+    private fun readTags(context: Context, uri: Uri, fallbackTitle: String): AudioTags {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(context, uri)
+            AudioTags(
+                title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
+                    ?.takeIf { it.isNotBlank() } ?: fallbackTitle,
+                artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
+                    ?.takeIf { it.isNotBlank() },
+                album = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)
+                    ?.takeIf { it.isNotBlank() }
+            )
+        } catch (_: Exception) {
+            AudioTags(fallbackTitle, null, null)
+        } finally {
+            try {
+                retriever.release()
+            } catch (_: Exception) {
+                // Metadata extraction is best-effort; decoding is handled later by Media3.
+            }
+        }
     }
 
     private fun collectAudioFiles(
