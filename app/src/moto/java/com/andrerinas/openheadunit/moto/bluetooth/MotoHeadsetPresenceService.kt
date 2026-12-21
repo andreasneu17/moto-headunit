@@ -31,8 +31,16 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
         ) return
 
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        if (!prefs.getBoolean(KEY_AUTO_RECONNECT, false)) return
+        if (!prefs.getBoolean(KEY_AUTO_RECONNECT, false) ||
+            !prefs.getBoolean(KEY_PRESENCE_OBSERVING, false)
+        ) return
         val preferredAddress = prefs.getString(KEY_PREFERRED_ADDRESS, null) ?: return
+        val storedAssociationId = prefs.getInt(KEY_PRESENCE_ASSOCIATION_ID, -1)
+        if (!MotoHeadsetPresencePolicy.matchesPresenceEventAssociation(
+                eventAssociationId = event.associationId,
+                storedAssociationId = storedAssociationId
+            )
+        ) return
 
         val manager = getSystemService(android.companion.CompanionDeviceManager::class.java) ?: return
         val belongsToPreferred = try {
@@ -155,6 +163,8 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
         private const val KEY_PREFERRED_ADDRESS = "preferred_address"
         private const val KEY_AUTO_RECONNECT = "auto_reconnect"
         private const val KEY_LAST_AUTO_ATTEMPT = "last_auto_attempt_elapsed"
+        private const val KEY_PRESENCE_OBSERVING = "presence_observing"
+        private const val KEY_PRESENCE_ASSOCIATION_ID = "presence_observed_association_id"
         private const val KEY_BLE_PRESENT = "preferred_ble_present"
         private const val KEY_BLE_PRESENCE_UPDATED = "preferred_ble_presence_updated_elapsed"
         private const val KEY_BLE_PRESENCE_BOOT_COUNT = "preferred_ble_presence_boot_count"
