@@ -79,7 +79,7 @@ internal object MotoTripTimerMath {
     }
 
     private fun elapsedInterval(started: Long, now: Long, isRunning: Boolean): Long =
-        if (isRunning && started > 0L && now >= started) now - started else 0L
+        if (isRunning && now >= started) now - started else 0L
 
     private fun nonNegative(value: Long) = value.coerceAtLeast(0L)
 }
