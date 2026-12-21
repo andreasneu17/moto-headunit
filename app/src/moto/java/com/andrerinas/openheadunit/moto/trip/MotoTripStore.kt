@@ -17,7 +17,9 @@ import kotlin.math.roundToLong
 internal object MotoTripStore {
     private const val PREFS_NAME = "moto_trip_computer"
     private const val KEY_DISTANCE_MM = "distance_mm"
+    private const val KEY_TOTAL_DISTANCE_MM = "total_distance_mm"
     private const val KEY_ELAPSED_BASE_MS = "elapsed_base_ms"
+    private const val KEY_TOTAL_ELAPSED_BASE_MS = "total_elapsed_base_ms"
     private const val KEY_RUNNING = "running"
     private const val KEY_STARTED_ELAPSED_MS = "started_elapsed_ms"
     private const val KEY_BOOT_COUNT = "boot_count"
@@ -27,7 +29,9 @@ internal object MotoTripStore {
 
     data class Snapshot(
         val distanceMeters: Double,
+        val totalDistanceMeters: Double,
         val elapsedMillis: Long,
+        val totalElapsedMillis: Long,
         val isRunning: Boolean,
         val speedKmh: Int?
     )
@@ -48,6 +52,8 @@ internal object MotoTripStore {
         val base = prefs.getLong(KEY_ELAPSED_BASE_MS, 0L).coerceAtLeast(0L)
         val started = prefs.getLong(KEY_STARTED_ELAPSED_MS, now)
         val elapsed = if (running && now >= started) base + (now - started) else base
+        val totalElapsedBase = prefs.getLong(KEY_TOTAL_ELAPSED_BASE_MS, 0L).coerceAtLeast(0L)
+        val totalElapsed = if (running && now >= started) totalElapsedBase + (now - started) else totalElapsedBase
         val speedTime = prefs.getLong(KEY_SPEED_UPDATED_ELAPSED_MS, 0L)
         val speed = if (speedTime > 0L && now >= speedTime && now - speedTime <= SPEED_STALE_AFTER_MS) {
             prefs.getInt(KEY_SPEED_KMH, -1).takeIf { it >= 0 }
@@ -55,7 +61,9 @@ internal object MotoTripStore {
 
         return Snapshot(
             distanceMeters = prefs.getLong(KEY_DISTANCE_MM, 0L).coerceAtLeast(0L) / 1_000.0,
+            totalDistanceMeters = prefs.getLong(KEY_TOTAL_DISTANCE_MM, 0L).coerceAtLeast(0L) / 1_000.0,
             elapsedMillis = elapsed,
+            totalElapsedMillis = totalElapsed,
             isRunning = running,
             speedKmh = speed
         )
@@ -81,10 +89,14 @@ internal object MotoTripStore {
         val now = SystemClock.elapsedRealtime()
         val started = prefs.getLong(KEY_STARTED_ELAPSED_MS, now)
         val base = prefs.getLong(KEY_ELAPSED_BASE_MS, 0L)
-        val total = if (sameBoot(prefs, context) && now >= started) base + now - started else base
+        val sameBootNow = sameBoot(prefs, context) && now >= started
+        val total = if (sameBootNow) base + now - started else base
+        val lifetimeBase = prefs.getLong(KEY_TOTAL_ELAPSED_BASE_MS, 0L).coerceAtLeast(0L)
+        val lifetimeTotal = if (sameBootNow) lifetimeBase + now - started else lifetimeBase
         prefs.edit()
             .putBoolean(KEY_RUNNING, false)
             .putLong(KEY_ELAPSED_BASE_MS, total.coerceAtLeast(0L))
+            .putLong(KEY_TOTAL_ELAPSED_BASE_MS, lifetimeTotal.coerceAtLeast(0L))
             .putLong(KEY_STARTED_ELAPSED_MS, 0L)
             .apply()
     }
@@ -112,8 +124,11 @@ internal object MotoTripStore {
         val started = prefs.getLong(KEY_STARTED_ELAPSED_MS, now)
         if (now < started) return
         val base = prefs.getLong(KEY_ELAPSED_BASE_MS, 0L)
+        val lifetimeBase = prefs.getLong(KEY_TOTAL_ELAPSED_BASE_MS, 0L).coerceAtLeast(0L)
+        val interval = now - started
         prefs.edit()
-            .putLong(KEY_ELAPSED_BASE_MS, (base + now - started).coerceAtLeast(0L))
+            .putLong(KEY_ELAPSED_BASE_MS, (base + interval).coerceAtLeast(0L))
+            .putLong(KEY_TOTAL_ELAPSED_BASE_MS, (lifetimeBase + interval).coerceAtLeast(0L))
             .putLong(KEY_STARTED_ELAPSED_MS, now)
             .apply()
     }
@@ -137,9 +152,12 @@ internal object MotoTripStore {
             val currentFix = location.toTripFix()
             val segment = MotoTripDistancePolicy.acceptedSegmentMeters(previousFix, currentFix)
             if (segment != null) {
-                val current = prefs.getLong(KEY_DISTANCE_MM, 0L).coerceAtLeast(0L)
                 val increment = (segment * 1_000.0).roundToLong()
-                editor.putLong(KEY_DISTANCE_MM, (current + increment).coerceAtLeast(current))
+                val tripCurrent = prefs.getLong(KEY_DISTANCE_MM, 0L).coerceAtLeast(0L)
+                val totalCurrent = prefs.getLong(KEY_TOTAL_DISTANCE_MM, 0L).coerceAtLeast(0L)
+                editor
+                    .putLong(KEY_DISTANCE_MM, (tripCurrent + increment).coerceAtLeast(tripCurrent))
+                    .putLong(KEY_TOTAL_DISTANCE_MM, (totalCurrent + increment).coerceAtLeast(totalCurrent))
             }
         }
         editor.apply()
