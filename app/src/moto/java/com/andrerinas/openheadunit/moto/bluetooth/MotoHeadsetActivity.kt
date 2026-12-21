@@ -1,5 +1,7 @@
 package com.andrerinas.openheadunit.moto.bluetooth
 
+import com.andrerinas.openheadunit.moto.theme.MotoSkinPalette
+
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -35,6 +37,13 @@ import com.andrerinas.openheadunit.utils.BluetoothHelper
 
 /** Motorcycle helmet/intercom manager; connection operations are delegated to public Android APIs. */
 class MotoHeadsetActivity : AppCompatActivity() {
+    private val skin by lazy { MotoSkinPalette.load(this) }
+    private val BACKGROUND: Int get() = skin.background
+    private val PANEL: Int get() = skin.panel
+    private val BORDER: Int get() = skin.border
+    private val MUTED: Int get() = skin.muted
+    private val ACCENT: Int get() = skin.accent
+
 
     private lateinit var statusText: TextView
     private lateinit var preferredText: TextView
@@ -99,8 +108,8 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(8, 13, 18)
-        window.navigationBarColor = Color.rgb(8, 13, 18)
+        window.statusBarColor = BACKGROUND
+        window.navigationBarColor = BACKGROUND
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility =
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
@@ -161,7 +170,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(text(getString(R.string.moto_headset_title), 20f, Color.WHITE, true),
+        header.addView(text(getString(R.string.moto_headset_title), 20f, skin.text, true),
             weightParams(1f))
         header.addView(button(getString(R.string.moto_headset_back)) { finish() },
             LinearLayout.LayoutParams(dp(112), dp(64)))
@@ -178,7 +187,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             background = panelBackground()
         }
         preferredPanel.addView(text(getString(R.string.moto_headset_preferred), 13f, MUTED, true))
-        preferredText = text(getString(R.string.moto_headset_none), 16f, Color.WHITE, true)
+        preferredText = text(getString(R.string.moto_headset_none), 16f, skin.text, true)
         preferredPanel.addView(preferredText, LinearLayout.LayoutParams(-1, dp(36)))
         root.addView(preferredPanel, LinearLayout.LayoutParams(-1, dp(76)).apply {
             bottomMargin = dp(8)
@@ -319,7 +328,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
         }
 
         val name = safeName(device)
-        val title = text(name, 15f, Color.WHITE, true)
+        val title = text(name, 15f, skin.text, true)
         title.gravity = Gravity.CENTER_VERTICAL
         card.addView(title, LinearLayout.LayoutParams(-1, dp(28)))
 
@@ -712,7 +721,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
+            setTextColor(skin.text)
             minHeight = dp(64)
             isClickable = true
             isFocusable = true
@@ -758,10 +767,5 @@ class MotoHeadsetActivity : AppCompatActivity() {
         private const val ANDROID_17_API = 37
         private const val CONNECTION_REQUEST_TIMEOUT_MS = 15_000L
         private const val AUTO_RECONNECT_COOLDOWN_MS = 30_000L
-        private val BACKGROUND = Color.rgb(8, 13, 18)
-        private val PANEL = Color.rgb(21, 32, 43)
-        private val BORDER = Color.rgb(64, 82, 98)
-        private val MUTED = Color.rgb(164, 179, 191)
-        private val ACCENT = Color.rgb(255, 194, 71)
     }
 }
