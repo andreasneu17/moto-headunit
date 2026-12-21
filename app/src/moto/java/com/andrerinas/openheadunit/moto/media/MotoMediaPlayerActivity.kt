@@ -1,5 +1,7 @@
 package com.andrerinas.openheadunit.moto.media
 
+import com.andrerinas.openheadunit.moto.theme.MotoSkinPalette
+
 import android.content.ComponentName
 import android.content.Intent
 import android.content.res.Configuration
@@ -26,6 +28,12 @@ import java.util.concurrent.ExecutionException
 
 /** Full-screen, glove-friendly control surface for the Moto local music player. */
 class MotoMediaPlayerActivity : AppCompatActivity() {
+    private val skin by lazy { MotoSkinPalette.load(this) }
+    private val BACKGROUND: Int get() = skin.background
+    private val PANEL: Int get() = skin.panel
+    private val BORDER: Int get() = skin.border
+    private val MUTED: Int get() = skin.muted
+
 
     private lateinit var statusText: TextView
     private lateinit var titleText: TextView
@@ -60,8 +68,8 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(8, 13, 18)
-        window.navigationBarColor = Color.rgb(8, 13, 18)
+        window.statusBarColor = BACKGROUND
+        window.navigationBarColor = BACKGROUND
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility =
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
@@ -143,7 +151,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(text(getString(R.string.moto_player_title), 19f, Color.WHITE, true), weightParams(1f))
+        header.addView(text(getString(R.string.moto_player_title), 19f, skin.text, true), weightParams(1f))
         header.addView(button(getString(R.string.moto_player_radio)) {
             startActivity(Intent(this, com.andrerinas.openheadunit.moto.radio.MotoRadioActivity::class.java))
         }, LinearLayout.LayoutParams(dp(104), dp(64)).apply { marginEnd = dp(4) })
@@ -180,7 +188,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(text(getString(R.string.moto_player_title), 21f, Color.WHITE, true), weightParams(1f))
+        header.addView(text(getString(R.string.moto_player_title), 21f, skin.text, true), weightParams(1f))
         header.addView(button(getString(R.string.moto_player_radio)) {
             startActivity(Intent(this, com.andrerinas.openheadunit.moto.radio.MotoRadioActivity::class.java))
         }, LinearLayout.LayoutParams(dp(112), dp(64)).apply { marginEnd = dp(4) })
@@ -212,7 +220,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             background = panelBackground()
             setPadding(dp(12), dp(8), dp(12), dp(8))
         }
-        titleText = text(getString(R.string.moto_player_no_title), 20f, Color.WHITE, true)
+        titleText = text(getString(R.string.moto_player_no_title), 20f, skin.text, true)
         subtitleText = text(getString(R.string.moto_player_choose_track), 14f, MUTED)
         nowPlaying.addView(titleText, LinearLayout.LayoutParams(-1, dp(38)))
         nowPlaying.addView(subtitleText, LinearLayout.LayoutParams(-1, dp(32)))
@@ -285,7 +293,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                         addView(text(
                             getString(R.string.moto_player_track_row, index + 1, title),
                             15f,
-                            Color.WHITE,
+                            skin.text,
                             true
                         ), LinearLayout.LayoutParams(-1, dp(30)))
                         artist?.let {
@@ -364,7 +372,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
+            setTextColor(skin.text)
             minHeight = dp(64)
             isClickable = true
             isFocusable = true
@@ -401,9 +409,5 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
-        private val BACKGROUND = Color.rgb(8, 13, 18)
-        private val PANEL = Color.rgb(21, 32, 43)
-        private val BORDER = Color.rgb(64, 82, 98)
-        private val MUTED = Color.rgb(164, 179, 191)
     }
 }
