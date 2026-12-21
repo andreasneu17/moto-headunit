@@ -63,9 +63,10 @@ class MotoHeadsetActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
             val device = pendingAssociationDevice
             pendingAssociationDevice = null
-            if (result.resultCode == Activity.RESULT_OK && device != null && isAssociated(device)) {
-                disconnectAssociatedDevice(device)
+            if (result.resultCode == Activity.RESULT_OK && device != null) {
+                completeAssociationForPendingDisconnect()
             } else {
+                pendingAssociationDevice = null
                 statusText.text = getString(R.string.moto_headset_association_cancelled)
             }
         }
@@ -418,6 +419,10 @@ class MotoHeadsetActivity : AppCompatActivity() {
                     associationLauncher.launch(IntentSenderRequest.Builder(chooserLauncher).build())
                 }
 
+                override fun onAssociationCreated(associationInfo: android.companion.AssociationInfo) {
+                    completeAssociationForPendingDisconnect()
+                }
+
                 override fun onFailure(error: CharSequence?) {
                     pendingAssociationDevice = null
                     statusText.text = getString(R.string.moto_headset_association_failed)
@@ -427,6 +432,16 @@ class MotoHeadsetActivity : AppCompatActivity() {
             pendingAssociationDevice = null
             statusText.text = getString(R.string.moto_headset_association_failed)
         }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun completeAssociationForPendingDisconnect() {
+        val device = pendingAssociationDevice ?: return
+        if (!isAssociated(device)) return
+        // Both the system activity result and the API 33+ onAssociationCreated callback may
+        // report success. Clearing the pending reference makes this operation idempotent.
+        pendingAssociationDevice = null
+        disconnectAssociatedDevice(device)
     }
 
     @SuppressLint("MissingPermission")
@@ -490,6 +505,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             } else {
                 statusText.text = getString(R.string.moto_headset_connection_request_failed)
                 connectionRequestInFlight = false
+                if (!automatic) openSystemBluetoothSettings()
             }
         } catch (_: Exception) {
             statusText.text = getString(R.string.moto_headset_connection_request_failed)
