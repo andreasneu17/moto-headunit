@@ -2138,4 +2138,31 @@
     <string name="moto_player_folder_permission_revoked">Der Zugriff auf den Musikordner wurde widerrufen</string>
     <string name="moto_player_folder_read_error">Der Musikordner konnte nicht vollständig gelesen werden</string>
 
+
+    <string name="moto_player_radio">INTERNETRADIO</string>
+    <string name="moto_dashboard_radio">INTERNETRADIO</string>
+    <string name="moto_radio_title">INTERNETRADIO</string>
+    <string name="moto_radio_back">ZURÜCK</string>
+    <string name="moto_radio_search_hint">Sendername (optional)</string>
+    <string name="moto_radio_search">SUCHEN</string>
+    <string name="moto_radio_top">TOP-SENDER</string>
+    <string name="moto_radio_favorites">FAVORITEN</string>
+    <string name="moto_radio_stations">SENDER</string>
+    <string name="moto_radio_not_playing">Kein Sender ausgewählt</string>
+    <string name="moto_radio_loading">Radiosender werden geladen …</string>
+    <string name="moto_radio_no_connection">Radio Browser ist derzeit nicht erreichbar</string>
+    <string name="moto_radio_player_error">Radiowiedergabe konnte nicht gestartet werden</string>
+    <string name="moto_radio_connection_error">Verbindung zum Radioplayer fehlgeschlagen</string>
+    <string name="moto_radio_empty">Keine Sender gefunden</string>
+    <string name="moto_radio_offline_cache">%1$d Sender · Offline-Zwischenspeicher</string>
+    <string name="moto_radio_results">%1$d Sender gefunden</string>
+    <string name="moto_radio_favorites_count">%1$d Favoriten</string>
+    <string name="moto_radio_play">ABSPIELEN</string>
+    <string name="moto_radio_connecting">Verbindung zum Player wird hergestellt …</string>
+    <string name="moto_radio_playing">Sender wird wiedergegeben</string>
+    <string name="moto_radio_unencrypted_title">Unverschlüsselter Radiostream</string>
+    <string name="moto_radio_unencrypted_message">Dieser Sender verwendet HTTP ohne Verschlüsselung. Andere im Netzwerk könnten den Stream mitlesen oder verändern. Trotzdem abspielen?</string>
+    <string name="moto_radio_cancel">ABBRECHEN</string>
+    <string name="moto_radio_play_anyway">TROTZDEM ABSPIELEN</string>
+
 </resources>
