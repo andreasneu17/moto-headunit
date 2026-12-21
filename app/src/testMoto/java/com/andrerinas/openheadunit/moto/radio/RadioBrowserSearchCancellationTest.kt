@@ -3,6 +3,7 @@ package com.andrerinas.openheadunit.moto.radio
 import java.io.InterruptedIOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.CountDownLatch
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -42,6 +43,32 @@ class RadioBrowserSearchCancellationTest {
         cancellation.cancel()
 
         assertFalse(connection.disconnected)
+    }
+
+    @Test
+    fun concurrentAttachAndCancelAlwaysDisconnectTheConnection() {
+        val cancellation = RadioBrowserSearchCancellation()
+        val connection = FakeConnection()
+        val start = CountDownLatch(1)
+        val attachThread = Thread {
+            start.await()
+            cancellation.attach(connection)
+        }
+        val cancelThread = Thread {
+            start.await()
+            cancellation.cancel()
+        }
+
+        attachThread.start()
+        cancelThread.start()
+        start.countDown()
+        attachThread.join(2_000L)
+        cancelThread.join(2_000L)
+
+        assertFalse(attachThread.isAlive)
+        assertFalse(cancelThread.isAlive)
+        assertTrue(cancellation.isCancelled)
+        assertTrue(connection.disconnected)
     }
 
     @Test
