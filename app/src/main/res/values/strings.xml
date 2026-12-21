@@ -2335,7 +2335,7 @@
     <string name="moto_headset_disconnect">DISCONNECT</string>
     <string name="moto_headset_unknown_name">Unknown Bluetooth device</string>
     <string name="moto_headset_grant_permission">GRANT BLUETOOTH PERMISSION</string>
-    <string name="moto_headset_system_note">Android and the head-unit Bluetooth stack control actual pairing and connection. Connect/Disconnect opens the system Bluetooth screen for the selected device. Previously paired headsets may reconnect automatically when supported by the system; Moto monitors and displays their connection state.</string>
+    <string name="moto_headset_system_note">Android controls pairing and Bluetooth profiles. On Android 17+, Moto can request connection of a paired headset directly. To disconnect directly, Android requires a user-approved Companion Device association. On older Android versions, Connect/Disconnect opens system Bluetooth settings; automatic reconnection is then managed by Android and the headset itself.</string>
 
     <string name="moto_dashboard_headset">HELMET HEADSET</string>
 
