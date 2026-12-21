@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-    <application android:label="Moto headUnit" android:usesCleartextTraffic="true">
+    <application
+        android:label="Moto headUnit"
+        <!-- Some Radio Browser entries expose HTTP-only streams. The Moto radio UI warns before
+             playback of unencrypted streams; API discovery and all normal app traffic use HTTPS. -->
+        android:usesCleartextTraffic="true">
         <activity android:name=".main.MainActivity" tools:node="merge">
             <intent-filter tools:node="remove">
                 <action android:name="android.intent.action.MAIN" />
