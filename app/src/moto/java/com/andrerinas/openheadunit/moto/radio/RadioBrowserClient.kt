@@ -100,17 +100,25 @@ internal object RadioBrowserClient {
 
     fun search(context: Context, search: Search): SearchResult {
         val key = search.cacheKey()
-        val query = Uri.Builder()
-            .appendQueryParameter("name", search.name.trim().ifBlank { null })
-            .appendQueryParameter("countrycode", search.countryCode.trim().ifBlank { null })
-            .appendQueryParameter("language", search.language.trim().ifBlank { null })
-            .appendQueryParameter("tag", search.tag.trim().ifBlank { null })
+        val queryBuilder = Uri.Builder()
+        search.name.trim().takeIf { it.isNotBlank() }?.let {
+            queryBuilder.appendQueryParameter("name", it)
+        }
+        search.countryCode.trim().takeIf { it.isNotBlank() }?.let {
+            queryBuilder.appendQueryParameter("countrycode", it)
+        }
+        search.language.trim().takeIf { it.isNotBlank() }?.let {
+            queryBuilder.appendQueryParameter("language", it)
+        }
+        search.tag.trim().takeIf { it.isNotBlank() }?.let {
+            queryBuilder.appendQueryParameter("tag", it)
+        }
+        queryBuilder
             .appendQueryParameter("hidebroken", "true")
             .appendQueryParameter("order", "clickcount")
             .appendQueryParameter("reverse", "true")
             .appendQueryParameter("limit", search.limit.coerceIn(1, 200).toString())
-            .build()
-            .encodedQuery
+        val query = queryBuilder.build().encodedQuery.orEmpty()
 
         var lastError: String? = null
         for (server in serverUrls(context)) {
@@ -174,7 +182,7 @@ internal object RadioBrowserClient {
             val path = "/json/url/${Uri.encode(station.uuid)}"
             for (server in serverUrls(context)) {
                 try {
-                    getJson("$server$path")
+                    getBody("$server$path")
                     return@Thread
                 } catch (_: Exception) {
                     // Try the next mirror.
@@ -250,7 +258,9 @@ internal object RadioBrowserClient {
         } }
     }
 
-    private fun getJson(address: String): JSONArray {
+    private fun getJson(address: String): JSONArray = JSONArray(getBody(address))
+
+    private fun getBody(address: String): String {
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 7_000
@@ -264,7 +274,7 @@ internal object RadioBrowserClient {
             if (status !in 200..299) throw IllegalStateException("Radio Browser HTTP $status")
             val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             if (body.length > MAX_RESPONSE_CHARS) throw IllegalStateException("Radio Browser response too large")
-            return JSONArray(body)
+            return body
         } finally {
             connection.disconnect()
         }
