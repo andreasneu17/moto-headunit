@@ -406,8 +406,12 @@
         <receiver
             android:name=".connection.carkey.CarKeyBroadcastReceiver"
             android:exported="true">
+            <!-- Keep the standard Android media button as its own filter so flavors can
+                 remove only this route without losing the OEM hardware-key broadcasts. -->
             <intent-filter android:priority="1000">
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+            <intent-filter android:priority="1000">
                 <action android:name="hy.intent.action.MEDIA_BUTTON" />
                 <action android:name="com.nwd.action.ACTION_KEY_VALUE" />
                 <action android:name="com.microntek.irkeyUp" />
