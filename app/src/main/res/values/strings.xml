@@ -2301,4 +2301,13 @@
     <string name="moto_radio_cancel">CANCEL</string>
     <string name="moto_radio_play_anyway">PLAY ANYWAY</string>
 
+
+    <string name="moto_radio_filter">FILTER</string>
+    <string name="moto_radio_filter_title">Station filters</string>
+    <string name="moto_radio_country_code_hint">Country code (e.g. DE, AT, US)</string>
+    <string name="moto_radio_language_hint">Language (e.g. german, english)</string>
+    <string name="moto_radio_tag_hint">Genre or tag (e.g. rock, jazz, news)</string>
+    <string name="moto_radio_apply_filter">APPLY</string>
+    <string name="moto_radio_clear_filter">CLEAR FILTERS</string>
+
 </resources>
