@@ -1,5 +1,6 @@
 # Changelog
 ### 4.2.3 (unreleased)
+- Moto headUnit: centralize instantaneous GPS speed conversion and reject negative, non-finite, or implausible readings above 360 km/h in both the dashboard and active trip computer; add boundary tests.
 - Moto headUnit: apply the same GPS fix freshness and accuracy gate to the visible dashboard speedometer, so delayed or malformed callbacks cannot refresh the live-speed display.
 - Moto headUnit: trip recording now rejects stale, future-dated, or malformed GPS fixes and drops the previous segment anchor after a rejected fix, preventing stale readings and distance bridging across GPS outages; added boundary-focused unit tests.
 - Moto headUnit: disabling automatic helmet/intercom reconnection in the shared Settings screen now also stops Android companion-device presence observation immediately; cleanup remains best-effort and the disabled preference always blocks reconnect attempts.
