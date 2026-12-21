@@ -105,6 +105,20 @@ internal object MotoTripStore {
     }
 
     @Synchronized
+    fun checkpoint(context: Context) {
+        val prefs = preferences(context)
+        if (!prefs.getBoolean(KEY_RUNNING, false) || !sameBoot(prefs, context)) return
+        val now = SystemClock.elapsedRealtime()
+        val started = prefs.getLong(KEY_STARTED_ELAPSED_MS, now)
+        if (now < started) return
+        val base = prefs.getLong(KEY_ELAPSED_BASE_MS, 0L)
+        prefs.edit()
+            .putLong(KEY_ELAPSED_BASE_MS, (base + now - started).coerceAtLeast(0L))
+            .putLong(KEY_STARTED_ELAPSED_MS, now)
+            .apply()
+    }
+
+    @Synchronized
     fun recordLocation(context: Context, location: Location, previous: Location?) {
         val prefs = preferences(context)
         val now = SystemClock.elapsedRealtime()
