@@ -388,7 +388,9 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 val activePlayer = controller
                 if (activePlayer == null) {
                     replaceQueueOnConnect = replaceQueueOnConnect || replaceQueue
-                } else if (activePlayer.mediaItemCount == 0 || replaceQueue) {
+                } else if (
+                    activePlayer.mediaItemCount == 0 || replaceQueue || replaceQueueOnConnect
+                ) {
                     activePlayer.setMediaItems(tracks)
                     activePlayer.prepare()
                     replaceQueueOnConnect = false
