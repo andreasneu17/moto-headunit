@@ -282,6 +282,10 @@ dependencies {
     "playstoreImplementation"("org.conscrypt:conscrypt-android:2.6.1")
     "githubImplementation"("org.conscrypt:conscrypt-android:2.5.3")
     "motoImplementation"("org.conscrypt:conscrypt-android:2.6.1")
+    // Moto-only local music playback and persistent SAF document-tree access.
+    "motoImplementation"("androidx.media3:media3-exoplayer:1.11.1")
+    "motoImplementation"("androidx.media3:media3-session:1.11.1")
+    "motoImplementation"("androidx.documentfile:documentfile:1.0.1")
     // Native CarPlay: X25519, Ed25519, HKDF and ChaCha20-Poly1305. Both flavors, so shared code compiles.
     implementation("org.bouncycastle:bcprov-jdk18on:1.79")
 
