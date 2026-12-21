@@ -22,14 +22,12 @@ internal object RadioBrowserClient {
     private const val PREFS = "moto_radio_browser"
     private const val KEY_SERVERS = "servers"
     private const val KEY_SERVERS_TIME = "servers_time"
-    private const val KEY_CACHE_KEY = "cache_key"
-    private const val KEY_CACHE_JSON = "cache_json"
-    private const val KEY_CACHE_TIME = "cache_time"
     private const val KEY_FAVORITES = "favorites"
     private const val SERVER_CACHE_MS = 6 * 60 * 60 * 1_000L
     private const val SEARCH_CACHE_MS = 7 * 24 * 60 * 60 * 1_000L
     private const val MAX_RESPONSE_CHARS = 4 * 1024 * 1024
-    private const val USER_AGENT = "MotoHeadUnit/0.2 (Android)"
+    private const val MAX_MIRROR_ATTEMPTS = 2
+    private const val USER_AGENT = "MotoHeadUnit/0.2 (Android; github.com/andreasneu17/moto-headunit)"
 
     data class Search(
         val name: String = "",
@@ -121,15 +119,19 @@ internal object RadioBrowserClient {
         val query = queryBuilder.build().encodedQuery.orEmpty()
 
         var lastError: String? = null
-        for (server in serverUrls(context)) {
+        val servers = serverUrls(context)
+        val roundRobin = "https://all.api.radio-browser.info"
+        val attemptServers = (servers.filterNot { it == roundRobin }.take(MAX_MIRROR_ATTEMPTS) +
+            roundRobin).distinct()
+        for (server in attemptServers) {
             try {
                 val json = getJson("$server/json/stations/search?$query")
                 val stations = parseStations(json)
                 val prefs = preferences(context)
+                val cachePrefix = cacheStorageKey(key)
                 prefs.edit()
-                    .putString(KEY_CACHE_KEY, key)
-                    .putString(KEY_CACHE_JSON, json.toString())
-                    .putLong(KEY_CACHE_TIME, System.currentTimeMillis())
+                    .putString("${cachePrefix}_json", json.toString())
+                    .putLong("${cachePrefix}_time", System.currentTimeMillis())
                     .apply()
                 return SearchResult(stations, false, server)
             } catch (error: Exception) {
@@ -138,10 +140,10 @@ internal object RadioBrowserClient {
         }
 
         val prefs = preferences(context)
-        val cachedJson = prefs.getString(KEY_CACHE_JSON, null)
-        val cachedKey = prefs.getString(KEY_CACHE_KEY, null)
-        val cacheAge = System.currentTimeMillis() - prefs.getLong(KEY_CACHE_TIME, 0L)
-        if (cachedJson != null && cachedKey == key && cacheAge in 0..SEARCH_CACHE_MS) {
+        val cachePrefix = cacheStorageKey(key)
+        val cachedJson = prefs.getString("${cachePrefix}_json", null)
+        val cacheAge = System.currentTimeMillis() - prefs.getLong("${cachePrefix}_time", 0L)
+        if (cachedJson != null && cacheAge in 0..SEARCH_CACHE_MS) {
             return try {
                 SearchResult(parseStations(JSONArray(cachedJson)), true, null, lastError)
             } catch (_: Exception) {
@@ -263,8 +265,8 @@ internal object RadioBrowserClient {
     private fun getBody(address: String): String {
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
-            connectTimeout = 7_000
-            readTimeout = 10_000
+            connectTimeout = 5_000
+            readTimeout = 8_000
             setRequestProperty("User-Agent", USER_AGENT)
             setRequestProperty("Accept", "application/json")
             instanceFollowRedirects = true
@@ -278,6 +280,13 @@ internal object RadioBrowserClient {
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun cacheStorageKey(key: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(key.toByteArray(Charsets.UTF_8))
+        val suffix = digest.joinToString("") { byte -> "%02x".format(byte) }
+        return "search_cache_$suffix"
     }
 
     private fun preferences(context: Context) =
