@@ -2337,4 +2337,6 @@
     <string name="moto_headset_grant_permission">GRANT BLUETOOTH PERMISSION</string>
     <string name="moto_headset_system_note">Android and the head-unit Bluetooth stack control actual pairing and connection. Connect/Disconnect opens the system Bluetooth screen for the selected device. Previously paired headsets may reconnect automatically when supported by the system; Moto monitors and displays their connection state.</string>
 
+    <string name="moto_dashboard_headset">HELMET HEADSET</string>
+
 </resources>
