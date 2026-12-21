@@ -81,14 +81,15 @@ jobs:
         id: moto_debug_key_cache
         uses: actions/cache/restore@v6
         with:
-          path: ~/.android/debug.keystore
+          path: ${{ runner.temp }}/moto-debug.keystore
           key: moto-prototype-debug-keystore-v1
 
       - name: Ensure Moto prototype debug signing key exists
+        id: ensure_moto_debug_key
         shell: bash
         run: |
           set -euo pipefail
-          key_file="$HOME/.android/debug.keystore"
+          key_file="$RUNNER_TEMP/moto-debug.keystore"
           mkdir -p "$(dirname "$key_file")"
           if [ ! -f "$key_file" ]; then
             keytool -genkeypair -noprompt -v \
@@ -102,12 +103,19 @@ jobs:
               -dname "CN=Android Debug,O=Android,C=US"
           fi
           keytool -list -keystore "$key_file" -storepass android -alias androiddebugkey >/dev/null
+          keytool -list -v -keystore "$key_file" -storepass android -alias androiddebugkey > "$RUNNER_TEMP/moto-debug-keystore-info.txt"
+          keystore_sha256="$(sed -n 's/^ *SHA256: //p' "$RUNNER_TEMP/moto-debug-keystore-info.txt" | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [ -z "$keystore_sha256" ]; then
+            echo "Could not read the cached debug keystore certificate fingerprint." >&2
+            exit 1
+          fi
+          printf 'keystore_sha256=%s\n' "$keystore_sha256" >> "$GITHUB_OUTPUT"
 
       - name: Save persistent Moto prototype debug signing key
         if: steps.moto_debug_key_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
-          path: ~/.android/debug.keystore
+          path: ${{ runner.temp }}/moto-debug.keystore
           key: moto-prototype-debug-keystore-v1
 
       - name: Set up Gradle
@@ -115,6 +123,8 @@ jobs:
 
       - name: Assemble Moto debug APK
         id: build_apk
+        env:
+          MOTO_DEBUG_KEYSTORE: ${{ runner.temp }}/moto-debug.keystore
         run: |
           chmod +x ./gradlew
           ./gradlew :app:assembleMotoDebug --no-daemon --stacktrace
@@ -138,6 +148,8 @@ jobs:
       - name: Verify APK package, launcher and signature
         id: verify
         if: ${{ always() && steps.build_apk.outcome == 'success' }}
+        env:
+          EXPECTED_SIGNER_SHA256: ${{ steps.ensure_moto_debug_key.outputs.keystore_sha256 }}
         shell: bash
         run: |
           set -euo pipefail
@@ -157,6 +169,12 @@ jobs:
           signer_sha256="$(sed -n 's/.*certificate SHA-256 digest: //p' build-moto-apk-signature.txt | head -n 1)"
           if [ -z "$signer_sha256" ]; then
             echo "Could not read the APK signing certificate fingerprint." >&2
+            exit 1
+          fi
+          if [ "$signer_sha256" != "$EXPECTED_SIGNER_SHA256" ]; then
+            echo "APK signer does not match the persisted Moto debug keystore." >&2
+            echo "Expected: $EXPECTED_SIGNER_SHA256" >&2
+            echo "Actual:   $signer_sha256" >&2
             exit 1
           fi
           {
