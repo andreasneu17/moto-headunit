@@ -2206,6 +2206,8 @@
 
     <string name="moto_headset_auto_reconnect_on">AUTOMATISCHE WIEDERVERBINDUNG: EIN (ANDROID 17+)</string>
     <string name="moto_headset_auto_reconnect_off">AUTOMATISCHE WIEDERVERBINDUNG: AUS</string>
+    <string name="moto_headset_presence_on">HEADSET-PRÄSENZERKENNUNG: EIN (BLE)</string>
+    <string name="moto_headset_presence_off">HEADSET-PRÄSENZERKENNUNG: AUS</string>
     <string name="moto_headset_association_unavailable">Die Android-Companion-Zuordnung ist auf diesem Gerät nicht verfügbar. Verwende die Bluetooth-Systemeinstellungen.</string>
     <string name="moto_headset_association_waiting">Bestätige dieses Headset im Android-Dialog zur Gerätezuordnung …</string>
     <string name="moto_headset_association_failed">Dieses Headset konnte Moto headUnit nicht zugeordnet werden</string>
@@ -2242,6 +2244,7 @@
     <string name="moto_dashboard_headset_connected">HELM VERBUNDEN</string>
     <string name="moto_dashboard_headset_disconnected">HELM VERBINDEN</string>
     <string name="moto_dashboard_headset_status_unknown">HEADSET-STATUS UNBEKANNT</string>
+    <string name="moto_dashboard_headset_nearby">HEADSET IN REICHWEITE (BLE)</string>
 
 
     <string name="moto_total_summary">GESAMT: %1$s · %2$s Fahrzeit</string>
