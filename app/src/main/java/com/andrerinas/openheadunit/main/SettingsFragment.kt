@@ -4958,7 +4958,7 @@ class SettingsFragment : Fragment() {
                     // Android's presence observation immediately instead of waiting for the
                     // headset screen to be opened again.
                     var observationStopped = false
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    if (Build.VERSION.SDK_INT >= 36) {
                         try {
                             val address = motoHeadsetPreferences
                                 .getString("presence_observed_address", null)
