@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.companion.CompanionDeviceService
 import android.companion.DevicePresenceEvent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
@@ -65,7 +66,15 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
             DevicePresenceEvent.EVENT_BLE_DISAPPEARED -> prefs.edit()
                 .putBoolean(KEY_BLE_PRESENT, false)
                 .putLong(KEY_BLE_PRESENCE_UPDATED, now)
+                .putLong(KEY_BLE_PRESENCE_BOOT_COUNT, currentBootCount())
                 .apply()
+        }
+        if (event.event == DevicePresenceEvent.EVENT_BLE_APPEARED ||
+            event.event == DevicePresenceEvent.EVENT_BLE_DISAPPEARED
+        ) {
+            sendBroadcast(
+                Intent(ACTION_BLE_PRESENCE_CHANGED).setPackage(packageName)
+            )
         }
 
         // API 36 provides presence information only; the public direct connection operation
@@ -159,6 +168,8 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
     }
 
     companion object {
+        const val ACTION_BLE_PRESENCE_CHANGED =
+            "com.andrerinas.openheadunit.moto.bluetooth.BLE_PRESENCE_CHANGED"
         private const val PREFS_NAME = "moto_helmet_settings"
         private const val KEY_PREFERRED_ADDRESS = "preferred_address"
         private const val KEY_AUTO_RECONNECT = "auto_reconnect"
