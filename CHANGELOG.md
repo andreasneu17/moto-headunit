@@ -1,5 +1,6 @@
 # Changelog
 ### 4.2.3 (unreleased)
+- Moto headUnit: convert unexpected SAF provider exceptions in the player worker into visible folder-read errors, so a failed scan cannot leave the UI stuck on its loading message; existing queued playback remains untouched.
 - Moto headUnit: persist GPS provider enabled/disabled state from the trip foreground service, immediately invalidate its cached speed when GPS is switched off, and show the disabled-provider state in the dashboard while a trip is running.
 - Moto headUnit: keep the dashboard GPS listener registered while the provider is disabled and react to provider-enabled/disabled callbacks, so the speedometer resumes without requiring an Activity restart when the rider toggles GPS.
 - Moto headUnit: avoid starting a duplicate local music scan when returning to the player while a still-valid background scan is running.
