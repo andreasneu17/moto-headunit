@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.moto.radio
 
-import java.io.StringReader
+import java.io.ByteArrayInputStream
+import java.nio.charset.StandardCharsets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Test
@@ -8,23 +9,36 @@ import org.junit.Test
 class RadioBrowserClientTest {
 
     @Test
-    fun readsResponseAtExactCharacterLimit() {
+    fun readsResponseAtExactByteLimit() {
+        val response = "station-json"
         assertEquals(
-            "station-json",
-            RadioBrowserClient.readBounded(StringReader("station-json"), 12)
+            response,
+            RadioBrowserClient.readBounded(
+                ByteArrayInputStream(response.toByteArray(StandardCharsets.UTF_8)),
+                response.toByteArray(StandardCharsets.UTF_8).size
+            )
         )
     }
 
     @Test
     fun readsResponsesAcrossMultipleBufferChunks() {
         val response = "x".repeat(9_000)
-        assertEquals(response, RadioBrowserClient.readBounded(StringReader(response), response.length))
+        assertEquals(
+            response,
+            RadioBrowserClient.readBounded(
+                ByteArrayInputStream(response.toByteArray(StandardCharsets.UTF_8)),
+                response.length
+            )
+        )
     }
 
     @Test
-    fun rejectsResponseAsSoonAsItExceedsCharacterLimit() {
+    fun rejectsResponseAsSoonAsItExceedsByteLimit() {
         try {
-            RadioBrowserClient.readBounded(StringReader("0123456789"), 9)
+            RadioBrowserClient.readBounded(
+                ByteArrayInputStream("0123456789".toByteArray(StandardCharsets.UTF_8)),
+                9
+            )
             fail("Expected an oversized response to be rejected")
         } catch (expected: IllegalStateException) {
             assertEquals("Radio Browser response too large", expected.message)
@@ -32,14 +46,30 @@ class RadioBrowserClientTest {
     }
 
     @Test
-    fun acceptsAnEmptyResponseWhenLimitIsZero() {
-        assertEquals("", RadioBrowserClient.readBounded(StringReader(""), 0))
+    fun countsUtf8BytesRatherThanUnicodeCharacters() {
+        val response = "€€€€"
+        val bytes = response.toByteArray(StandardCharsets.UTF_8)
+        assertEquals(12, bytes.size)
+        try {
+            RadioBrowserClient.readBounded(ByteArrayInputStream(bytes), 11)
+            fail("Expected multibyte UTF-8 data to exceed an 11-byte limit")
+        } catch (expected: IllegalStateException) {
+            assertEquals("Radio Browser response too large", expected.message)
+        }
     }
 
     @Test
-    fun rejectsNegativeCharacterLimit() {
+    fun acceptsAnEmptyResponseWhenLimitIsZero() {
+        assertEquals(
+            "",
+            RadioBrowserClient.readBounded(ByteArrayInputStream(ByteArray(0)), 0)
+        )
+    }
+
+    @Test
+    fun rejectsNegativeByteLimit() {
         try {
-            RadioBrowserClient.readBounded(StringReader(""), -1)
+            RadioBrowserClient.readBounded(ByteArrayInputStream(ByteArray(0)), -1)
             fail("Expected a negative limit to be rejected")
         } catch (expected: IllegalArgumentException) {
             // Expected.
