@@ -143,6 +143,7 @@ Begründung:
 
 Umsetzung:
 1. Serverliste nach API-Dokumentation dynamisch ermitteln; keinen einzelnen Server als dauerhaften Endpunkt hardcodieren.
+   - Antwortkörper beim Lesen auf 4 MiB begrenzen und Suchergebnisse anhand einer Anforderungs-ID schützen, damit übergroße Antworten oder verspätete parallele Suchläufe die Oberfläche nicht destabilisieren bzw. überschreiben.
 2. Einen aussagekräftigen User-Agent mit App-Name und Version senden.
 3. Senderlisten paginiert und bedarfsgerecht laden; nicht bei jedem Start die komplette Datenbank abrufen.
 4. Favoriten, zuletzt gehört und letzte Katalogabfrage lokal zwischenspeichern.
