@@ -1,5 +1,6 @@
 # Changelog
 ### 4.2.3 (unreleased)
+- Moto headUnit: reflectively handle Android 16 QPR 36.1+ `EVENT_ASSOCIATION_REMOVED` so deleting the approved headset association clears only its saved proximity/observer state without requiring a newer compile SDK.
 - Moto headUnit: keep the internal BLE proximity refresh receiver unexported and separate from the exported Bluetooth system receiver, preventing third-party apps from triggering repeated cockpit refreshes.
 - Moto headUnit: send a package-scoped internal broadcast after BLE presence changes so an already visible dashboard updates the preferred helmet's nearby/away status immediately.
 - Moto headUnit: persist and verify the exact Companion Device association ID for headset presence monitoring, so events from obsolete associations are ignored and cleanup never stops observation for a different headset; add association identity regression tests.
