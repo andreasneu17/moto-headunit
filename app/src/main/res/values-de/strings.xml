@@ -2203,4 +2203,17 @@
 
     <string name="moto_dashboard_headset">HELM-HEADSET</string>
 
+
+    <string name="moto_headset_auto_reconnect_on">AUTOMATISCHE WIEDERVERBINDUNG: EIN (ANDROID 17+)</string>
+    <string name="moto_headset_auto_reconnect_off">AUTOMATISCHE WIEDERVERBINDUNG: AUS</string>
+    <string name="moto_headset_association_unavailable">Die Android-Companion-Zuordnung ist auf diesem Gerät nicht verfügbar. Verwende die Bluetooth-Systemeinstellungen.</string>
+    <string name="moto_headset_association_waiting">Bestätige dieses Headset im Android-Dialog zur Gerätezuordnung …</string>
+    <string name="moto_headset_association_failed">Dieses Headset konnte Moto headUnit nicht zugeordnet werden</string>
+    <string name="moto_headset_association_cancelled">Die Headset-Zuordnung wurde abgebrochen oder nicht abgeschlossen</string>
+    <string name="moto_headset_association_required">Android verlangt eine Companion-Gerätezuordnung, bevor Moto dieses Gerät trennen darf.</string>
+    <string name="moto_headset_connect_requested">Bluetooth-Verbindung angefordert. Warte auf den Gerätestatus …</string>
+    <string name="moto_headset_disconnect_requested">Bluetooth-Trennung angefordert. Warte auf den Gerätestatus …</string>
+    <string name="moto_headset_connection_request_failed">Android konnte den Bluetooth-Vorgang nicht starten. Prüfe Bluetooth und die Systemeinstellungen.</string>
+    <string name="moto_headset_system_connection_handoff">Die direkte Verbindungssteuerung ist in dieser Android-Version nicht verfügbar. Fahre in den Bluetooth-Systemeinstellungen fort.</string>
+
 </resources>
