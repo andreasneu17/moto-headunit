@@ -122,11 +122,15 @@ class MotoTripTrackingService : Service(), LocationListener {
     override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
 
     override fun onProviderEnabled(provider: String) {
+        if (provider != LocationManager.GPS_PROVIDER) return
         previousAcceptedLocation = null
+        MotoTripStore.setGpsProviderEnabled(this, true)
     }
 
     override fun onProviderDisabled(provider: String) {
+        if (provider != LocationManager.GPS_PROVIDER) return
         previousAcceptedLocation = null
+        MotoTripStore.setGpsProviderEnabled(this, false)
     }
 
     override fun onDestroy() {
@@ -185,6 +189,12 @@ class MotoTripTrackingService : Service(), LocationListener {
         try {
             // Register even while GPS is switched off. Android will notify this listener when
             // the provider is enabled again, allowing the service to recover without a restart.
+            val providerEnabled = try {
+                manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+            } catch (_: Exception) {
+                false
+            }
+            MotoTripStore.setGpsProviderEnabled(this, providerEnabled)
             manager.requestLocationUpdates(
                 LocationManager.GPS_PROVIDER,
                 LOCATION_INTERVAL_MS,
