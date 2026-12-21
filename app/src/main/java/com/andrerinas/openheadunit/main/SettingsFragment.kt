@@ -4945,70 +4945,75 @@ class SettingsFragment : Fragment() {
         val motoHeadsetPreferences = requireContext()
             .getSharedPreferences("moto_helmet_settings", Context.MODE_PRIVATE)
         if (Build.VERSION.SDK_INT >= 36) {
-            items.add(SettingItem.ToggleSettingEntry(
-            stableId = "motoAutoReconnectHeadset",
-            nameResId = R.string.moto_settings_headset_auto_reconnect,
-            descriptionResId = R.string.moto_settings_headset_auto_reconnect_summary,
-            helpResId = R.string.moto_settings_headset_auto_reconnect_help,
-            isChecked = motoHeadsetPreferences.getBoolean("auto_reconnect", false),
-            searchKeywords = "motorcycle helmet intercom bluetooth automatic reconnect preferred headset companion device",
-            onCheckedChanged = { isChecked ->
-                motoHeadsetPreferences.edit().putBoolean("auto_reconnect", isChecked).apply()
-                if (!isChecked) {
-                    // The companion service checks this preference before reconnecting. Also stop
-                    // Android's presence observation immediately instead of waiting for the
-                    // headset screen to be opened again.
-                    var observationStopped = false
-                    if (Build.VERSION.SDK_INT >= 36) {
-                        try {
-                            val address = motoHeadsetPreferences
-                                .getString("presence_observed_address", null)
-                            val storedAssociationId = motoHeadsetPreferences
-                                .getInt("presence_observed_association_id", -1)
-                            val manager = requireContext().getSystemService(
-                                android.companion.CompanionDeviceManager::class.java
-                            )
-                            val association = manager?.myAssociations?.firstOrNull {
-                                it.deviceMacAddress?.toString()
-                                    ?.equals(address, ignoreCase = true) == true
-                            }
-                            val associationIdToStop = association?.id
-                                ?: storedAssociationId.takeIf { it >= 0 }
-                            if (manager != null && associationIdToStop != null) {
-                                manager.stopObservingDevicePresence(
-                                    android.companion.ObservingDevicePresenceRequest.Builder()
-                                        .setAssociationId(associationIdToStop)
-                                        .build()
+            items.add(
+                SettingItem.ToggleSettingEntry(
+                    stableId = "motoAutoReconnectHeadset",
+                    nameResId = R.string.moto_settings_headset_auto_reconnect,
+                    descriptionResId = R.string.moto_settings_headset_auto_reconnect_summary,
+                    helpResId = R.string.moto_settings_headset_auto_reconnect_help,
+                    isChecked = motoHeadsetPreferences.getBoolean("auto_reconnect", false),
+                    searchKeywords = "motorcycle helmet intercom bluetooth automatic reconnect preferred headset companion device",
+                    onCheckedChanged = { isChecked ->
+                        motoHeadsetPreferences.edit().putBoolean("auto_reconnect", isChecked).apply()
+                        if (!isChecked) {
+                            // The companion service checks this preference before reconnecting. Also stop
+                            // Android's presence observation immediately instead of waiting for the
+                            // headset screen to be opened again.
+                            var observationStopped = false
+                            try {
+                                val address = motoHeadsetPreferences
+                                    .getString("presence_observed_address", null)
+                                val storedAssociationId = motoHeadsetPreferences
+                                    .getInt("presence_observed_association_id", -1)
+                                val manager = requireContext().getSystemService(
+                                    android.companion.CompanionDeviceManager::class.java
                                 )
-                                observationStopped = true
-                            } else if (address.isNullOrBlank() && storedAssociationId < 0) {
-                                observationStopped = true
+                                val association = manager?.myAssociations?.firstOrNull {
+                                    it.deviceMacAddress?.toString()
+                                        ?.equals(address, ignoreCase = true) == true
+                                }
+                                val associationIdToStop = association?.id
+                                    ?: storedAssociationId.takeIf { it >= 0 }
+                                if (manager != null && associationIdToStop != null) {
+                                    manager.stopObservingDevicePresence(
+                                        android.companion.ObservingDevicePresenceRequest.Builder()
+                                            .setAssociationId(associationIdToStop)
+                                            .build()
+                                    )
+                                    observationStopped = true
+                                } else if (address.isNullOrBlank() && storedAssociationId < 0) {
+                                    observationStopped = true
+                                }
+                            } catch (_: Exception) {
+                                // The preference remains authoritative; cleanup is best effort.
                             }
-                        } catch (_: Exception) {
-                            // The preference remains authoritative; cleanup is best effort.
+                            motoHeadsetPreferences.edit().apply {
+                                putBoolean("presence_observing", false)
+                                putBoolean("preferred_ble_present", false)
+                                putLong(
+                                    "preferred_ble_presence_updated_elapsed",
+                                    android.os.SystemClock.elapsedRealtime()
+                                )
+                                if (observationStopped) {
+                                    remove("presence_observed_address")
+                                    remove("presence_observed_association_id")
+                                }
+                            }.apply()
+                        }
+                        updateSettingsList()
+                        if (isChecked) {
+                            // Opens the manager so the rider can choose a preferred headset and approve
+                            // the Companion Device association when the Android version supports it.
+                            startActivity(
+                                Intent(
+                                    requireContext(),
+                                    com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java
+                                )
+                            )
                         }
                     }
-                    motoHeadsetPreferences.edit().apply {
-                        putBoolean("presence_observing", false)
-                        putBoolean("preferred_ble_present", false)
-                        putLong(
-                            "preferred_ble_presence_updated_elapsed",
-                            android.os.SystemClock.elapsedRealtime()
-                        )
-                        if (observationStopped) {
-                            remove("presence_observed_address")
-                            remove("presence_observed_association_id")
-                        }
-                    }.apply()
-                }
-                updateSettingsList()
-                if (isChecked) {
-                    // Opens the manager so the rider can choose a preferred headset and approve
-                    // the Companion Device association when the Android version supports it.
-                    startActivity(Intent(requireContext(), com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
-                }
-            }
-            ))
+                )
+            )
         }
 
         val speedUnits = Settings.MotoSpeedUnit.values()
