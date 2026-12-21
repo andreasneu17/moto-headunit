@@ -1,5 +1,6 @@
 # Changelog
 ### 4.2.3 (unreleased)
+- Moto headUnit: clear an existing Media3 playlist when a successfully scanned replacement music folder is empty, while retaining the previous queue on provider/permission errors; keep valid folder scans alive while the player screen is merely covered.
 - Moto headUnit: cancel the previous Radio Browser HTTP connection when a newer search starts, and cancel active requests on favorites switch or radio-screen finish; hidden screens may still complete/cache a valid result. Add cancellation regression tests.
 - Moto headUnit: validate DNS label syntax/length in Radio Browser mirror names and strictly parse cached HTTPS base URLs, rejecting user-info, ports, paths, query strings, and malformed JSON caches before network use.
 - Moto headUnit: hide the companion-presence/reconnect toggle in shared Settings below Android 16, where the required API is unavailable, rather than exposing a non-functional control.
