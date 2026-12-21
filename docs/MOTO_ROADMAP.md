@@ -289,6 +289,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [x] Android 17/API 37: öffentliche `BluetoothDevice.connect()`-Funktion per Laufzeitprüfung integrieren; zuvor muss das bevorzugte Gerät durch den Nutzer über Companion Device Manager zugeordnet sein.
 - [x] Android 17/API 37: direkte `disconnect()`-Funktion nach nutzerbestätigter Companion-Device-Zuordnung integrieren; die Android-API verlangt diese Zuordnung oder Systemprivilegien.
 - [x] Optionalen automatischen Wiederverbindungsversuch für das zuvor bevorzugte Headset auf Android 17+ ergänzen; Cooldown verhindert schnelle Wiederholschleifen.
+- [x] Den 30-Sekunden-Cooldown und die Android-17-API-Schranke in eine gemeinsame, getestete Policy verlagern; der Hintergrunddienst und der Headset-Manager verwenden dieselben Regeln.
 - [x] Companion-Device-Presence-Service für Hintergrundereignisse (BLE-Reichweitenwechsel sowie Bluetooth-Verbindungs-/Trennereignisse) ergänzen; App-Prozess muss dabei nicht dauerhaft im Vordergrund bleiben.
 - [x] Systemische Presence-Beobachtung erst nach expliziter Companion-Zuordnung und nur bei aktivierter automatischer Wiederverbindung einschalten.
 - [ ] Verbindungs-/Trennablauf auf Android 17/API 37 und mindestens einer älteren Headunit-Version testen.
