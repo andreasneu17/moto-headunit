@@ -531,26 +531,45 @@ class MotoHeadsetActivity : AppCompatActivity() {
             !packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)
         ) return
 
-        val observedAddress = preferences.getString(KEY_PRESENCE_OBSERVED_ADDRESS, null)
-        val isMarkedObserving = preferences.getBoolean(KEY_PRESENCE_OBSERVING, false)
-        if (observedAddress.equals(device.address, ignoreCase = true) && isMarkedObserving) return
-        if (!observedAddress.isNullOrBlank() &&
-            !observedAddress.equals(device.address, ignoreCase = true)
-        ) {
-            stopPresenceObservationForAddress(observedAddress)
-        }
-
         val manager = getSystemService(CompanionDeviceManager::class.java) ?: return
         try {
             val association = manager.myAssociations.firstOrNull {
                 it.deviceMacAddress?.toString()?.equals(device.address, ignoreCase = true) == true
-            } ?: return
+            }
+            if (association == null) {
+                // The user may have removed the association in Android Settings. Drop the
+                // stale local marker so a later, newly approved association can be observed.
+                preferences.edit()
+                    .putBoolean(KEY_PRESENCE_OBSERVING, false)
+                    .remove(KEY_PRESENCE_OBSERVED_ADDRESS)
+                    .remove(KEY_PRESENCE_ASSOCIATION_ID)
+                    .apply()
+                clearBlePresenceState()
+                return
+            }
+
+            val observedAddress = preferences.getString(KEY_PRESENCE_OBSERVED_ADDRESS, null)
+            val previousAssociationId = preferences.getInt(KEY_PRESENCE_ASSOCIATION_ID, -1)
+            val isMarkedObserving = preferences.getBoolean(KEY_PRESENCE_OBSERVING, false)
+            if (observedAddress.equals(device.address, ignoreCase = true) &&
+                isMarkedObserving &&
+                previousAssociationId == association.id
+            ) return
+
+            if (!observedAddress.isNullOrBlank() &&
+                (!observedAddress.equals(device.address, ignoreCase = true) ||
+                    (previousAssociationId >= 0 && previousAssociationId != association.id))
+            ) {
+                stopPresenceObservationForAddress(observedAddress)
+            }
+
             val request = ObservingDevicePresenceRequest.Builder()
                 .setAssociationId(association.id)
                 .build()
             manager.startObservingDevicePresence(request)
             preferences.edit()
                 .putString(KEY_PRESENCE_OBSERVED_ADDRESS, device.address)
+                .putInt(KEY_PRESENCE_ASSOCIATION_ID, association.id)
                 .putBoolean(KEY_PRESENCE_OBSERVING, true)
                 .apply()
         } catch (_: SecurityException) {
@@ -558,6 +577,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
                 .putBoolean(KEY_AUTO_RECONNECT, false)
                 .putBoolean(KEY_PRESENCE_OBSERVING, false)
                 .remove(KEY_PRESENCE_OBSERVED_ADDRESS)
+                .remove(KEY_PRESENCE_ASSOCIATION_ID)
                 .apply()
             clearBlePresenceState()
             updateAutoReconnectButton()
@@ -566,6 +586,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             preferences.edit()
                 .putBoolean(KEY_PRESENCE_OBSERVING, false)
                 .remove(KEY_PRESENCE_OBSERVED_ADDRESS)
+                .remove(KEY_PRESENCE_ASSOCIATION_ID)
                 .apply()
             clearBlePresenceState()
             statusText.text = getString(R.string.moto_headset_presence_unavailable)
@@ -592,7 +613,9 @@ class MotoHeadsetActivity : AppCompatActivity() {
                 preferences.edit()
                     .putBoolean(KEY_PRESENCE_OBSERVING, false)
                     .remove(KEY_PRESENCE_OBSERVED_ADDRESS)
+                    .remove(KEY_PRESENCE_ASSOCIATION_ID)
                     .apply()
+                clearBlePresenceState()
                 return
             }
             manager.stopObservingDevicePresence(
@@ -601,7 +624,9 @@ class MotoHeadsetActivity : AppCompatActivity() {
             preferences.edit()
                 .putBoolean(KEY_PRESENCE_OBSERVING, false)
                 .remove(KEY_PRESENCE_OBSERVED_ADDRESS)
+                .remove(KEY_PRESENCE_ASSOCIATION_ID)
                 .apply()
+            clearBlePresenceState()
         } catch (_: Exception) {
             // Disabling reconnect must never block the manual headset controls.
         }
@@ -884,6 +909,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
         private const val KEY_AUTO_RECONNECT = "auto_reconnect"
         private const val KEY_PRESENCE_OBSERVING = "presence_observing"
         private const val KEY_PRESENCE_OBSERVED_ADDRESS = "presence_observed_address"
+        private const val KEY_PRESENCE_ASSOCIATION_ID = "presence_observed_association_id"
         private const val KEY_LAST_AUTO_ATTEMPT = "last_auto_attempt_elapsed"
         private const val KEY_BLE_PRESENT = "preferred_ble_present"
         private const val KEY_BLE_PRESENCE_UPDATED = "preferred_ble_presence_updated_elapsed"
