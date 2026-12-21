@@ -363,6 +363,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             } else {
                 preferences.edit().putBoolean(KEY_AUTO_RECONNECT, true).apply()
                 requestDeviceConnection(device, automatic = false)
+                ensurePresenceAssociation(device)
             }
         }, weightParams(1f, start = dp(4)))
         card.addView(controls, LinearLayout.LayoutParams(-1, dp(64)))
