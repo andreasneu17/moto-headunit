@@ -18,6 +18,13 @@ class MotoDashboardSpeedPolicyTest {
     }
 
     @Test
+    fun rejectsPoorOptionalSpeedAccuracyButAcceptsMissingAccuracy() {
+        assertEquals(72, MotoDashboardSpeedPolicy.displayableSpeedKmh(20f, 8f, null))
+        assertEquals(72, MotoDashboardSpeedPolicy.displayableSpeedKmh(20f, 8f, 5f))
+        assertNull(MotoDashboardSpeedPolicy.displayableSpeedKmh(20f, 8f, 5.1f))
+    }
+
+    @Test
     fun rejectsInvalidOrImplausibleSpeed() {
         assertNull(MotoDashboardSpeedPolicy.displayableSpeedKmh(Float.NaN, 5f))
         assertNull(MotoDashboardSpeedPolicy.displayableSpeedKmh(Float.POSITIVE_INFINITY, 5f))
