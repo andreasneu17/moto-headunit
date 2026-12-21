@@ -315,6 +315,8 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [ ] Optional OEM-spezifische Integrationen nur nach Geräteprüfung.
 
 ### Phase 5 – Skins, Handschuhe und Release
+- [x] Google-AI-Studio-Importpfad für das bestehende Android-/Gradle-Projekt dokumentieren; `moto-development` ist der Default-Branch des Repositories und bleibt das einzige Ziel der Moto-Prototyp-Synchronisation.
+- [x] Branch-spezifischen Moto-Prototyp-Workflow ergänzen: `motoDebug`, `testMotoDebugUnitTest`, Paket-/Launcher-/Signaturprüfung, Actions-Artefakt und Veröffentlichung unter `prototype/` auf `moto-development`.
 - [x] Vier Moto-Skins mit gemeinsamer Farbpalette: Sunlight/Hochkontrast, Dark, Night und Monochrome.
 - [x] Skin-Auswahl im bestehenden Einstellungsmenü; alle vier Moto-Bereiche laden die gemeinsame Palette.
 - [x] Sichtbares Fokus-/Drück-Feedback für große Bedienflächen; primäre Aktionen nutzen die jeweilige Skin-Akzentfarbe.
