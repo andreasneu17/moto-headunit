@@ -1,5 +1,6 @@
 # Changelog
 ### 4.2.3 (unreleased)
+- Moto headUnit: release the previous local music folder's persisted Storage Access Framework read grant after a replacement folder is successfully selected, avoiding accumulated stale permissions while preserving access if the new selection fails.
 - Moto headUnit: when Android 8+ supplies GPS speed accuracy, reject speed readings with uncertainty above 5 m/s; devices without this optional sensor field remain supported.
 - Moto headUnit: invalidate older local music library scans when a newer scan starts or the player screen stops, so late results cannot replace a newer folder selection.
 - Moto headUnit: discard Media3 controller connection callbacks after their Activity has released or superseded the associated future, avoiding stale controllers after rapid screen transitions in the player and radio.
