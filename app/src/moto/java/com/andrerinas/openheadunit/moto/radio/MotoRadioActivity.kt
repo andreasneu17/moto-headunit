@@ -200,8 +200,9 @@ class MotoRadioActivity : AppCompatActivity() {
             gravity = Gravity.CENTER
         }
         modeRow.addView(button(getString(R.string.moto_radio_top)) {
+            queryInput.setText("")
             showingFavorites = false
-            loadStations(queryInput.text?.toString().orEmpty())
+            loadStations("")
         }, weightParams(1f, end = dp(4)))
         favoritesButton = button(getString(R.string.moto_radio_favorites)) {
             showFavorites()
