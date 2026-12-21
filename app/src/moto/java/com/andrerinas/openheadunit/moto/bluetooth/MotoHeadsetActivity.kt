@@ -611,9 +611,21 @@ class MotoHeadsetActivity : AppCompatActivity() {
         ) return
         val manager = getSystemService(CompanionDeviceManager::class.java) ?: return
         try {
-            val association = manager.myAssociations.firstOrNull {
-                it.deviceMacAddress?.toString()?.equals(address, ignoreCase = true) == true
+            val savedAssociationId = preferences.getInt(KEY_PRESENCE_ASSOCIATION_ID, -1)
+            val association = if (savedAssociationId >= 0) {
+                manager.myAssociations.firstOrNull { association ->
+                    association.id == savedAssociationId &&
+                        association.deviceMacAddress?.toString()
+                            ?.equals(address, ignoreCase = true) == true
+                }
+            } else {
+                // Older installs predate the persisted association ID; resolve once by address.
+                manager.myAssociations.firstOrNull {
+                    it.deviceMacAddress?.toString()?.equals(address, ignoreCase = true) == true
+                }
             } ?: run {
+                // The exact association is no longer present. Android removes its observer with
+                // the association, so clear the stale local marker without touching another device.
                 preferences.edit()
                     .putBoolean(KEY_PRESENCE_OBSERVING, false)
                     .remove(KEY_PRESENCE_OBSERVED_ADDRESS)
