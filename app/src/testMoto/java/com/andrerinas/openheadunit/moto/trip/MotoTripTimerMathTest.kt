@@ -19,6 +19,19 @@ class MotoTripTimerMathTest {
     }
 
     @Test
+    fun snapshotCountsTimeWhenTrackingStartsAtElapsedRealtimeZero() {
+        val snapshot = MotoTripTimerMath.snapshot(
+            tripBaseMillis = 0L,
+            totalBaseMillis = 0L,
+            startedElapsedMillis = 0L,
+            nowElapsedMillis = 5_000L,
+            isRunning = true
+        )
+        assertEquals(5_000L, snapshot.tripElapsedMillis)
+        assertEquals(5_000L, snapshot.totalElapsedMillis)
+    }
+
+    @Test
     fun pausedSnapshotDoesNotContinueEitherTimer() {
         val snapshot = MotoTripTimerMath.snapshot(
             tripBaseMillis = 5_000L,
