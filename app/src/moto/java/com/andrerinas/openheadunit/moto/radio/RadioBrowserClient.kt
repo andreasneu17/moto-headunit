@@ -268,12 +268,9 @@ internal object RadioBrowserClient {
         cancellation?.throwIfCancelled()
         try {
             InetAddress.getAllByName("all.api.radio-browser.info").forEach { address ->
-                val host = address.canonicalHostName.lowercase(Locale.ROOT)
-                if (host.endsWith(".api.radio-browser.info") &&
-                    host != "all.api.radio-browser.info" &&
-                    host.matches(Regex("[a-z0-9-]+\\.api\\.radio-browser\\.info"))
-                ) {
-                    discovered.add("https://$host")
+                val host = address.canonicalHostName
+                if (!host.equals("all.api.radio-browser.info", ignoreCase = true)) {
+                    RadioBrowserServerPolicy.httpsBaseUrl(host)?.let(discovered::add)
                 }
             }
         } catch (_: Exception) {
@@ -297,6 +294,7 @@ internal object RadioBrowserClient {
             }
         }
 
+        cancellation?.throwIfCancelled()
         discovered.add("https://all.api.radio-browser.info")
         val list = discovered.toMutableList()
         Collections.shuffle(list)
