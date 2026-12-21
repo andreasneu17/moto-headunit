@@ -34,13 +34,15 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     private var controller: MediaController? = null
     private var tracks: List<MediaItem> = emptyList()
     private var connecting = false
+    private var replaceQueueOnConnect = false
 
     private val treePicker =
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
             if (uri != null) {
                 if (MotoMusicLibrary.saveSelectedTree(this, uri)) {
                     statusText.text = "Musikordner wird eingelesen …"
-                    scanSelectedFolder()
+                    replaceQueueOnConnect = true
+                    scanSelectedFolder(replaceQueue = true)
                 } else {
                     statusText.text = "Der Ordnerzugriff konnte nicht dauerhaft gespeichert werden"
                 }
@@ -93,9 +95,10 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 }
                 controller = connected
                 connected.addListener(playerListener)
-                if (tracks.isNotEmpty() && connected.mediaItemCount == 0) {
+                if (tracks.isNotEmpty() && (connected.mediaItemCount == 0 || replaceQueueOnConnect)) {
                     connected.setMediaItems(tracks)
                     connected.prepare()
+                    replaceQueueOnConnect = false
                 } else if (tracks.isEmpty() && MotoMusicLibrary.selectedTreeUri(this) != null) {
                     scanSelectedFolder()
                 }
@@ -183,7 +186,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
         }
     }
 
-    private fun scanSelectedFolder() {
+    private fun scanSelectedFolder(replaceQueue: Boolean = false) {
         statusText.text = "Musikdateien werden gesucht …"
         Thread {
             val result = MotoMusicLibrary.scan(this)
@@ -208,8 +211,14 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                         bottomMargin = dp(4)
                     })
                 }
-                controller?.setMediaItems(tracks)
-                controller?.prepare()
+                val activePlayer = controller
+                if (activePlayer == null) {
+                    replaceQueueOnConnect = replaceQueueOnConnect || replaceQueue
+                } else if (activePlayer.mediaItemCount == 0 || replaceQueue) {
+                    activePlayer.setMediaItems(tracks)
+                    activePlayer.prepare()
+                    replaceQueueOnConnect = false
+                }
                 updatePlaybackState()
             }
         }.start()
