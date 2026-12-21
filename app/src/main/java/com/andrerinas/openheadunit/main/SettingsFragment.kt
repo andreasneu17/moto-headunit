@@ -4944,7 +4944,8 @@ class SettingsFragment : Fragment() {
 
         val motoHeadsetPreferences = requireContext()
             .getSharedPreferences("moto_helmet_settings", Context.MODE_PRIVATE)
-        items.add(SettingItem.ToggleSettingEntry(
+        if (Build.VERSION.SDK_INT >= 36) {
+            items.add(SettingItem.ToggleSettingEntry(
             stableId = "motoAutoReconnectHeadset",
             nameResId = R.string.moto_settings_headset_auto_reconnect,
             descriptionResId = R.string.moto_settings_headset_auto_reconnect_summary,
@@ -5007,7 +5008,8 @@ class SettingsFragment : Fragment() {
                     startActivity(Intent(requireContext(), com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
                 }
             }
-        ))
+            ))
+        }
 
         val speedUnits = Settings.MotoSpeedUnit.values()
         val speedLabels = speedUnits.map { unit ->
