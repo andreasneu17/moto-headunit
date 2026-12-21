@@ -151,6 +151,7 @@ jobs:
             printf 'apk_path=%s\n' "$apk"
             printf 'apk_size=%s\n' "$(stat -c '%s' "$apk")"
             printf 'apk_sha256=%s\n' "$(sha256sum "$apk" | awk '{print $1}')"
+            printf 'apk_signer_sha256=%s\n' "$signer_sha256"
           } >> "$GITHUB_OUTPUT"
 
       - name: Upload installable Moto prototype APK
@@ -205,6 +206,7 @@ jobs:
             printf '%s\n' '- Variant: motoDebug (debug certificate; not a release build)'
             printf '%s\n' '- Package: com.andrerinas.headunitrevived.moto'
             printf -- '- APK size: %s bytes\n' "$APK_SIZE"
+            printf -- '- Signing certificate SHA-256: %s\n' "$APK_SIGNER_SHA256"
             printf -- '- SHA-256: %s\n' "$APK_SHA256"
             printf -- '- Result: %s\n' "$apk_status"
             printf '%s\n' '- Artifact retention: 30 days in GitHub Actions.' ''
