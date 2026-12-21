@@ -200,7 +200,9 @@ class MotoDashboardActivity : AppCompatActivity() {
         featureRow.addView(actionButton("MUSIKPLAYER", PANEL_LIGHT, Color.WHITE) {
             startActivity(Intent(this, com.andrerinas.openheadunit.moto.media.MotoMediaPlayerActivity::class.java))
         }, weightParams(1f, end = dp(5)))
-        featureRow.addView(infoPanel("HELM-HEADSET", "System-Pairing"), weightParams(1f, start = dp(5)))
+        featureRow.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_radio), PANEL_LIGHT, Color.WHITE) {
+            startActivity(Intent(this, com.andrerinas.openheadunit.moto.radio.MotoRadioActivity::class.java))
+        }, weightParams(1f, start = dp(5)))
         right.addView(featureRow, LinearLayout.LayoutParams(-1, dp(68)).apply { topMargin = dp(8) })
 
         val bottom = LinearLayout(this).apply {
@@ -263,7 +265,9 @@ class MotoDashboardActivity : AppCompatActivity() {
         features.addView(actionButton("MUSIKPLAYER", PANEL_LIGHT, Color.WHITE) {
             startActivity(Intent(this, com.andrerinas.openheadunit.moto.media.MotoMediaPlayerActivity::class.java))
         }, weightParams(1f, end = dp(6)))
-        features.addView(infoPanel("HELM-HEADSET", "System-Pairing"), weightParams(1f, start = dp(6)))
+        features.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_radio), PANEL_LIGHT, Color.WHITE) {
+            startActivity(Intent(this, com.andrerinas.openheadunit.moto.radio.MotoRadioActivity::class.java))
+        }, weightParams(1f, start = dp(6)))
         root.addView(features, LinearLayout.LayoutParams(-1, dp(76)).apply { topMargin = dp(8) })
 
         root.addView(actionButton("AUSGEWÄHLTE VERBINDUNG STARTEN", ACCENT, Color.BLACK) {
