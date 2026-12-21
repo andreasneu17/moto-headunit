@@ -183,7 +183,7 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
         // a rapid reconnect loop if the remote headset is still out of range.
         prefs.edit().putLong(KEY_LAST_AUTO_ATTEMPT, now).apply()
         try {
-            device.javaClass.getMethod("connect").invoke(device)
+            android.bluetooth.BluetoothDevice::class.java.getMethod("connect").invoke(device)
         } catch (_: Exception) {
             // API 37 reflection is deliberately best effort. The system Bluetooth stack still
             // owns ordinary reconnect behavior for paired devices on older Android releases.
@@ -193,7 +193,9 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
     private object BluetoothDeviceState {
         fun isConnected(device: android.bluetooth.BluetoothDevice): Boolean {
             return try {
-                device.javaClass.getMethod("isConnected").invoke(device) as? Boolean ?: false
+                android.bluetooth.BluetoothDevice::class.java
+                    .getMethod("isConnected")
+                    .invoke(device) as? Boolean ?: false
             } catch (_: Exception) {
                 false
             }
