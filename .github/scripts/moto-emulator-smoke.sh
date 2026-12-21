@@ -33,15 +33,10 @@ fi
 # Open both screens through the actual dashboard buttons. The Activities are intentionally
 # non-exported, so adb shell cannot start them directly; UI Automator taps exercise the same
 # in-app click listeners used by a rider.
-open_dashboard_button() {
-  local label="$1"
-  local expected_activity="$2"
-  local screen="$3"
-  echo "Finding dashboard button: $label" | tee -a smoke/progress.txt
-  timeout 30s adb shell uiautomator dump /sdcard/moto-window.xml > "smoke/uiautomator-$screen.txt"
-  timeout 30s adb shell cat /sdcard/moto-window.xml > "smoke/ui-$screen.xml"
-  local coordinates
-  coordinates="$(python3 - "$label" "smoke/ui-$screen.xml" <<'PY'
+find_ui_coordinates() {
+  local target="$1"
+  local xml_file="$2"
+  python3 - "$target" "$xml_file" <<'PY'
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -59,9 +54,37 @@ for node in root.iter("node"):
         print((left + right) // 2, (top + bottom) // 2)
         break
 else:
-    raise SystemExit(f"Dashboard button not found in UI hierarchy: {sys.argv[1]}")
+    raise SystemExit(1)
 PY
-)"
+}
+
+dismiss_immersive_cling() {
+  echo "Checking for Android immersive-mode confirmation" | tee -a smoke/progress.txt
+  timeout 30s adb shell uiautomator dump /sdcard/moto-window.xml > smoke/uiautomator-immersive.txt
+  timeout 30s adb shell cat /sdcard/moto-window.xml > smoke/ui-immersive.xml
+  local coordinates
+  coordinates="$(find_ui_coordinates "Got it" smoke/ui-immersive.xml || true)"
+  if [[ -n "$coordinates" ]]; then
+    local x y
+    read -r x y <<< "$coordinates"
+    echo "Dismissing immersive-mode confirmation at $x,$y" | tee -a smoke/progress.txt
+    timeout 30s adb shell input tap "$x" "$y"
+    sleep 2
+  fi
+}
+
+open_dashboard_button() {
+  local label="$1"
+  local expected_activity="$2"
+  local screen="$3"
+  echo "Finding dashboard button: $label" | tee -a smoke/progress.txt
+  timeout 30s adb shell uiautomator dump /sdcard/moto-window.xml > "smoke/uiautomator-$screen.txt"
+  timeout 30s adb shell cat /sdcard/moto-window.xml > "smoke/ui-$screen.xml"
+  local coordinates
+  coordinates="$(find_ui_coordinates "$label" "smoke/ui-$screen.xml")" || {
+    echo "Dashboard button not found in UI hierarchy: $label" >&2
+    exit 1
+  }
   local x y
   read -r x y <<< "$coordinates"
   echo "Tapping $label at $x,$y" | tee -a smoke/progress.txt
@@ -75,6 +98,7 @@ PY
   echo "Moto $screen screen opened through the dashboard button." | tee -a smoke/progress.txt
 }
 
+dismiss_immersive_cling
 open_dashboard_button "MUSIKPLAYER" "MotoMediaPlayerActivity" music
 timeout 30s adb shell input keyevent 4
 sleep 2
