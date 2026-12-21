@@ -4962,6 +4962,8 @@ class SettingsFragment : Fragment() {
                         try {
                             val address = motoHeadsetPreferences
                                 .getString("presence_observed_address", null)
+                            val storedAssociationId = motoHeadsetPreferences
+                                .getInt("presence_observed_association_id", -1)
                             val manager = requireContext().getSystemService(
                                 android.companion.CompanionDeviceManager::class.java
                             )
@@ -4969,14 +4971,16 @@ class SettingsFragment : Fragment() {
                                 it.deviceMacAddress?.toString()
                                     ?.equals(address, ignoreCase = true) == true
                             }
-                            if (association != null) {
+                            val associationIdToStop = association?.id
+                                ?: storedAssociationId.takeIf { it >= 0 }
+                            if (manager != null && associationIdToStop != null) {
                                 manager.stopObservingDevicePresence(
                                     android.companion.ObservingDevicePresenceRequest.Builder()
-                                        .setAssociationId(association.id)
+                                        .setAssociationId(associationIdToStop)
                                         .build()
                                 )
                                 observationStopped = true
-                            } else if (address.isNullOrBlank()) {
+                            } else if (address.isNullOrBlank() && storedAssociationId < 0) {
                                 observationStopped = true
                             }
                         } catch (_: Exception) {
@@ -4990,7 +4994,10 @@ class SettingsFragment : Fragment() {
                             "preferred_ble_presence_updated_elapsed",
                             android.os.SystemClock.elapsedRealtime()
                         )
-                        if (observationStopped) remove("presence_observed_address")
+                        if (observationStopped) {
+                            remove("presence_observed_address")
+                            remove("presence_observed_association_id")
+                        }
                     }.apply()
                 }
                 updateSettingsList()
