@@ -2,7 +2,6 @@ package com.andrerinas.openheadunit.moto.trip
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
@@ -96,7 +95,7 @@ class MotoTripTrackingService : Service(), LocationListener {
                 }
             }
         }
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
     override fun onLocationChanged(location: Location) {
