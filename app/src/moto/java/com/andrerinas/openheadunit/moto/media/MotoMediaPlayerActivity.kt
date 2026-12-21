@@ -51,6 +51,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     private var replaceQueueOnConnect = false
     private var clearEmptyQueueOnConnect = false
     private var scanGeneration = 0L
+    private var scanThread: Thread? = null
 
     private val treePicker =
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
@@ -329,11 +330,19 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
 
     private fun scanSelectedFolder(replaceQueue: Boolean = false) {
         val requestGeneration = ++scanGeneration
+        scanThread?.interrupt()
         clearEmptyQueueOnConnect = false // A newer scan supersedes a pending empty-folder result.
         statusText.text = getString(R.string.moto_player_folder_searching)
-        Thread {
-            val result = MotoMusicLibrary.scan(this)
+
+        lateinit var worker: Thread
+        worker = Thread {
+            val result = try {
+                MotoMusicLibrary.scan(this)
+            } catch (_: InterruptedException) {
+                return@Thread
+            }
             runOnUiThread {
+                if (scanThread === worker) scanThread = null
                 if (isFinishing || isDestroyed ||
                     requestGeneration != scanGeneration
                 ) return@runOnUiThread
@@ -395,7 +404,18 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 }
                 updatePlaybackState()
             }
-        }.start()
+        }.apply {
+            name = "MotoMusicLibraryScan"
+        }
+        scanThread = worker
+        worker.start()
+    }
+
+    override fun onDestroy() {
+        scanGeneration++
+        scanThread?.interrupt()
+        scanThread = null
+        super.onDestroy()
     }
 
     private fun playTrack(index: Int) {
