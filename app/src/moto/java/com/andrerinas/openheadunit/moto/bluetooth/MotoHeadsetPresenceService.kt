@@ -1,0 +1,114 @@
+package com.andrerinas.openheadunit.moto.bluetooth
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothManager
+import android.companion.CompanionDeviceService
+import android.companion.DevicePresenceEvent
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.SystemClock
+import androidx.core.content.ContextCompat
+
+/**
+ * System-bound companion service for best-effort headset reconnection.
+ *
+ * The system may bind this service while an associated headset is nearby. A BLE_APPEARED event
+ * is useful for dual-mode helmet systems that advertise BLE as well as Classic audio; Classic-only
+ * devices can only report profile/ACL connection changes, so their reconnect behavior still
+ * depends on the Android Bluetooth stack and headset firmware.
+ */
+class MotoHeadsetPresenceService : CompanionDeviceService() {
+
+    @SuppressLint("MissingPermission")
+    override fun onDevicePresenceEvent(event: DevicePresenceEvent) {
+        super.onDevicePresenceEvent(event)
+        if (Build.VERSION.SDK_INT < ANDROID_17_API) return
+        if (event.event != DevicePresenceEvent.EVENT_BLE_APPEARED &&
+            event.event != DevicePresenceEvent.EVENT_BT_DISCONNECTED
+        ) return
+
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(KEY_AUTO_RECONNECT, false)) return
+        val preferredAddress = prefs.getString(KEY_PREFERRED_ADDRESS, null) ?: return
+
+        val manager = getSystemService(android.companion.CompanionDeviceManager::class.java) ?: return
+        val belongsToPreferred = try {
+            manager.myAssociations.any { association ->
+                association.id == event.associationId &&
+                    association.deviceMacAddress?.toString()?.equals(preferredAddress, ignoreCase = true) == true
+            }
+        } catch (_: Exception) {
+            false
+        }
+        if (!belongsToPreferred) return
+
+        attemptConnect(preferredAddress, prefs)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun attemptConnect(
+        address: String,
+        prefs: android.content.SharedPreferences
+    ) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT)
+            != PackageManager.PERMISSION_GRANTED
+        ) return
+
+        val now = SystemClock.elapsedRealtime()
+        val previousAttempt = prefs.getLong(KEY_LAST_AUTO_ATTEMPT, 0L)
+        if (previousAttempt > 0L && now >= previousAttempt &&
+            now - previousAttempt < AUTO_RECONNECT_COOLDOWN_MS
+        ) return
+
+        val adapter = try {
+            (getSystemService(BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+        } catch (_: Exception) {
+            null
+        } ?: return
+        if (!adapter.isEnabled) return
+
+        val device = try {
+            adapter.getRemoteDevice(address)
+        } catch (_: Exception) {
+            null
+        } ?: return
+
+        val isConnected = try {
+            BluetoothDeviceState.isConnected(device)
+        } catch (_: Exception) {
+            false
+        }
+        if (isConnected) return
+
+        try {
+            val result = device.javaClass.getMethod("connect").invoke(device) as? Int ?: return
+            if (result == 0) {
+                prefs.edit().putLong(KEY_LAST_AUTO_ATTEMPT, now).apply()
+            }
+        } catch (_: Exception) {
+            // API 37 reflection is deliberately best effort. The system Bluetooth stack still
+            // owns ordinary reconnect behavior for paired devices on older Android releases.
+        }
+    }
+
+    private object BluetoothDeviceState {
+        fun isConnected(device: android.bluetooth.BluetoothDevice): Boolean {
+            return try {
+                device.javaClass.getMethod("isConnected").invoke(device) as? Boolean ?: false
+            } catch (_: Exception) {
+                false
+            }
+        }
+    }
+
+    companion object {
+        private const val PREFS_NAME = "moto_helmet_settings"
+        private const val KEY_PREFERRED_ADDRESS = "preferred_address"
+        private const val KEY_AUTO_RECONNECT = "auto_reconnect"
+        private const val KEY_LAST_AUTO_ATTEMPT = "last_auto_attempt_elapsed"
+        private const val ANDROID_17_API = 37
+        private const val AUTO_RECONNECT_COOLDOWN_MS = 30_000L
+    }
+}
