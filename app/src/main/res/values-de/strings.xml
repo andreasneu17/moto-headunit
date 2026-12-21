@@ -2201,4 +2201,6 @@
     <string name="moto_headset_grant_permission">BLUETOOTH-BERECHTIGUNG ERTEILEN</string>
     <string name="moto_headset_system_note">Die tatsächliche Kopplung und Verbindung werden von Android und dem Bluetooth-System der Headunit verwaltet. Verbinden/Trennen öffnet die System-Bluetooth-Seite für das ausgewählte Gerät. Bereits gekoppelte Headsets können sich – soweit vom System unterstützt – automatisch wieder verbinden; Moto überwacht und zeigt den Verbindungsstatus an.</string>
 
+    <string name="moto_dashboard_headset">HELM-HEADSET</string>
+
 </resources>
