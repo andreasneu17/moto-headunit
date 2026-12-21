@@ -2274,4 +2274,31 @@
     <string name="moto_player_folder_permission_revoked">Access to the music folder was revoked</string>
     <string name="moto_player_folder_read_error">Could not read the music folder completely</string>
 
+
+    <string name="moto_player_radio">INTERNET RADIO</string>
+    <string name="moto_dashboard_radio">INTERNET RADIO</string>
+    <string name="moto_radio_title">INTERNET RADIO</string>
+    <string name="moto_radio_back">BACK</string>
+    <string name="moto_radio_search_hint">Station name (optional)</string>
+    <string name="moto_radio_search">SEARCH</string>
+    <string name="moto_radio_top">TOP STATIONS</string>
+    <string name="moto_radio_favorites">FAVORITES</string>
+    <string name="moto_radio_stations">STATIONS</string>
+    <string name="moto_radio_not_playing">No station selected</string>
+    <string name="moto_radio_loading">Loading radio stations…</string>
+    <string name="moto_radio_no_connection">Radio Browser is currently unavailable</string>
+    <string name="moto_radio_player_error">Could not start radio playback</string>
+    <string name="moto_radio_connection_error">Could not connect to radio player</string>
+    <string name="moto_radio_empty">No stations found</string>
+    <string name="moto_radio_offline_cache">%1$d stations · offline cache</string>
+    <string name="moto_radio_results">%1$d stations found</string>
+    <string name="moto_radio_favorites_count">%1$d favorites</string>
+    <string name="moto_radio_play">PLAY</string>
+    <string name="moto_radio_connecting">Connecting to player…</string>
+    <string name="moto_radio_playing">Station is playing</string>
+    <string name="moto_radio_unencrypted_title">Unencrypted radio stream</string>
+    <string name="moto_radio_unencrypted_message">This station uses HTTP without encryption. Your network may be able to read or alter the stream. Play it anyway?</string>
+    <string name="moto_radio_cancel">CANCEL</string>
+    <string name="moto_radio_play_anyway">PLAY ANYWAY</string>
+
 </resources>
