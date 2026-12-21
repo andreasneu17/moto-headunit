@@ -110,7 +110,6 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
-        scanGeneration++ // Ignore folder scans that finish after this screen is no longer visible.
         controller?.removeListener(playerListener)
         controller = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
@@ -336,8 +335,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             val result = MotoMusicLibrary.scan(this)
             runOnUiThread {
                 if (isFinishing || isDestroyed ||
-                    requestGeneration != scanGeneration ||
-                    !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+                    requestGeneration != scanGeneration
                 ) return@runOnUiThread
                 tracks = result.tracks
                 trackList.removeAllViews()
