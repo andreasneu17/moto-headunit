@@ -506,8 +506,11 @@ class MotoHeadsetActivity : AppCompatActivity() {
         ) return
 
         val observedAddress = preferences.getString(KEY_PRESENCE_OBSERVED_ADDRESS, null)
-        if (observedAddress.equals(device.address, ignoreCase = true)) return
-        if (!observedAddress.isNullOrBlank()) {
+        val isMarkedObserving = preferences.getBoolean(KEY_PRESENCE_OBSERVING, false)
+        if (observedAddress.equals(device.address, ignoreCase = true) && isMarkedObserving) return
+        if (!observedAddress.isNullOrBlank() &&
+            !observedAddress.equals(device.address, ignoreCase = true)
+        ) {
             stopPresenceObservationForAddress(observedAddress)
         }
 
