@@ -124,7 +124,7 @@ Vorteile:
 - Playlist- und Metadatenverwaltung.
 - Medien-Session für Systemoberfläche und externe Steuergeräte.
 - Empfang von Play/Pause/Next/Previous über Bluetooth-Headsets und andere Media-Buttons.
-- Wiedergabe kann vom Dashboard getrennt im Service weiterlaufen, wenn Android Auto gestartet wird.
+- Wiedergabe kann vom Dashboard getrennt im Service weiterlaufen, wenn Android Auto gestartet wird. Die Player- und Radio-Aktivitäten verwerfen außerdem verspätete MediaController-Callbacks, wenn die zugehörige Session-Anfrage bereits beim Verlassen des Screens freigegeben oder durch eine neuere ersetzt wurde.
 
 Die Audio-Fokus- und Lautstärkeübergabe muss mit der bestehenden Open-Headunit-Audioverarbeitung getestet werden. Naviansagen und Systemtöne sollen den Player sinnvoll absenken können; das Starten des Moto-Players darf nicht ungewollt die vorhandene Android-Auto-Audioausgabe stummschalten oder übernehmen.
 
