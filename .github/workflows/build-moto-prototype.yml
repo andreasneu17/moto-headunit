@@ -37,7 +37,7 @@ jobs:
       - name: Checkout moto-development
         uses: actions/checkout@v7
         with:
-          ref: moto-development
+          ref: ${{ github.sha }}
           persist-credentials: true
 
       - name: Set up JDK 21
@@ -132,6 +132,10 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
+          # Build the APK from github.sha, but base the generated-file commit on the
+          # branch's newest tip so README/AI-Studio updates made during the build survive.
+          git fetch origin moto-development
+          git reset --mixed origin/moto-development
           mkdir -p prototype
           max_git_blob_bytes=$((90 * 1024 * 1024))
           if [ "$APK_SIZE" -le "$max_git_blob_bytes" ]; then
