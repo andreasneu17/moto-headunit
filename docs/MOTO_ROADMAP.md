@@ -259,7 +259,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [x] Moto-only Media3 ExoPlayer-/MediaSessionService mit eigenem Hintergrund-Wiedergabedienst ergänzt.
 - [x] SAF-Ordnerwahl mit dauerhaftem Lesezugriff für internen Speicher und SD-Karte.
 - [x] Lokale Audio-Dateien scannen (MP3, M4A/AAC, FLAC, WAV, Ogg/Opus und weitere gängige Container; Decoder-Unterstützung hängt vom Android-Gerät ab).
-- [x] Eigenständige, handschuhfreundliche Player-Ansicht mit Quer-/Hochformat, Titelliste, Play/Pause und Titelwechsel.
+- [x] Eigenständige, handschuhfreundliche Player-Ansicht mit Quer-/Hochformat, Titelliste, Play/Pause, Titelwechsel, Zufallswiedergabe und Wiederholung (Titel/Alle).
 - [x] MediaSession als Steuerweg für Standard-Bluetooth-Medientasten und Android-Systemsteuerung.
 - [ ] Wiedergabe auf realen Headunits/SD-Karten mit unterschiedlichen Providern und Codecs testen.
 - [ ] Audio-Fokus gemeinsam mit Android Auto sowie Lautstärke-/Ansagen-Ducking testen.
