@@ -237,7 +237,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
         }
         transport.addView(button(getString(R.string.moto_player_previous)) { controller?.seekToPreviousMediaItem() },
             weightParams(1f, end = dp(4)))
-        playPauseButton = button(getString(R.string.moto_player_play)) { togglePlayback() }
+        playPauseButton = button(getString(R.string.moto_player_play), primary = true) { togglePlayback() }
         transport.addView(playPauseButton, weightParams(1.1f, start = dp(4), end = dp(4)))
         transport.addView(button(getString(R.string.moto_player_next)) { controller?.seekToNextMediaItem() },
             weightParams(1f, start = dp(4)))
@@ -366,21 +366,21 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
         playPauseButton.text = getString(if (player.isPlaying) R.string.moto_player_pause else R.string.moto_player_play)
     }
 
-    private fun button(label: String, action: () -> Unit): TextView =
+    private fun button(label: String, primary: Boolean = false, action: () -> Unit): TextView =
         TextView(this).apply {
             text = label
             textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(skin.text)
+            setTextColor(if (primary) skin.accentText else skin.text)
             minHeight = dp(64)
             isClickable = true
             isFocusable = true
-            background = GradientDrawable().apply {
-                setColor(PANEL)
-                cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), BORDER)
-            }
+            background = skin.controlBackground(
+                this@MotoMediaPlayerActivity,
+                fillColor = if (primary) skin.accent else PANEL,
+                cornerRadiusDp = 14f
+            )
             contentDescription = label
             setOnClickListener { action() }
         }
