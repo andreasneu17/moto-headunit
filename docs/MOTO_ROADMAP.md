@@ -168,7 +168,7 @@ Technische Grenze und tatsächlich genutzte APIs:
 - Android 17/API 37 ergänzt `BluetoothDevice.connect()` als öffentliche API für bereits gekoppelte Geräte; Moto ruft sie nur nach Nutzeraktion oder als begrenzten Wiederverbindungsversuch auf.
 - Android 17/API 37 ergänzt auch `BluetoothDevice.disconnect()`, verlangt jedoch zusätzlich zu `BLUETOOTH_CONNECT` eine Companion-Device-Manager-Zuordnung oder Systemprivilegien. Moto fordert diese Zuordnung erst über den Android-Systemdialog an, wenn der Nutzer ausdrücklich trennt bzw. die automatische Wiederverbindung aktiviert.
 - Ab Android 16/API 36 kann Moto mit `CompanionDeviceManager.startObservingDevicePresence()` und einem `CompanionDeviceService` im Hintergrund auf BLE-Präsenz- und Bluetooth-Verbindungsereignisse reagieren. Bei Android 17 kann die Präsenzkomponente daraufhin einen begrenzten Verbindungsversuch auslösen.
-- BLE-Präsenz eignet sich vor allem für Dual-Mode-Intercoms, die zusätzlich zum Classic-Audioprofil BLE bewerben. Bei reinen Classic-Geräten hängen Reichweiten-/Wiederverbindungsereignisse weiterhin vom Android-/OEM-Bluetooth-Stack und der Headset-Firmware ab. Diese Funktion ist daher ausdrücklich best-effort, keine garantierte Dauerverbindung.
+- BLE-Geräte können BLE-Reichweitenereignisse (in/out of range) liefern; Bluetooth-Classic-Geräte liefern über dieselbe Companion-Schnittstelle Verbindungs-/Trennereignisse. Classic-only-Geräte liefern damit keinen unabhängigen BLE-Reichweitenstatus; die Wiederverbindung nach einem Abbruch hängt zusätzlich vom Android-/OEM-Bluetooth-Stack und der Headset-Firmware ab. Die Funktion ist ausdrücklich best-effort, keine garantierte Dauerverbindung.
 - Versteckte Profile-APIs, Root-Hacks oder nicht öffentliche Hersteller-Schnittstellen werden nicht verwendet.
 
 ### Bluetooth-Fernbedienung
@@ -280,7 +280,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [x] Android 17/API 37: öffentliche `BluetoothDevice.connect()`-Funktion per Laufzeitprüfung für bereits gekoppelte bevorzugte Geräte integrieren.
 - [x] Android 17/API 37: direkte `disconnect()`-Funktion nur nach nutzerbestätigter Companion-Device-Zuordnung integrieren; die Android-API verlangt diese Zuordnung oder Systemprivilegien.
 - [x] Optionalen automatischen Wiederverbindungsversuch für das zuvor bevorzugte Headset auf Android 17+ ergänzen; Cooldown verhindert schnelle Wiederholschleifen.
-- [x] Companion-Device-Presence-Service für Hintergrundereignisse (BLE-Auftauchen und Bluetooth-Trennung) ergänzen; App-Prozess muss dabei nicht dauerhaft im Vordergrund bleiben.
+- [x] Companion-Device-Presence-Service für Hintergrundereignisse (BLE-Reichweitenwechsel sowie Bluetooth-Verbindungs-/Trennereignisse) ergänzen; App-Prozess muss dabei nicht dauerhaft im Vordergrund bleiben.
 - [x] Systemische Presence-Beobachtung erst nach expliziter Companion-Zuordnung und nur bei aktivierter automatischer Wiederverbindung einschalten.
 - [ ] Verbindungs-/Trennablauf auf Android 17/API 37 und mindestens einer älteren Headunit-Version testen.
 - [ ] Profilverhalten mit Cardo, Sena und weiteren gängigen Helm-Intercoms prüfen; Hersteller-/Firmware-Unterschiede dokumentieren.
