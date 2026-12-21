@@ -17,7 +17,7 @@ timeout 120s adb install -r "${apks[0]}" | tee smoke/install.txt
 echo "Granting location permission" | tee -a smoke/progress.txt
 timeout 60s adb shell pm grant "$package" android.permission.ACCESS_FINE_LOCATION
 echo "Starting MotoDashboardActivity" | tee -a smoke/progress.txt
-timeout 120s adb shell am start -W -n "$activity" | tee smoke/start.txt
+timeout 120s adb shell am start -n "$activity" | tee smoke/start.txt
 echo "Waiting for dashboard process" | tee -a smoke/progress.txt
 sleep 8
 
