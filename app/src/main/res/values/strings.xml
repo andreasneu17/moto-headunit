@@ -2310,4 +2310,5 @@
     <string name="moto_radio_apply_filter">APPLY</string>
     <string name="moto_radio_clear_filter">CLEAR FILTERS</string>
 
+    <string name="moto_player_artist_album_position">%1$s · %2$s</string>
 </resources>
