@@ -261,6 +261,8 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [x] Lokale Audio-Dateien scannen (MP3, M4A/AAC, FLAC, WAV, Ogg/Opus und weitere gängige Container; Decoder-Unterstützung hängt vom Android-Gerät ab).
 - [x] Eigenständige, handschuhfreundliche Player-Ansicht mit Quer-/Hochformat, Titelliste, Play/Pause, Titelwechsel, Zufallswiedergabe und Wiederholung (Titel/Alle).
 - [x] MediaSession als Steuerweg für Standard-Bluetooth-Medientasten und Android-Systemsteuerung.
+- [x] Steuerkreuz links/rechts im Player auf vorherigen/nächsten Titel abbilden; hoch/runter und Mitte für Fokus-/Tastenbedienung belassen.
+- [x] Zufallswiedergabe und Wiederholmodi (aus/Titel/Alle) über Media3 aktivieren.
 - [ ] Wiedergabe auf realen Headunits/SD-Karten mit unterschiedlichen Providern und Codecs testen.
 - [ ] Audio-Fokus gemeinsam mit Android Auto sowie Lautstärke-/Ansagen-Ducking testen.
 - [ ] Bibliothek um Künstler/Album-Metadaten, Sortierung, Favoriten und gespeicherte Playlists erweitern.
@@ -271,6 +273,8 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [x] Favoriten dauerhaft lokal speichern; Suchergebnisse pro Filterkombination bis zu sieben Tage offline zwischenspeichern (mit begrenzter Cache-Größe).
 - [x] Radio Browser Click-Count nach erfolgreichem Stream-Start melden.
 - [x] Wiedergabe über denselben Media3-Player mit HLS-Erkennung; HTTP-Streams werden vor Wiedergabe als unverschlüsselt gekennzeichnet.
+- [x] HTTPS-Sender der aktuellen Treffer-/Favoritenliste bilden eine MediaSession-Warteschlange für Vor/Zurück; HTTP-Sender bleiben isoliert, damit kein unverschlüsselter Stream ohne Bestätigung automatisch gestartet wird.
+- [x] Steuerkreuz links/rechts schaltet im Radio zum vorherigen/nächsten Sender; Suchfeld-Pfeiltasten bleiben für die Cursorbewegung verfügbar.
 - [x] Senderliste bei geöffneter Radio-Ansicht im 30-Minuten-Abstand aktualisieren; beim erneuten Öffnen sofort frisch suchen.
 - [ ] Ausfall-/Fallbackverhalten und Netzwerkausfälle auf realen Mobilfunknetzen testen.
 - [ ] Stream-Codec-Wechsel, HLS, HTTP-Weiterleitungen und längere Wiedergabe auf realer Headunit testen.
