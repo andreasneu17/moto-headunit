@@ -2339,4 +2339,17 @@
 
     <string name="moto_dashboard_headset">HELMET HEADSET</string>
 
+
+    <string name="moto_headset_auto_reconnect_on">AUTOMATIC RECONNECT: ON (ANDROID 17+)</string>
+    <string name="moto_headset_auto_reconnect_off">AUTOMATIC RECONNECT: OFF</string>
+    <string name="moto_headset_association_unavailable">Android companion-device association is not available on this device. Use system Bluetooth settings.</string>
+    <string name="moto_headset_association_waiting">Confirm this headset in the Android companion-device dialog…</string>
+    <string name="moto_headset_association_failed">Could not associate this headset with Moto headUnit</string>
+    <string name="moto_headset_association_cancelled">Headset association was cancelled or not completed</string>
+    <string name="moto_headset_association_required">Android requires a companion-device association before Moto can disconnect this device.</string>
+    <string name="moto_headset_connect_requested">Bluetooth connection requested. Waiting for device status…</string>
+    <string name="moto_headset_disconnect_requested">Bluetooth disconnection requested. Waiting for device status…</string>
+    <string name="moto_headset_connection_request_failed">Android could not start the Bluetooth connection operation. Check Bluetooth and system settings.</string>
+    <string name="moto_headset_system_connection_handoff">Direct connection control is unavailable on this Android version. Continue in system Bluetooth settings.</string>
+
 </resources>
