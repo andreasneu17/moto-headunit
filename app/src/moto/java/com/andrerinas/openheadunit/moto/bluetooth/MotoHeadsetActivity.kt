@@ -385,17 +385,21 @@ class MotoHeadsetActivity : AppCompatActivity() {
             val currentPreferred = preferences.getString(KEY_PREFERRED_ADDRESS, null)
             if (!currentPreferred.equals(device.address, ignoreCase = true)) {
                 stopPresenceObservation()
+                preferences.edit()
+                    .putString(KEY_PREFERRED_ADDRESS, device.address)
+                    // Selecting a different device from the manual connect button must not
+                    // silently turn on API-36 presence monitoring. Use the dedicated toggle.
+                    .putBoolean(
+                        KEY_AUTO_RECONNECT,
+                        MotoHeadsetConnectionPolicy.supportsDirectDeviceConnection(Build.VERSION.SDK_INT)
+                    )
+                    .apply()
             }
-            preferences.edit().putString(KEY_PREFERRED_ADDRESS, device.address).apply()
             if (connected == true) {
                 preferences.edit().putBoolean(KEY_AUTO_RECONNECT, false).apply()
                 stopPresenceObservation()
                 requestDeviceDisconnection(device)
             } else {
-                preferences.edit().putBoolean(
-                    KEY_AUTO_RECONNECT,
-                    MotoHeadsetConnectionPolicy.supportsPresenceObservation(Build.VERSION.SDK_INT)
-                ).apply()
                 requestDeviceConnection(device, automatic = false)
             }
         }, weightParams(1f, start = dp(4)))
