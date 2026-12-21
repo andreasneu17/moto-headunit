@@ -14,6 +14,20 @@ class MotoTripSpeedPolicyTest {
     }
 
     @Test
+    fun acceptsMissingOrSufficientSpeedAccuracy() {
+        assertEquals(72, MotoTripSpeedPolicy.displayableSpeedKmh(20f, null))
+        assertEquals(72, MotoTripSpeedPolicy.displayableSpeedKmh(20f, 5f))
+    }
+
+    @Test
+    fun rejectsInvalidOrPoorSpeedAccuracy() {
+        assertNull(MotoTripSpeedPolicy.displayableSpeedKmh(20f, Float.NaN))
+        assertNull(MotoTripSpeedPolicy.displayableSpeedKmh(20f, Float.POSITIVE_INFINITY))
+        assertNull(MotoTripSpeedPolicy.displayableSpeedKmh(20f, -0.1f))
+        assertNull(MotoTripSpeedPolicy.displayableSpeedKmh(20f, 5.01f))
+    }
+
+    @Test
     fun rejectsInvalidAndImplausibleSpeed() {
         assertNull(MotoTripSpeedPolicy.displayableSpeedKmh(Float.NaN))
         assertNull(MotoTripSpeedPolicy.displayableSpeedKmh(Float.POSITIVE_INFINITY))
