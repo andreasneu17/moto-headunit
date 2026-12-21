@@ -4985,6 +4985,11 @@ class SettingsFragment : Fragment() {
                     }
                     motoHeadsetPreferences.edit().apply {
                         putBoolean("presence_observing", false)
+                        putBoolean("preferred_ble_present", false)
+                        putLong(
+                            "preferred_ble_presence_updated_elapsed",
+                            android.os.SystemClock.elapsedRealtime()
+                        )
                         if (observationStopped) remove("presence_observed_address")
                     }.apply()
                 }
