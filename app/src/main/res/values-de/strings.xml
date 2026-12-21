@@ -2131,4 +2131,11 @@
     <string name="moto_player_track_row">%1$d. %2$s</string>
     <string name="moto_player_service_connecting">Musikdienst wird verbunden …</string>
 
+
+    <string name="moto_player_no_folder">Kein Musikordner ausgewählt</string>
+    <string name="moto_player_folder_unavailable">Der ausgewählte Ordner ist nicht mehr verfügbar</string>
+    <string name="moto_player_folder_no_read_access">Keine Leseberechtigung für diesen Ordner</string>
+    <string name="moto_player_folder_permission_revoked">Der Zugriff auf den Musikordner wurde widerrufen</string>
+    <string name="moto_player_folder_read_error">Der Musikordner konnte nicht vollständig gelesen werden</string>
+
 </resources>
