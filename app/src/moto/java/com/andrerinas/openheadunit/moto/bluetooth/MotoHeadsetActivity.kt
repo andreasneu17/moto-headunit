@@ -607,6 +607,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             if (!disconnectAfter) {
                 preferences.edit().putBoolean(KEY_AUTO_RECONNECT, false).apply()
                 updateAutoReconnectButton()
+                if (connectAfter) openSystemBluetoothSettings()
             } else {
                 openSystemBluetoothSettings()
             }
@@ -617,6 +618,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             if (!disconnectAfter) {
                 preferences.edit().putBoolean(KEY_AUTO_RECONNECT, false).apply()
                 updateAutoReconnectButton()
+                if (connectAfter) openSystemBluetoothSettings()
             } else {
                 openSystemBluetoothSettings()
             }
