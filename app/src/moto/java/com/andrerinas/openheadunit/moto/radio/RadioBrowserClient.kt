@@ -6,6 +6,7 @@ import com.andrerinas.openheadunit.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
+import java.io.Reader
 import java.net.InetAddress
 import java.net.URL
 import java.util.Collections
@@ -276,12 +277,30 @@ internal object RadioBrowserClient {
         try {
             val status = connection.responseCode
             if (status !in 200..299) throw IllegalStateException("Radio Browser HTTP $status")
-            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            if (body.length > MAX_RESPONSE_CHARS) throw IllegalStateException("Radio Browser response too large")
-            return body
+            return connection.inputStream.reader(Charsets.UTF_8).use { reader ->
+                readBounded(reader, MAX_RESPONSE_CHARS)
+            }
         } finally {
             connection.disconnect()
         }
+    }
+
+    internal fun readBounded(reader: Reader, maximumCharacters: Int): String {
+        require(maximumCharacters >= 0) { "maximumCharacters must not be negative" }
+        val result = StringBuilder(minOf(maximumCharacters, 8 * 1024))
+        val buffer = CharArray(8 * 1024)
+        while (true) {
+            val remaining = maximumCharacters - result.length
+            // Read at most one character beyond the limit so oversized responses are detected
+            // without materializing the full response in memory.
+            val count = reader.read(buffer, 0, minOf(buffer.size, remaining + 1))
+            if (count < 0) break
+            if (count > remaining) {
+                throw IllegalStateException("Radio Browser response too large")
+            }
+            result.append(buffer, 0, count)
+        }
+        return result.toString()
     }
 
     private fun trimSearchCache(prefs: android.content.SharedPreferences) {
