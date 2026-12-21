@@ -3011,6 +3011,18 @@ class Settings(private val context: Context) {
         }
     }
 
+    enum class MotoSkin(val storedValue: String) {
+        SUNLIGHT("sunlight"),
+        DARK("dark"),
+        NIGHT("night"),
+        MONOCHROME("monochrome");
+
+        companion object {
+            fun fromStoredValue(value: String?): MotoSkin =
+                values().firstOrNull { it.storedValue == value } ?: DARK
+        }
+    }
+
     enum class AppTheme(val value: Int) {
         AUTOMATIC(0),
         CLEAR(1),
@@ -3119,6 +3131,10 @@ class Settings(private val context: Context) {
     var motoDistanceUnit: MotoDistanceUnit
         get() = MotoDistanceUnit.fromStoredValue(prefs.getString("moto-distance-unit", "km"))
         set(value) { prefs.edit().putString("moto-distance-unit", value.storedValue).apply() }
+
+    var motoSkin: MotoSkin
+        get() = MotoSkin.fromStoredValue(prefs.getString("moto-skin", "dark"))
+        set(value) { prefs.edit().putString("moto-skin", value.storedValue).apply() }
 
     var enableRotary: Boolean
         get() = prefs.getBoolean("enable-rotary", false)
