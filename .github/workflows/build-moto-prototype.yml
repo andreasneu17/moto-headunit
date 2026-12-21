@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - moto-development
+      - moto-integration
     paths:
       - ".github/workflows/build-moto-prototype.yml"
       - "app/**"
@@ -27,14 +28,14 @@ concurrency:
 jobs:
   build:
     name: Build, test and publish Moto debug APK
-    if: github.ref == 'refs/heads/moto-development'
+    if: contains(fromJSON('["refs/heads/moto-development","refs/heads/moto-integration"]'), github.ref)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
       contents: write
 
     steps:
-      - name: Checkout moto-development
+      - name: Checkout selected Moto branch
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
@@ -102,7 +103,7 @@ jobs:
           mapfile -t apks < <(find app/build/outputs/apk/moto/debug -maxdepth 1 -type f -name "*.apk" -print)
           if [ "${#apks[@]}" -ne 1 ]; then
             echo "Expected exactly one Moto debug APK; found ${#apks[@]}." >&2
-            printf '%s\n' "${apks[@]}"
+            printf '%s\\n' "${apks[@]}"
             exit 1
           fi
           apk="${apks[0]}"
@@ -128,11 +129,12 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish latest prototype APK to moto-development
+      - name: Publish latest prototype APK to the source branch
         if: ${{ always() && steps.upload_apk.outcome == 'success' }}
         shell: bash
         env:
           SOURCE_SHA: ${{ github.sha }}
+          SOURCE_BRANCH: ${{ github.ref_name }}
           APK_PATH: ${{ steps.verify.outputs.apk_path }}
           APK_SIZE: ${{ steps.verify.outputs.apk_size }}
           APK_SHA256: ${{ steps.verify.outputs.apk_sha256 }}
@@ -140,9 +142,9 @@ jobs:
         run: |
           set -euo pipefail
           # Build the APK from github.sha, but base the generated-file commit on the
-          # branch's newest tip so README/AI-Studio updates made during the build survive.
-          git fetch origin +refs/heads/moto-development:refs/remotes/origin/moto-development
-          git reset --mixed refs/remotes/origin/moto-development
+          # source branch's newest tip so concurrent documentation changes survive.
+          git fetch origin "+refs/heads/$SOURCE_BRANCH:refs/remotes/origin/$SOURCE_BRANCH"
+          git reset --mixed "refs/remotes/origin/$SOURCE_BRANCH"
           mkdir -p prototype
           max_git_blob_bytes=$((90 * 1024 * 1024))
           if [ "$APK_SIZE" -le "$max_git_blob_bytes" ]; then
@@ -159,7 +161,7 @@ jobs:
 
           {
             printf '%s\\n' '# Moto headUnit prototype build' ''
-            printf '%s\\n' '- Source branch: `moto-development`'
+            printf -- '- Source branch: `%s`\\n' "$SOURCE_BRANCH"
             printf -- '- Source commit: `%s`\\n' "$SOURCE_SHA"
             printf -- '- Workflow run: [%s](%s)\\n' "$GITHUB_RUN_NUMBER" "$RUN_URL"
             printf '%s\\n' '- Variant: `motoDebug` (debug certificate; not a release build)'
@@ -176,7 +178,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git commit -m "build(moto): publish prototype APK"
-            git push origin "HEAD:moto-development"
+            git push origin "HEAD:$SOURCE_BRANCH"
           else
             echo "Prototype output is already up to date."
           fi
