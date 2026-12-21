@@ -31,6 +31,7 @@ import com.andrerinas.openheadunit.main.MainActivity
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.main.SettingsActivity
 import com.andrerinas.openheadunit.moto.trip.MotoTripStore
+import com.andrerinas.openheadunit.moto.trip.MotoTripLocationPolicy
 import com.andrerinas.openheadunit.moto.trip.MotoTripTrackingService
 import com.andrerinas.openheadunit.moto.units.MotoUnitConversion
 import com.andrerinas.openheadunit.utils.BluetoothHelper
@@ -111,10 +112,24 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     private val gpsListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
+            val nowElapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+            val accuracyMeters = if (location.hasAccuracy()) location.accuracy else Float.NaN
+            if (!MotoTripLocationPolicy.isUsableFix(
+                    accuracyMeters = accuracyMeters,
+                    fixElapsedRealtimeNanos = location.elapsedRealtimeNanos,
+                    nowElapsedRealtimeNanos = nowElapsedRealtimeNanos
+                )
+            ) {
+                lastGpsUpdateElapsedRealtime = 0L
+                speedValue.text = "—"
+                gpsStatus.text = "GPS · veralteter oder ungenauer Fix"
+                return
+            }
+
             lastGpsUpdateElapsedRealtime = SystemClock.elapsedRealtime()
             val validatedSpeed = MotoDashboardSpeedPolicy.displayableSpeedKmh(
                 speedMetersPerSecond = if (location.hasSpeed()) location.speed else Float.NaN,
-                accuracyMeters = if (location.hasAccuracy()) location.accuracy else null
+                accuracyMeters = accuracyMeters
             )
             if (validatedSpeed != null) {
                 renderSpeedKmh(validatedSpeed)
