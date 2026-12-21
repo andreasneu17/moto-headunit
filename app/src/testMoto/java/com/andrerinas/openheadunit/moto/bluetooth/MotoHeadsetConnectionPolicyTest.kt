@@ -61,6 +61,25 @@ class MotoHeadsetConnectionPolicyTest {
     }
 
     @Test
+    fun autoReconnectCooldownBoundaryIsInclusiveAndApiGateIsEnforced() {
+        assertFalse(MotoHeadsetConnectionPolicy.shouldAttemptAutoReconnect(
+            apiLevel = 37, enabled = true, hasConnectPermission = true,
+            isAssociated = true, isConnected = false,
+            nowElapsedMillis = 64_999L, lastAttemptElapsedMillis = 35_000L
+        ))
+        assertTrue(MotoHeadsetConnectionPolicy.shouldAttemptAutoReconnect(
+            apiLevel = 37, enabled = true, hasConnectPermission = true,
+            isAssociated = true, isConnected = false,
+            nowElapsedMillis = 65_000L, lastAttemptElapsedMillis = 35_000L
+        ))
+        assertFalse(MotoHeadsetConnectionPolicy.shouldAttemptAutoReconnect(
+            apiLevel = 36, enabled = true, hasConnectPermission = true,
+            isAssociated = true, isConnected = false,
+            nowElapsedMillis = 65_000L, lastAttemptElapsedMillis = 0L
+        ))
+    }
+
+    @Test
     fun autoReconnectRespectsCooldownButAllowsClockResetOrReboot() {
         assertFalse(MotoHeadsetConnectionPolicy.shouldAttemptAutoReconnect(
             apiLevel = 37, enabled = true, hasConnectPermission = true,
