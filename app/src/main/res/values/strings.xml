@@ -2356,4 +2356,20 @@
     <string name="moto_headset_presence_permission_error">Android did not grant permission to monitor the selected companion device</string>
     <string name="moto_headset_presence_unavailable">Background headset presence monitoring is not available on this device</string>
 
+
+    <string name="moto_skin">COCKPIT SKIN</string>
+    <string name="moto_skin_help">Choose the visual profile for the Moto dashboard and its player, radio and headset screens. Sunlight uses the strongest contrast; Night uses dim red accents.</string>
+    <string name="moto_skin_sunlight">Sunlight · maximum contrast</string>
+    <string name="moto_skin_dark">Dark · amber</string>
+    <string name="moto_skin_night">Night · red</string>
+    <string name="moto_skin_monochrome">Monochrome · black and white</string>
+    <string name="moto_quick_access">MOTORCYCLE FEATURES</string>
+    <string name="moto_open">OPEN</string>
+    <string name="moto_settings_music">Local music player</string>
+    <string name="moto_settings_music_summary">Browse music folders on internal storage and SD cards.</string>
+    <string name="moto_settings_radio">Internet radio</string>
+    <string name="moto_settings_radio_summary">Search stations, genres, countries and manage favourites.</string>
+    <string name="moto_settings_headset">Helmet headset / intercom</string>
+    <string name="moto_settings_headset_summary">Select a preferred headset and manage connection options.</string>
+
 </resources>
