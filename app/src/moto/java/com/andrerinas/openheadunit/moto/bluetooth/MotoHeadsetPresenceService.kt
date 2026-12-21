@@ -24,8 +24,9 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
     @SuppressLint("MissingPermission")
     override fun onDevicePresenceEvent(event: DevicePresenceEvent) {
         super.onDevicePresenceEvent(event)
-        if (Build.VERSION.SDK_INT < ANDROID_17_API) return
         if (event.event != DevicePresenceEvent.EVENT_BLE_APPEARED &&
+            event.event != DevicePresenceEvent.EVENT_BLE_DISAPPEARED &&
+            event.event != DevicePresenceEvent.EVENT_BT_CONNECTED &&
             event.event != DevicePresenceEvent.EVENT_BT_DISCONNECTED
         ) return
 
@@ -44,6 +45,26 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
         }
         if (!belongsToPreferred) return
 
+        // Android 16 can report BLE range changes even though direct BluetoothDevice.connect()
+        // is not available until Android 17. Persist the range state for the cockpit either way.
+        val now = SystemClock.elapsedRealtime()
+        when (event.event) {
+            DevicePresenceEvent.EVENT_BLE_APPEARED -> prefs.edit()
+                .putBoolean(KEY_BLE_PRESENT, true)
+                .putLong(KEY_BLE_PRESENCE_UPDATED, now)
+                .apply()
+            DevicePresenceEvent.EVENT_BLE_DISAPPEARED -> prefs.edit()
+                .putBoolean(KEY_BLE_PRESENT, false)
+                .putLong(KEY_BLE_PRESENCE_UPDATED, now)
+                .apply()
+        }
+
+        // API 36 provides presence information only; the public direct connection operation
+        // is available from API 37. Older Android versions keep the system reconnect behavior.
+        if (Build.VERSION.SDK_INT < ANDROID_17_API) return
+        if (event.event != DevicePresenceEvent.EVENT_BLE_APPEARED &&
+            event.event != DevicePresenceEvent.EVENT_BT_DISCONNECTED
+        ) return
         attemptConnect(preferredAddress, prefs)
     }
 
@@ -120,6 +141,8 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
         private const val KEY_PREFERRED_ADDRESS = "preferred_address"
         private const val KEY_AUTO_RECONNECT = "auto_reconnect"
         private const val KEY_LAST_AUTO_ATTEMPT = "last_auto_attempt_elapsed"
+        private const val KEY_BLE_PRESENT = "preferred_ble_present"
+        private const val KEY_BLE_PRESENCE_UPDATED = "preferred_ble_presence_updated_elapsed"
         private const val ANDROID_17_API = 37
     }
 }
