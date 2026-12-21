@@ -362,7 +362,8 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
         controls.addView(button(
             if (connected == true) getString(R.string.moto_headset_disconnect)
-            else getString(R.string.moto_headset_connect)
+            else getString(R.string.moto_headset_connect),
+            primary = true
         ) {
             val currentPreferred = preferences.getString(KEY_PREFERRED_ADDRESS, null)
             if (!currentPreferred.equals(device.address, ignoreCase = true)) {
@@ -759,21 +760,21 @@ class MotoHeadsetActivity : AppCompatActivity() {
         }
     }
 
-    private fun button(label: String, action: () -> Unit): TextView =
+    private fun button(label: String, primary: Boolean = false, action: () -> Unit): TextView =
         TextView(this).apply {
             text = label
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(skin.text)
+            setTextColor(if (primary) skin.accentText else skin.text)
             minHeight = dp(64)
             isClickable = true
             isFocusable = true
-            background = GradientDrawable().apply {
-                setColor(PANEL)
-                cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), BORDER)
-            }
+            background = skin.controlBackground(
+                this@MotoHeadsetActivity,
+                fillColor = if (primary) skin.accent else PANEL,
+                cornerRadiusDp = 12f
+            )
             contentDescription = label
             setOnClickListener { action() }
         }
