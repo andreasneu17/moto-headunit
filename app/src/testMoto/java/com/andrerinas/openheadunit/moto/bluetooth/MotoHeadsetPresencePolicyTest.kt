@@ -39,6 +39,15 @@ class MotoHeadsetPresencePolicyTest {
     }
 
     @Test
+    fun acceptsOnlyTheSavedAssociationWhenOneIsKnown() {
+        assertTrue(MotoHeadsetPresencePolicy.matchesPresenceEventAssociation(42, 42))
+        assertFalse(MotoHeadsetPresencePolicy.matchesPresenceEventAssociation(43, 42))
+        // Older installations do not yet have a saved association ID; address validation
+        // against the current CompanionDeviceManager associations remains the fallback.
+        assertTrue(MotoHeadsetPresencePolicy.matchesPresenceEventAssociation(43, -1))
+    }
+
+    @Test
     fun acceptsPresenceFromCurrentBoot() {
         assertTrue(MotoHeadsetPresencePolicy.isNearby(
             blePresent = true,
