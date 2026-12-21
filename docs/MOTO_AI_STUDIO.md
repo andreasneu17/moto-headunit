@@ -2,7 +2,7 @@
 
 ## Verbindlicher Branch
 
-Für Entwicklung, Vorschau und APK-Prototyp ist ausschließlich `moto-development` vorgesehen. Dieser Branch ist im Repository aktuell auch als **Default Branch** eingestellt. `main` ist nicht das Ziel dieses Workflows und wird durch den Moto-Prototyp-Build nicht verändert.
+Für Entwicklung, Vorschau und APK-Prototyp ist ausschließlich `moto-development` vorgesehen. Dieser Branch ist im Repository aktuell auch als **Default Branch** eingestellt. `main` ist nicht das Ziel dieses Workflows und wird durch den Moto-Prototyp-Build nicht verändert. Das ist absichtlich so gewählt, weil AI Studios offizielle GitHub-Dokumentation zwar Import und Zwei-Wege-Synchronisation beschreibt, aber keine verlässliche freie Branch-Auswahl dokumentiert; Community-Berichte weisen darauf hin, dass die Synchronisierung dem Default-Branch des Repositories folgt. Neue AI-Studio-Imports sollen deshalb immer von diesem Repository-Default ausgehen.
 
 ## Repository in AI Studio öffnen
 
