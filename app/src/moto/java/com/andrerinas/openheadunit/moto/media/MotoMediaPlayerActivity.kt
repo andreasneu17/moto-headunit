@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.moto.media
 
 import android.content.ComponentName
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -59,6 +60,10 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(8, 13, 18)
         window.navigationBarColor = Color.rgb(8, 13, 18)
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         setContentView(buildUi())
         showSavedFolderState()
     }
@@ -111,7 +116,52 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
         }, ContextCompat.getMainExecutor(this))
     }
 
-    private fun buildUi(): View {
+    private fun buildUi(): View =
+        if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            buildLandscapeUi()
+        } else {
+            buildPortraitUi()
+        }
+
+    private fun buildLandscapeUi(): View {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setBackgroundColor(BACKGROUND)
+        }
+
+        val left = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(text("MUSIKPLAYER", 19f, Color.WHITE, true), weightParams(1f))
+        header.addView(button("ZURÜCK") { finish() }, LinearLayout.LayoutParams(dp(104), dp(64)))
+        left.addView(header, LinearLayout.LayoutParams(-1, dp(68)))
+
+        addNowPlayingPanel(left, heightDp = 104)
+        addTransportControls(left, heightDp = 76)
+        root.addView(left, weightParams(1f, end = dp(8)))
+
+        val right = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        statusText = text("Musikordner noch nicht ausgewählt", 13f, MUTED)
+        statusText.gravity = Gravity.CENTER_VERTICAL
+        right.addView(statusText, LinearLayout.LayoutParams(-1, dp(40)))
+        right.addView(button("MUSIKORDNER AUSWÄHLEN") {
+            treePicker.launch(MotoMusicLibrary.selectedTreeUri(this))
+        }, LinearLayout.LayoutParams(-1, dp(64)).apply { bottomMargin = dp(8) })
+        right.addView(text("TITELLISTE", 14f, MUTED, true), LinearLayout.LayoutParams(-1, dp(30)))
+        addTrackList(right)
+        root.addView(right, weightParams(1.15f, start = dp(8)))
+        return root
+    }
+
+    private fun buildPortraitUi(): View {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(12))
@@ -137,35 +187,45 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             bottomMargin = dp(10)
         })
 
+        addNowPlayingPanel(root, heightDp = 94)
+        addTransportControls(root, heightDp = 76)
+        root.addView(text("TITELLISTE", 14f, MUTED, true), LinearLayout.LayoutParams(-1, dp(32)))
+        addTrackList(root)
+        return root
+    }
+
+    private fun addNowPlayingPanel(parent: LinearLayout, heightDp: Int) {
         val nowPlaying = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             background = panelBackground()
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
         }
         titleText = text("Kein Titel ausgewählt", 20f, Color.WHITE, true)
         subtitleText = text("Wähle einen Musikordner und einen Titel", 14f, MUTED)
         nowPlaying.addView(titleText, LinearLayout.LayoutParams(-1, dp(38)))
         nowPlaying.addView(subtitleText, LinearLayout.LayoutParams(-1, dp(32)))
-        root.addView(nowPlaying, LinearLayout.LayoutParams(-1, dp(94)).apply {
+        parent.addView(nowPlaying, LinearLayout.LayoutParams(-1, dp(heightDp)).apply {
+            topMargin = dp(6)
             bottomMargin = dp(8)
         })
+    }
 
+    private fun addTransportControls(parent: LinearLayout, heightDp: Int) {
         val transport = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        transport.addView(button("ZURÜCK") { controller?.seekToPreviousMediaItem() },
+        transport.addView(button("VORHERIGER") { controller?.seekToPreviousMediaItem() },
             weightParams(1f, end = dp(4)))
         playPauseButton = button("PLAY") { togglePlayback() }
-        transport.addView(playPauseButton, weightParams(1.2f, start = dp(4), end = dp(4)))
+        transport.addView(playPauseButton, weightParams(1.1f, start = dp(4), end = dp(4)))
         transport.addView(button("WEITER") { controller?.seekToNextMediaItem() },
             weightParams(1f, start = dp(4)))
-        root.addView(transport, LinearLayout.LayoutParams(-1, dp(76)).apply {
-            bottomMargin = dp(10)
-        })
+        parent.addView(transport, LinearLayout.LayoutParams(-1, dp(heightDp)))
+    }
 
-        root.addView(text("TITELLISTE", 14f, MUTED, true), LinearLayout.LayoutParams(-1, dp(32)))
+    private fun addTrackList(parent: LinearLayout) {
         val scroll = ScrollView(this).apply {
             isFillViewport = false
             clipToPadding = false
@@ -174,8 +234,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
         }
         scroll.addView(trackList)
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        return root
+        parent.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
     }
 
     private fun showSavedFolderState() {
