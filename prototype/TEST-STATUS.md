@@ -51,7 +51,7 @@ The corrected Moto manifest passed the unit-test manifest merge, and the final A
 - `moto-development` is the canonical branch for the committed prototype APK and `BUILD-INFO.md`.
 - Builds on `moto-integration` still produce downloadable workflow artifacts but do not commit generated APK metadata. This prevents generated-file-only commits from making the two development branches drift.
 - After run #58, `moto-integration` was aligned to the exact same head as `moto-development`.
-- Both Moto branches are 452 commits ahead of upstream `main` and 0 commits behind it. Upstream `main` remains unchanged.
+- Both Moto branches remain ahead of upstream `main` with no upstream-only commits. Upstream `main` remains unchanged.
 
 ## General Android variant
 
