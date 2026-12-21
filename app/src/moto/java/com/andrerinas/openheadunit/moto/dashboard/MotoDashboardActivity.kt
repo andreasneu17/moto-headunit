@@ -197,7 +197,9 @@ class MotoDashboardActivity : AppCompatActivity() {
         addTripControls(right, heightDp = 56)
 
         val featureRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        featureRow.addView(infoPanel("MUSIK / RADIO", "In Entwicklung"), weightParams(1f, end = dp(5)))
+        featureRow.addView(actionButton("MUSIKPLAYER", PANEL_LIGHT, Color.WHITE) {
+            startActivity(Intent(this, com.andrerinas.openheadunit.moto.media.MotoMediaPlayerActivity::class.java))
+        }, weightParams(1f, end = dp(5)))
         featureRow.addView(infoPanel("HELM-HEADSET", "System-Pairing"), weightParams(1f, start = dp(5)))
         right.addView(featureRow, LinearLayout.LayoutParams(-1, dp(68)).apply { topMargin = dp(8) })
 
@@ -258,7 +260,9 @@ class MotoDashboardActivity : AppCompatActivity() {
         addTripControls(root, heightDp = 60)
 
         val features = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        features.addView(infoPanel("MUSIK & RADIO", "In Entwicklung"), weightParams(1f, end = dp(6)))
+        features.addView(actionButton("MUSIKPLAYER", PANEL_LIGHT, Color.WHITE) {
+            startActivity(Intent(this, com.andrerinas.openheadunit.moto.media.MotoMediaPlayerActivity::class.java))
+        }, weightParams(1f, end = dp(6)))
         features.addView(infoPanel("HELM-HEADSET", "System-Pairing"), weightParams(1f, start = dp(6)))
         root.addView(features, LinearLayout.LayoutParams(-1, dp(76)).apply { topMargin = dp(8) })
 
@@ -324,7 +328,7 @@ class MotoDashboardActivity : AppCompatActivity() {
         if (snapshot.isRunning) {
             stopGpsUpdates()
             renderSpeedKmh(snapshot.speedKmh)
-            gpsStatus.text = if (speed != null) "GPS · Fahrtmessung aktiv" else "GPS · warte auf Fix"
+            gpsStatus.text = if (snapshot.speedKmh != null) "GPS · Fahrtmessung aktiv" else "GPS · warte auf Fix"
         } else {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED
