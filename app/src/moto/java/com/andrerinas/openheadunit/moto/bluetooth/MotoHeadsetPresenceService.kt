@@ -25,18 +25,41 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
     @SuppressLint("MissingPermission")
     override fun onDevicePresenceEvent(event: DevicePresenceEvent) {
         super.onDevicePresenceEvent(event)
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val storedAssociationId = prefs.getInt(KEY_PRESENCE_ASSOCIATION_ID, -1)
+
+        // EVENT_ASSOCIATION_REMOVED was added in the Android 16 QPR extension. Reflect it so
+        // this source remains buildable with compileSdk 36 while newer system images can clean up.
+        if (isAssociationRemovedEvent(event.event)) {
+            if (MotoHeadsetPresencePolicy.isSavedAssociationRemoval(
+                    eventAssociationId = event.associationId,
+                    storedAssociationId = storedAssociationId
+                )
+            ) {
+                val now = SystemClock.elapsedRealtime()
+                prefs.edit()
+                    .putBoolean(KEY_PRESENCE_OBSERVING, false)
+                    .remove(KEY_PRESENCE_OBSERVED_ADDRESS)
+                    .remove(KEY_PRESENCE_ASSOCIATION_ID)
+                    .putBoolean(KEY_BLE_PRESENT, false)
+                    .putLong(KEY_BLE_PRESENCE_UPDATED, now)
+                    .putLong(KEY_BLE_PRESENCE_BOOT_COUNT, currentBootCount())
+                    .apply()
+                sendBroadcast(Intent(ACTION_BLE_PRESENCE_CHANGED).setPackage(packageName))
+            }
+            return
+        }
+
         if (event.event != DevicePresenceEvent.EVENT_BLE_APPEARED &&
             event.event != DevicePresenceEvent.EVENT_BLE_DISAPPEARED &&
             event.event != DevicePresenceEvent.EVENT_BT_CONNECTED &&
             event.event != DevicePresenceEvent.EVENT_BT_DISCONNECTED
         ) return
 
-        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         if (!prefs.getBoolean(KEY_AUTO_RECONNECT, false) ||
             !prefs.getBoolean(KEY_PRESENCE_OBSERVING, false)
         ) return
         val preferredAddress = prefs.getString(KEY_PREFERRED_ADDRESS, null) ?: return
-        val storedAssociationId = prefs.getInt(KEY_PRESENCE_ASSOCIATION_ID, -1)
         if (!MotoHeadsetPresencePolicy.matchesPresenceEventAssociation(
                 eventAssociationId = event.associationId,
                 storedAssociationId = storedAssociationId
@@ -84,6 +107,16 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
             event.event != DevicePresenceEvent.EVENT_BT_DISCONNECTED
         ) return
         attemptConnect(preferredAddress, prefs)
+    }
+
+    private fun isAssociationRemovedEvent(eventId: Int): Boolean {
+        return try {
+            DevicePresenceEvent::class.java
+                .getField("EVENT_ASSOCIATION_REMOVED")
+                .getInt(null) == eventId
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun currentBootCount(): Long {
