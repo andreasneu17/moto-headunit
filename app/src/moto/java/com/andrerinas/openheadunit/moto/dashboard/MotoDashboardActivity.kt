@@ -5,6 +5,8 @@ import com.andrerinas.openheadunit.moto.theme.MotoSkinPalette
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothDevice
 import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -31,6 +33,7 @@ import com.andrerinas.openheadunit.main.SettingsActivity
 import com.andrerinas.openheadunit.moto.trip.MotoTripStore
 import com.andrerinas.openheadunit.moto.trip.MotoTripTrackingService
 import com.andrerinas.openheadunit.moto.units.MotoUnitConversion
+import com.andrerinas.openheadunit.utils.BluetoothHelper
 import java.util.Locale
 
 /** Motorcycle-first launch shell; the original MainActivity still owns every AA connection path. */
@@ -50,6 +53,10 @@ class MotoDashboardActivity : AppCompatActivity() {
     private lateinit var tripDistanceValue: TextView
     private lateinit var tripDurationValue: TextView
     private lateinit var tripActionButton: TextView
+    private lateinit var headsetButton: TextView
+    private val headsetPreferences by lazy {
+        getSharedPreferences("moto_helmet_settings", MODE_PRIVATE)
+    }
     private var pendingTripStart = false
     private var locationManager: LocationManager? = null
     private var gpsListenerRegistered = false
@@ -88,6 +95,17 @@ class MotoDashboardActivity : AppCompatActivity() {
             }
         }
 
+    private val headsetStateReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: Intent?) {
+            when (intent?.action) {
+                BluetoothAdapter.ACTION_STATE_CHANGED,
+                BluetoothDevice.ACTION_ACL_CONNECTED,
+                BluetoothDevice.ACTION_ACL_DISCONNECTED,
+                BluetoothDevice.ACTION_BOND_STATE_CHANGED -> updateHeadsetShortcut()
+            }
+        }
+    }
+
     private val gpsListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             lastGpsUpdateElapsedRealtime = SystemClock.elapsedRealtime()
@@ -116,11 +134,33 @@ class MotoDashboardActivity : AppCompatActivity() {
         setContentView(buildDashboard())
     }
 
+    override fun onStart() {
+        super.onStart()
+        val filter = android.content.IntentFilter().apply {
+            addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+            addAction(BluetoothDevice.ACTION_ACL_CONNECTED)
+            addAction(BluetoothDevice.ACTION_ACL_DISCONNECTED)
+            addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+        }
+        try {
+            ContextCompat.registerReceiver(
+                this,
+                headsetStateReceiver,
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        } catch (_: IllegalArgumentException) {
+            // The receiver may still be registered after a rapid start transition.
+        }
+        updateHeadsetShortcut()
+    }
+
     override fun onResume() {
         super.onResume()
         clockHandler.removeCallbacks(clockTick)
         clockHandler.post(clockTick)
         updateSpeedUnitLabel()
+        updateHeadsetShortcut()
         ensureGpsPermission()
     }
 
@@ -128,6 +168,15 @@ class MotoDashboardActivity : AppCompatActivity() {
         stopGpsUpdates()
         clockHandler.removeCallbacks(clockTick)
         super.onPause()
+    }
+
+    override fun onStop() {
+        try {
+            unregisterReceiver(headsetStateReceiver)
+        } catch (_: IllegalArgumentException) {
+            // Not registered.
+        }
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -210,8 +259,8 @@ class MotoDashboardActivity : AppCompatActivity() {
         featureRow.addView(actionButton("MUSIKPLAYER", PANEL_LIGHT, skin.text) {
             startActivity(Intent(this, com.andrerinas.openheadunit.moto.media.MotoMediaPlayerActivity::class.java))
         }, weightParams(1f, end = dp(5)))
-        featureRow.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset), PANEL_LIGHT, skin.text) {
-            startActivity(Intent(this, com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
+        featureRow.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_radio), PANEL_LIGHT, skin.text) {
+            startActivity(Intent(this, com.andrerinas.openheadunit.moto.radio.MotoRadioActivity::class.java))
         }, weightParams(1f, start = dp(5)))
         right.addView(featureRow, LinearLayout.LayoutParams(-1, dp(68)).apply { topMargin = dp(8) })
 
@@ -219,9 +268,10 @@ class MotoDashboardActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        bottom.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset), PANEL_LIGHT, skin.text) {
+        headsetButton = actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset), PANEL_LIGHT, skin.text) {
             startActivity(Intent(this, com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
-        }, weightParams(1f, end = dp(5)))
+        }
+        bottom.addView(headsetButton, weightParams(1f, end = dp(5)))
         bottom.addView(actionButton("EINSTELLUNGEN", PANEL_LIGHT, skin.text) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }, weightParams(1f, start = dp(5)))
@@ -275,8 +325,8 @@ class MotoDashboardActivity : AppCompatActivity() {
         features.addView(actionButton("MUSIKPLAYER", PANEL_LIGHT, skin.text) {
             startActivity(Intent(this, com.andrerinas.openheadunit.moto.media.MotoMediaPlayerActivity::class.java))
         }, weightParams(1f, end = dp(6)))
-        features.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_headset_title), PANEL_LIGHT, skin.text) {
-            startActivity(Intent(this, com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
+        features.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_radio), PANEL_LIGHT, skin.text) {
+            startActivity(Intent(this, com.andrerinas.openheadunit.moto.radio.MotoRadioActivity::class.java))
         }, weightParams(1f, start = dp(6)))
         root.addView(features, LinearLayout.LayoutParams(-1, dp(76)).apply { topMargin = dp(8) })
 
@@ -289,14 +339,51 @@ class MotoDashboardActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        bottom.addView(actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset), PANEL_LIGHT, skin.text) {
+        headsetButton = actionButton(getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset), PANEL_LIGHT, skin.text) {
             startActivity(Intent(this, com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
-        }, weightParams(1f, end = dp(6)))
+        }
+        bottom.addView(headsetButton, weightParams(1f, end = dp(6)))
         bottom.addView(actionButton("EINSTELLUNGEN", PANEL_LIGHT, skin.text) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }, weightParams(1f, start = dp(6)))
         root.addView(bottom, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(8) })
         return root
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun updateHeadsetShortcut() {
+        if (!::headsetButton.isInitialized) return
+        val defaultLabel = getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset)
+        if (!BluetoothHelper.canReadPairedDevices(this)) {
+            headsetButton.text = defaultLabel
+            return
+        }
+        val preferredAddress = headsetPreferences.getString("preferred_address", null)
+        if (preferredAddress.isNullOrBlank()) {
+            headsetButton.text = getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset_not_selected)
+            return
+        }
+        val device = try {
+            BluetoothHelper.pairedDevicesOrEmpty(this).firstOrNull {
+                it.address.equals(preferredAddress, ignoreCase = true)
+            }
+        } catch (_: Exception) {
+            null
+        }
+        if (device == null) {
+            headsetButton.text = getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset_not_paired)
+            return
+        }
+        val connected = try {
+            BluetoothHelper.deviceConnectionState(device)
+        } catch (_: Exception) {
+            null
+        }
+        headsetButton.text = when (connected) {
+            true -> getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset_connected)
+            false -> getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset_disconnected)
+            null -> getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset_status_unknown)
+        }
     }
 
     private fun tripMetricPanel(title: String, onValueReady: (TextView) -> Unit): View =
