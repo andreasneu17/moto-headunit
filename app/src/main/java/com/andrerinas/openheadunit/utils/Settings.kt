@@ -2989,6 +2989,28 @@ class Settings(private val context: Context) {
         }
     }
 
+    enum class MotoSpeedUnit(val storedValue: String) {
+        KMH("kmh"),
+        MPH("mph"),
+        KNOTS("knots");
+
+        companion object {
+            fun fromStoredValue(value: String?): MotoSpeedUnit =
+                values().firstOrNull { it.storedValue == value } ?: KMH
+        }
+    }
+
+    enum class MotoDistanceUnit(val storedValue: String) {
+        KILOMETERS("km"),
+        MILES("mi"),
+        NAUTICAL_MILES("nm");
+
+        companion object {
+            fun fromStoredValue(value: String?): MotoDistanceUnit =
+                values().firstOrNull { it.storedValue == value } ?: KILOMETERS
+        }
+    }
+
     enum class AppTheme(val value: Int) {
         AUTOMATIC(0),
         CLEAR(1),
@@ -3089,6 +3111,14 @@ class Settings(private val context: Context) {
         set(theme) {
             prefs.edit().putInt("app-theme", theme.value).apply()
         }
+
+    var motoSpeedUnit: MotoSpeedUnit
+        get() = MotoSpeedUnit.fromStoredValue(prefs.getString("moto-speed-unit", "kmh"))
+        set(value) { prefs.edit().putString("moto-speed-unit", value.storedValue).apply() }
+
+    var motoDistanceUnit: MotoDistanceUnit
+        get() = MotoDistanceUnit.fromStoredValue(prefs.getString("moto-distance-unit", "km"))
+        set(value) { prefs.edit().putString("moto-distance-unit", value.storedValue).apply() }
 
     var enableRotary: Boolean
         get() = prefs.getBoolean("enable-rotary", false)
