@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
@@ -57,6 +58,7 @@ class MotoRadioActivity : AppCompatActivity() {
     private var filterTag = ""
     private var pendingStation: RadioBrowserClient.Station? = null
     private var pendingClickStation: RadioBrowserClient.Station? = null
+    private var queuedStations: Map<String, RadioBrowserClient.Station> = emptyMap()
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val autoRefresh = object : Runnable {
         override fun run() {
@@ -70,6 +72,12 @@ class MotoRadioActivity : AppCompatActivity() {
     }
 
     private val playerListener = object : Player.Listener {
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            val stationId = mediaItem?.mediaId?.removePrefix("radiobrowser:")
+            pendingClickStation = stationId?.let { queuedStations[it] }
+            updateNowPlaying()
+        }
+
         override fun onEvents(player: Player, events: Player.Events) {
             updateNowPlaying()
             if (player.playbackState == Player.STATE_READY) {
@@ -91,6 +99,26 @@ class MotoRadioActivity : AppCompatActivity() {
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         setContentView(buildUi())
         loadStations("")
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            val player = controller
+            if (player != null && player.mediaItemCount > 0) {
+                when (event.keyCode) {
+                    KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        player.seekToPreviousMediaItem()
+                        return true
+                    }
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                        player.seekToNextMediaItem()
+                        return true
+                    }
+                }
+            }
+        }
+        // UP/DOWN and CENTER keep standard focus traversal and station-row activation.
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onStart() {
@@ -415,6 +443,21 @@ class MotoRadioActivity : AppCompatActivity() {
             return
         }
 
+        if (station.streamUrl.startsWith("http://", ignoreCase = true)) {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.moto_radio_unencrypted_title)
+                .setMessage(R.string.moto_radio_unencrypted_message)
+                .setNegativeButton(R.string.moto_radio_cancel, null)
+                .setPositiveButton(R.string.moto_radio_play_anyway) { _, _ ->
+                    startStationPlayback(player, station)
+                }
+                .show()
+        } else {
+            startStationPlayback(player, station)
+        }
+    }
+
+    private fun toMediaItem(station: RadioBrowserClient.Station): MediaItem {
         val itemBuilder = MediaItem.Builder()
             .setMediaId("radiobrowser:${station.uuid}")
             .setUri(station.streamUrl)
@@ -429,29 +472,30 @@ class MotoRadioActivity : AppCompatActivity() {
         if (station.hls || station.streamUrl.contains(".m3u8", ignoreCase = true)) {
             itemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
         }
-        val item = itemBuilder.build()
-
-        if (station.streamUrl.startsWith("http://", ignoreCase = true)) {
-            AlertDialog.Builder(this)
-                .setTitle(R.string.moto_radio_unencrypted_title)
-                .setMessage(R.string.moto_radio_unencrypted_message)
-                .setNegativeButton(R.string.moto_radio_cancel, null)
-                .setPositiveButton(R.string.moto_radio_play_anyway) { _, _ ->
-                    startStationPlayback(player, item, station)
-                }
-                .show()
-        } else {
-            startStationPlayback(player, item, station)
-        }
+        return itemBuilder.build()
     }
 
     private fun startStationPlayback(
         player: MediaController,
-        item: MediaItem,
         station: RadioBrowserClient.Station
     ) {
+        // Keep HTTP stations out of the automatic next/previous queue: each cleartext URL must
+        // get its own explicit confirmation before playback. Secure HTTPS stations form a queue.
+        val secureQueue = stations.filter {
+            it.streamUrl.startsWith("https://", ignoreCase = true)
+        }
+        val queueStations = if (station.streamUrl.startsWith("https://", ignoreCase = true) &&
+            secureQueue.any { it.uuid == station.uuid }
+        ) {
+            secureQueue
+        } else {
+            listOf(station)
+        }
+        val selectedIndex = queueStations.indexOfFirst { it.uuid == station.uuid }.coerceAtLeast(0)
+        queuedStations = queueStations.associateBy { it.uuid }
         pendingClickStation = station
-        player.setMediaItem(item)
+        val queue = queueStations.map(::toMediaItem)
+        player.setMediaItems(queue, selectedIndex, 0L)
         player.prepare()
         player.play()
         nowPlayingText.text = station.name
