@@ -2,7 +2,6 @@ package com.andrerinas.openheadunit.moto.bluetooth
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.bluetooth.BluetoothManager
 import android.companion.CompanionDeviceService
 import android.companion.DevicePresenceEvent
 import android.content.Context
@@ -10,6 +9,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import com.andrerinas.openheadunit.utils.BluetoothHelper
 
 /**
  * System-bound companion service for best-effort headset reconnection.
@@ -63,7 +63,7 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
         ) return
 
         val adapter = try {
-            (getSystemService(BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+            BluetoothHelper.getBluetoothAdapter(this)
         } catch (_: Exception) {
             null
         } ?: return
