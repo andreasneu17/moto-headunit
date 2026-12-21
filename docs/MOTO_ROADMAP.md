@@ -247,6 +247,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 ### Phase 1 – Dashboard und Fahrtmessung
 - [x] Eigenes Dashboard mit großen Bedienelementen (Grundgerüst).
 - [x] GPS-Tacho in km/h.
+- [x] Live-GPS-Tacho zeigt nur Geschwindigkeitswerte bei ausreichender Positionsgenauigkeit (max. 35 m) und plausibler Geschwindigkeit; fehlende oder unplausible Fixes werden als nicht verfügbar angezeigt.
 - [x] Trip-Tracking-Service mit persistenter Tripstrecke und Tripzeit plus kumuliertem Gesamtkilometerzähler und Gesamtfahrzeit; Reset setzt nur die Tripwerte zurück.
 - [x] Kumulative Zähler migrieren vorhandene Tripwerte bei einem Upgrade; laufende Gesamtzeit bleibt auch bei Reset und periodischen Checkpoints korrekt.
 - [x] Reine Zeitberechnung für Snapshot, Pause, Reset und Checkpoint mit Unit-Tests abgesichert.
