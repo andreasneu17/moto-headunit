@@ -1896,10 +1896,12 @@ class HomeFragment : Fragment() {
      */
     fun requestSelectedConnectionStart() {
         val root = view
-        if (root == null || !isResumed) {
+        if (root == null) {
             requestPrimaryAction = true
             return
         }
+        // Post rather than checking isResumed inline: onResume has not completed yet while
+        // this method is called from that callback. The queued work runs after the transition.
         root.post {
             if (isAdded && isResumed && view === root) {
                 requestPrimaryAction = false
