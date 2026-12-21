@@ -3,6 +3,8 @@
     <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE" />
+    <!-- Required for the existing GitHub-flavor offline Self Mode GPS/connection engine. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <!-- Radio Browser includes some HTTP-only stations. MotoRadioActivity asks before playback
          of unencrypted streams; directory requests and normal app traffic use HTTPS. -->
@@ -10,6 +12,16 @@
         android:label="Moto headUnit"
         android:usesCleartextTraffic="true"
         tools:replace="android:label">
+        <!-- Keep the existing Open Headunit offline Self Mode transport in the Moto flavor. -->
+        <service
+            android:name=".aap.DummyVpnService"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+
         <activity android:name=".main.MainActivity" tools:node="merge">
             <intent-filter tools:node="remove">
                 <action android:name="android.intent.action.MAIN" />
