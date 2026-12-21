@@ -34,7 +34,17 @@ class MotoTripTrackingService : Service(), LocationListener {
             if (MotoTripStore.snapshot(this@MotoTripTrackingService).isRunning) {
                 MotoTripStore.checkpoint(this@MotoTripTrackingService)
                 if (!updatesRegistered) ensureLocationUpdates()
-                checkpointHandler.postDelayed(this, CHECKPOINT_INTERVAL_MS)
+                if (MotoTripStore.snapshot(this@MotoTripTrackingService).isRunning) {
+                    checkpointHandler.postDelayed(this, CHECKPOINT_INTERVAL_MS)
+                } else {
+                    stopLocationUpdates()
+                    stopForeground(true)
+                    stopSelf()
+                }
+            } else {
+                stopLocationUpdates()
+                stopForeground(true)
+                stopSelf()
             }
         }
     }
@@ -235,7 +245,7 @@ class MotoTripTrackingService : Service(), LocationListener {
         const val ACTION_START = "com.andrerinas.openheadunit.moto.trip.START"
         const val ACTION_PAUSE = "com.andrerinas.openheadunit.moto.trip.PAUSE"
         const val ACTION_RESET = "com.andrerinas.openheadunit.moto.trip.RESET"
-        private const val ACTION_RESTORE = "com.andrerinas.openheadunit.moto.trip.RESTORE"
+        const val ACTION_RESTORE = "com.andrerinas.openheadunit.moto.trip.RESTORE"
         private const val CHANNEL_ID = "moto_trip_tracking"
         private const val NOTIFICATION_ID = 7104
         private const val LOCATION_INTERVAL_MS = 2_000L
