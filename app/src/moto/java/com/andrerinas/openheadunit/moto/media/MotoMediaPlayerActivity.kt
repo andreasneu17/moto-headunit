@@ -79,6 +79,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
         controller = null
         controllerFuture?.let { MediaController.releaseFuture(it) }
         controllerFuture = null
+        connecting = false
         super.onStop()
     }
 
@@ -95,7 +96,9 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             connecting = false
             try {
                 val connected = future.get()
-                if (isFinishing || isDestroyed) {
+                if (isFinishing || isDestroyed ||
+                    !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+                ) {
                     MediaController.releaseFuture(future)
                     return@addListener
                 }
