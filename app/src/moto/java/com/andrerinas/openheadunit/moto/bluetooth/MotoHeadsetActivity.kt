@@ -61,9 +61,8 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
     private val associationLauncher =
         registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-            val device = pendingAssociationDevice
-            pendingAssociationDevice = null
-            if (result.resultCode == Activity.RESULT_OK && device != null) {
+            if (result.resultCode == Activity.RESULT_OK) {
+                // Keep the pending device until the association check and disconnect request run.
                 completeAssociationForPendingDisconnect()
             } else {
                 pendingAssociationDevice = null
@@ -416,7 +415,11 @@ class MotoHeadsetActivity : AppCompatActivity() {
             statusText.text = getString(R.string.moto_headset_association_waiting)
             manager.associate(request, object : CompanionDeviceManager.Callback() {
                 override fun onDeviceFound(chooserLauncher: IntentSender) {
-                    associationLauncher.launch(IntentSenderRequest.Builder(chooserLauncher).build())
+                    launchAssociationApproval(chooserLauncher)
+                }
+
+                override fun onAssociationPending(intentSender: IntentSender) {
+                    launchAssociationApproval(intentSender)
                 }
 
                 override fun onAssociationCreated(associationInfo: android.companion.AssociationInfo) {
@@ -428,6 +431,15 @@ class MotoHeadsetActivity : AppCompatActivity() {
                     statusText.text = getString(R.string.moto_headset_association_failed)
                 }
             }, Handler(Looper.getMainLooper()))
+        } catch (_: Exception) {
+            pendingAssociationDevice = null
+            statusText.text = getString(R.string.moto_headset_association_failed)
+        }
+    }
+
+    private fun launchAssociationApproval(intentSender: IntentSender) {
+        try {
+            associationLauncher.launch(IntentSenderRequest.Builder(intentSender).build())
         } catch (_: Exception) {
             pendingAssociationDevice = null
             statusText.text = getString(R.string.moto_headset_association_failed)
