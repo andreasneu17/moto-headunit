@@ -39,6 +39,8 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     private lateinit var titleText: TextView
     private lateinit var subtitleText: TextView
     private lateinit var playPauseButton: TextView
+    private lateinit var shuffleButton: TextView
+    private lateinit var repeatButton: TextView
     private lateinit var trackList: LinearLayout
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
@@ -160,6 +162,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
 
         addNowPlayingPanel(left, heightDp = 104)
         addTransportControls(left, heightDp = 76)
+        addPlaybackModeControls(left)
         root.addView(left, weightParams(1f, end = dp(8)))
 
         val right = LinearLayout(this).apply {
@@ -208,6 +211,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
 
         addNowPlayingPanel(root, heightDp = 94)
         addTransportControls(root, heightDp = 76)
+        addPlaybackModeControls(root)
         root.addView(text(getString(R.string.moto_player_track_list), 14f, MUTED, true), LinearLayout.LayoutParams(-1, dp(32)))
         addTrackList(root)
         return root
@@ -242,6 +246,33 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
         transport.addView(button(getString(R.string.moto_player_next)) { controller?.seekToNextMediaItem() },
             weightParams(1f, start = dp(4)))
         parent.addView(transport, LinearLayout.LayoutParams(-1, dp(heightDp)))
+    }
+
+    private fun addPlaybackModeControls(parent: LinearLayout) {
+        val modes = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        shuffleButton = button(getString(R.string.moto_player_shuffle_off)) {
+            val player = controller ?: return@button
+            player.shuffleModeEnabled = !player.shuffleModeEnabled
+            updatePlaybackState()
+        }
+        repeatButton = button(getString(R.string.moto_player_repeat_off)) {
+            val player = controller ?: return@button
+            player.repeatMode = when (player.repeatMode) {
+                Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                else -> Player.REPEAT_MODE_OFF
+            }
+            updatePlaybackState()
+        }
+        modes.addView(shuffleButton, weightParams(1f, end = dp(4)))
+        modes.addView(repeatButton, weightParams(1f, start = dp(4)))
+        parent.addView(modes, LinearLayout.LayoutParams(-1, dp(64)).apply {
+            topMargin = dp(6)
+            bottomMargin = dp(6)
+        })
     }
 
     private fun addTrackList(parent: LinearLayout) {
@@ -364,6 +395,19 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             getString(R.string.moto_player_choose_track)
         }
         playPauseButton.text = getString(if (player.isPlaying) R.string.moto_player_pause else R.string.moto_player_play)
+        if (::shuffleButton.isInitialized) {
+            shuffleButton.text = getString(
+                if (player.shuffleModeEnabled) R.string.moto_player_shuffle_on
+                else R.string.moto_player_shuffle_off
+            )
+        }
+        if (::repeatButton.isInitialized) {
+            repeatButton.text = getString(when (player.repeatMode) {
+                Player.REPEAT_MODE_ALL -> R.string.moto_player_repeat_all
+                Player.REPEAT_MODE_ONE -> R.string.moto_player_repeat_one
+                else -> R.string.moto_player_repeat_off
+            })
+        }
     }
 
     private fun button(label: String, primary: Boolean = false, action: () -> Unit): TextView =
