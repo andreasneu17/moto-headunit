@@ -67,6 +67,33 @@ adb install -r prototype/moto-headunit-prototype.apk
 
 Die Moto-Variante verwendet die Paket-ID `com.andrerinas.headunitrevived.moto` und kann neben der normalen Open-Headunit-Variante installiert werden. Eine Debug-APK ist nicht für die Veröffentlichung bestimmt. Der Prototyp-Workflow hält den Debug-Signaturschlüssel über den GitHub-Actions-Cache möglichst stabil, damit Folgeversionen als Update installierbar bleiben. Wird dieser Cache gelöscht oder läuft er ab und ein neuer Schlüssel entsteht, muss eine bereits installierte Prototyp-Version gegebenenfalls zuvor deinstalliert werden.
 
+
+## Wichtige Grenzen der nativen AI-Studio-Vorschau
+
+Google AI Studio unterscheidet zwischen allgemeinem Build-/Web-Modus und der nativen Android-Vorschau. Die aktuelle Android-spezifische Dokumentation nennt für native Android-Projekte diese Grenzen:
+
+- nur Single-Activity- und Single-Module-Projekte;
+- Kotlin mit Jetpack Compose; XML-Layouts und Java-Oberflächen werden nicht unterstützt;
+- kein NDK und kein nativer C-/C++-Code;
+- der Browser-Emulator stellt Bluetooth nicht bereit, GPS ist nur simuliert und Google Play Services fehlen.
+
+Das bestehende Moto-Projekt erfüllt diese Einschränkungen bewusst nicht: Es besteht aus den Gradle-Modulen `:app` und `:contract`, verwendet die vorhandenen AppCompat-/View-Activities und enthält native C++-Komponenten mit CMake/NDK. Daher ist nicht zugesichert, dass AI Studio die vollständige Moto-App unverändert in seinem nativen Browser-Emulator bauen oder starten kann. Eine Umstellung des produktiven Moto-Codes auf eine künstliche Compose-Einzelmodul-App wäre kein kompatibler Build, sondern eine andere App – sie wird deshalb nicht vorgenommen.
+
+**Verbindlicher Weg für den echten Moto-Prototyp:** GitHub bleibt die Quelle des Android-/Gradle-Projekts, GitHub Actions baut daraus `motoDebug`, und die installierbare APK liegt nach erfolgreichem Workflow unter `prototype/moto-headunit-prototype.apk` sowie als Actions-Artefakt vor. Die APK ist eine eigenständige Debug-App; AI Studio importiert nicht automatisch eine bereits gebaute APK als native Vorschau. Für GPS, Bluetooth/Intercom, Audio und SD-Karten ist ein echtes Android-Gerät bzw. eine Headunit erforderlich.
+
+Die allgemeine [AI-Studio-Build-Dokumentation](https://aistudio.google.com/docs/aistudio-build-mode) beschreibt GitHub-Import und Zwei-Wege-Synchronisation. Die Android-spezifische [Build-Dokumentation](https://aistudio.google.com/docs/aistudio-android) führt zusätzlich auf, dass der Android-Export derzeit nur als ZIP verfügbar ist und GitHub-Export für Android-Projekte noch nicht angeboten wird. Deshalb gilt: Einen bereits funktionierenden GitHub-Link nicht trennen oder durch ein neu erzeugtes AI-Studio-Projekt ersetzen. Für den hier gewünschten Branch-Workflow bleibt `moto-development` maßgeblich; die APK-Erstellung erfolgt unabhängig davon direkt auf diesem Branch.
+
+### Sicherer Arbeitsauftrag für den AI-Studio-Agenten
+
+Beim Prüfen oder Bearbeiten des importierten Repositories soll der Agent:
+
+1. `moto-development` und die vorhandene Android-/Gradle-Struktur beibehalten;
+2. keine neue Compose-App im Repository-Root erzeugen und keine Module, AppCompat-Activities, XML-Ressourcen, CMake-/NDK-Komponenten oder vorhandenen Flavours entfernen;
+3. Änderungen an der echten Android-App im vorhandenen `:app`-Modul vornehmen und Build-Anweisungen aus dieser Datei beachten;
+4. keine APK-Datei als Quellcode behandeln oder die generierte Datei unter `prototype/` überschreiben;
+5. nach Quelländerungen den branchgebundenen Workflow **Build Moto prototype APK** verwenden und das Ergebnis über `prototype/BUILD-INFO.md` prüfen.
+
+
 ## Testgrenzen
 
 Eine erfolgreiche APK-Erstellung bestätigt Kompilierung, Paket-Metadaten und Signatur. Sie ersetzt nicht die Prüfung auf einer echten Motorrad-Headunit. Besonders GPS-Empfang, Bluetooth-Intercom-Profile, Android Auto, Audio-Fokus, SD-Karten-Zugriff, Handschuhbedienung und Display-Ablesbarkeit müssen auf realer Hardware geprüft werden.
