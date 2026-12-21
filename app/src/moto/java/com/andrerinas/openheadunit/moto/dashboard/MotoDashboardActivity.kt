@@ -414,11 +414,27 @@ class MotoDashboardActivity : AppCompatActivity() {
         } catch (_: Exception) {
             null
         }
-        headsetButton.text = when (connected) {
-            true -> getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset_connected)
-            false -> getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset_disconnected)
-            null -> getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset_status_unknown)
+        val bleNearby = isPreferredHeadsetBleNearby()
+        headsetButton.text = when {
+            connected == true ->
+                getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset_connected)
+            bleNearby ->
+                getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset_nearby)
+            connected == false ->
+                getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset_disconnected)
+            else ->
+                getString(com.andrerinas.openheadunit.R.string.moto_dashboard_headset_status_unknown)
         }
+    }
+
+    private fun isPreferredHeadsetBleNearby(): Boolean {
+        if (!headsetPreferences.getBoolean(KEY_AUTO_RECONNECT, false) ||
+            !headsetPreferences.getBoolean(KEY_BLE_PRESENT, false)
+        ) return false
+        val updatedAt = headsetPreferences.getLong(KEY_BLE_PRESENCE_UPDATED, 0L)
+        val now = SystemClock.elapsedRealtime()
+        // elapsedRealtime resets on device reboot; do not show a stale "nearby" state afterwards.
+        return updatedAt > 0L && now >= updatedAt
     }
 
     private fun tripMetricPanel(title: String, onValueReady: (TextView) -> Unit): View =
@@ -709,5 +725,8 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     companion object {
         private const val GPS_STALE_AFTER_MS = 10_000L
+        private const val KEY_AUTO_RECONNECT = "auto_reconnect"
+        private const val KEY_BLE_PRESENT = "preferred_ble_present"
+        private const val KEY_BLE_PRESENCE_UPDATED = "preferred_ble_presence_updated_elapsed"
     }
 }
