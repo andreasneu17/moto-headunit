@@ -1,26 +1,20 @@
 package com.andrerinas.openheadunit.utils
 
+import android.content.Context
 import androidx.annotation.StringRes
 
-/** The Moto companion-presence option is not part of this distribution flavour. */
+/** Moto-only Settings controls are absent from the GitHub distribution flavour. */
 object MotoHeadsetSettingsControl {
     fun isAvailable(): Boolean = false
 
-    @StringRes
-    val nameRes: Int = 0
+    fun openMusicPlayer(context: Context) = Unit
+    fun openInternetRadio(context: Context) = Unit
+    fun openHeadsetManager(context: Context) = Unit
 
-    @StringRes
-    val summaryRes: Int = 0
-
-    @StringRes
-    val helpRes: Int = 0
-
-    @StringRes
-    val skinHelpRes: Int = 0
-
-    @StringRes
-    val speedUnitHelpRes: Int = 0
-
-    @StringRes
-    val distanceUnitHelpRes: Int = 0
+    @StringRes val nameRes: Int = 0
+    @StringRes val summaryRes: Int = 0
+    @StringRes val helpRes: Int = 0
+    @StringRes val skinHelpRes: Int = 0
+    @StringRes val speedUnitHelpRes: Int = 0
+    @StringRes val distanceUnitHelpRes: Int = 0
 }
