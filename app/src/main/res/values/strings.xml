@@ -2372,4 +2372,11 @@
     <string name="moto_settings_headset">Helmet headset / intercom</string>
     <string name="moto_settings_headset_summary">Select a preferred headset and manage connection options.</string>
 
+
+    <string name="moto_dashboard_headset_not_selected">SELECT HELMET HEADSET</string>
+    <string name="moto_dashboard_headset_not_paired">HEADSET NOT PAIRED</string>
+    <string name="moto_dashboard_headset_connected">HELMET CONNECTED</string>
+    <string name="moto_dashboard_headset_disconnected">CONNECT HELMET</string>
+    <string name="moto_dashboard_headset_status_unknown">HEADSET STATUS UNKNOWN</string>
+
 </resources>
