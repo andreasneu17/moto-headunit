@@ -2254,4 +2254,9 @@
     <string name="moto_player_repeat_one">WIEDERHOLEN: TITEL</string>
     <string name="moto_player_repeat_all">WIEDERHOLEN: ALLE</string>
 
+
+    <string name="moto_settings_headset_auto_reconnect">Bevorzugtes Helm-Headset automatisch verbinden</string>
+    <string name="moto_settings_headset_auto_reconnect_summary">Versucht, das ausgewählte Helm-/Intercom-Headset nach einer Bluetooth-Unterbrechung oder bei erneuter Geräteverfügbarkeit wieder zu verbinden.</string>
+    <string name="moto_settings_headset_auto_reconnect_help">Wähle zuerst in den Helm-Headset-Einstellungen ein bevorzugtes gekoppeltes Gerät aus. Auf älteren Android-Versionen verwaltet Android die normale Wiederverbindung. Android 16/17 können die Gerätepräsenz beobachten; Android 17 kann nach deiner bestätigten Companion-Zuordnung eine erneute Verbindung anfordern. Das Verhalten hängt vom Bluetooth-Stack der Headunit und der Headset-Firmware ab.</string>
+
 </resources>
