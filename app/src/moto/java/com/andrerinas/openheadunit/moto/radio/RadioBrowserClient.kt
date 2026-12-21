@@ -20,6 +20,9 @@ import java.util.Locale
  * remain available when a rider temporarily loses mobile coverage.
  */
 internal object RadioBrowserClient {
+    private val searchLock = Any()
+    private var activeSearchCancellation: RadioBrowserSearchCancellation? = null
+
     private const val PREFS = "moto_radio_browser"
     private const val KEY_SERVERS = "servers"
     private const val KEY_SERVERS_TIME = "servers_time"
@@ -99,6 +102,35 @@ internal object RadioBrowserClient {
     )
 
     fun search(context: Context, search: Search): SearchResult {
+        val cancellation = RadioBrowserSearchCancellation()
+        synchronized(searchLock) {
+            activeSearchCancellation?.cancel()
+            activeSearchCancellation = cancellation
+        }
+        return try {
+            search(context, search, cancellation)
+        } finally {
+            synchronized(searchLock) {
+                if (activeSearchCancellation === cancellation) {
+                    activeSearchCancellation = null
+                }
+            }
+        }
+    }
+
+    fun cancelCurrentSearch() {
+        synchronized(searchLock) {
+            activeSearchCancellation?.cancel()
+            activeSearchCancellation = null
+        }
+    }
+
+    private fun search(
+        context: Context,
+        search: Search,
+        cancellation: RadioBrowserSearchCancellation
+    ): SearchResult {
+        cancellation.throwIfCancelled()
         val key = search.cacheKey()
         val queryBuilder = Uri.Builder()
         search.name.trim().takeIf { it.isNotBlank() }?.let {
@@ -121,13 +153,15 @@ internal object RadioBrowserClient {
         val query = queryBuilder.build().encodedQuery.orEmpty()
 
         var lastError: String? = null
-        val servers = serverUrls(context)
+        val servers = serverUrls(context, cancellation)
         val roundRobin = "https://all.api.radio-browser.info"
         val attemptServers = (servers.filterNot { it == roundRobin }.take(MAX_MIRROR_ATTEMPTS) +
             roundRobin).distinct()
         for (server in attemptServers) {
+            cancellation.throwIfCancelled()
             try {
-                val json = getJson("$server/json/stations/search?$query")
+                val json = getJson("$server/json/stations/search?$query", cancellation)
+                cancellation.throwIfCancelled()
                 val stations = parseStations(json)
                 val prefs = preferences(context)
                 val cachePrefix = cacheStorageKey(key)
@@ -138,10 +172,16 @@ internal object RadioBrowserClient {
                 trimSearchCache(prefs)
                 return SearchResult(stations, false, server)
             } catch (error: Exception) {
+                if (cancellation.isCancelled) {
+                    return SearchResult(emptyList(), false, null, "Radio Browser search cancelled")
+                }
                 lastError = error.message
             }
         }
 
+        if (cancellation.isCancelled) {
+            return SearchResult(emptyList(), false, null, "Radio Browser search cancelled")
+        }
         val prefs = preferences(context)
         val cachePrefix = cacheStorageKey(key)
         val cachedJson = prefs.getString("${cachePrefix}_json", null)
@@ -205,7 +245,11 @@ internal object RadioBrowserClient {
         return result
     }
 
-    private fun serverUrls(context: Context): List<String> {
+    private fun serverUrls(
+        context: Context,
+        cancellation: RadioBrowserSearchCancellation? = null
+    ): List<String> {
+        cancellation?.throwIfCancelled()
         val prefs = preferences(context)
         val cached = prefs.getString(KEY_SERVERS, null)
         val cacheAge = System.currentTimeMillis() - prefs.getLong(KEY_SERVERS_TIME, 0L)
@@ -219,6 +263,7 @@ internal object RadioBrowserClient {
         }
 
         val discovered = linkedSetOf<String>()
+        cancellation?.throwIfCancelled()
         try {
             InetAddress.getAllByName("all.api.radio-browser.info").forEach { address ->
                 val host = address.canonicalHostName.lowercase(Locale.ROOT)
@@ -235,8 +280,12 @@ internal object RadioBrowserClient {
         }
 
         if (discovered.isEmpty()) {
+            cancellation?.throwIfCancelled()
             try {
-                val mirrors = getJson("https://all.api.radio-browser.info/json/servers")
+                val mirrors = getJson(
+                    "https://all.api.radio-browser.info/json/servers",
+                    cancellation
+                )
                 for (i in 0 until mirrors.length()) {
                     val host = mirrors.optJSONObject(i)?.optString("name").orEmpty()
                     RadioBrowserServerPolicy.httpsBaseUrl(host)?.let(discovered::add)
@@ -265,9 +314,15 @@ internal object RadioBrowserClient {
         }.distinct()
     }
 
-    private fun getJson(address: String): JSONArray = JSONArray(getBody(address))
+    private fun getJson(
+        address: String,
+        cancellation: RadioBrowserSearchCancellation? = null
+    ): JSONArray = JSONArray(getBody(address, cancellation))
 
-    private fun getBody(address: String): String {
+    private fun getBody(
+        address: String,
+        cancellation: RadioBrowserSearchCancellation? = null
+    ): String {
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 5_000
@@ -276,13 +331,16 @@ internal object RadioBrowserClient {
             setRequestProperty("Accept", "application/json")
             instanceFollowRedirects = true
         }
+        cancellation?.attach(connection)
         try {
+            cancellation?.throwIfCancelled()
             val status = connection.responseCode
             if (status !in 200..299) throw IllegalStateException("Radio Browser HTTP $status")
             return connection.inputStream.reader(Charsets.UTF_8).use { reader ->
                 readBounded(reader, MAX_RESPONSE_CHARS)
             }
         } finally {
+            cancellation?.detach(connection)
             connection.disconnect()
         }
     }
