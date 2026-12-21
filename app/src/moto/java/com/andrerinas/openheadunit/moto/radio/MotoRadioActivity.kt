@@ -1,0 +1,422 @@
+package com.andrerinas.openheadunit.moto.radio
+
+import android.content.ComponentName
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.andrerinas.openheadunit.R
+import com.andrerinas.openheadunit.moto.media.MotoMediaPlaybackService
+import com.google.common.util.concurrent.ListenableFuture
+import java.util.concurrent.ExecutionException
+
+/** Radio Browser station discovery and playback using the shared Moto Media3 session. */
+class MotoRadioActivity : AppCompatActivity() {
+
+    private lateinit var queryInput: EditText
+    private lateinit var statusText: TextView
+    private lateinit var nowPlayingText: TextView
+    private lateinit var stationList: LinearLayout
+    private lateinit var favoritesButton: TextView
+
+    private var stations: List<RadioBrowserClient.Station> = emptyList()
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var controller: MediaController? = null
+    private var connecting = false
+    private var showingFavorites = false
+    private var pendingStation: RadioBrowserClient.Station? = null
+
+    private val playerListener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            updateNowPlaying()
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = Color.rgb(8, 13, 18)
+        window.navigationBarColor = Color.rgb(8, 13, 18)
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        setContentView(buildUi())
+        connectController()
+        loadStations("")
+    }
+
+    override fun onStop() {
+        controller?.removeListener(playerListener)
+        controller = null
+        controllerFuture?.let { MediaController.releaseFuture(it) }
+        controllerFuture = null
+        connecting = false
+        super.onStop()
+    }
+
+    private fun connectController() {
+        if (connecting || controller != null) return
+        connecting = true
+        val token = SessionToken(this, ComponentName(this, MotoMediaPlaybackService::class.java))
+        val future = MediaController.Builder(this, token).buildAsync()
+        controllerFuture = future
+        future.addListener({
+            connecting = false
+            try {
+                val connected = future.get()
+                if (isFinishing || isDestroyed ||
+                    !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+                ) {
+                    MediaController.releaseFuture(future)
+                    return@addListener
+                }
+                controller = connected
+                connected.addListener(playerListener)
+                pendingStation?.let { station ->
+                    pendingStation = null
+                    playStation(station)
+                }
+                updateNowPlaying()
+            } catch (_: ExecutionException) {
+                statusText.text = getString(R.string.moto_radio_player_error)
+            } catch (_: Exception) {
+                statusText.text = getString(R.string.moto_radio_connection_error)
+            }
+        }, ContextCompat.getMainExecutor(this))
+    }
+
+    private fun buildUi(): View =
+        if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            buildLandscapeUi()
+        } else {
+            buildPortraitUi()
+        }
+
+    private fun buildLandscapeUi(): View {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setBackgroundColor(BACKGROUND)
+        }
+
+        val left = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(text(getString(R.string.moto_radio_title), 19f, Color.WHITE, true),
+            weightParams(1f))
+        header.addView(button(getString(R.string.moto_radio_back)) { finish() },
+            LinearLayout.LayoutParams(dp(104), dp(64)))
+        left.addView(header, LinearLayout.LayoutParams(-1, dp(68)))
+        addSearchControls(left, landscape = true)
+        addNowPlaying(left)
+        root.addView(left, weightParams(1f, end = dp(8)))
+
+        val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        right.addView(text(getString(R.string.moto_radio_stations), 14f, MUTED, true),
+            LinearLayout.LayoutParams(-1, dp(32)))
+        addStationList(right)
+        root.addView(right, weightParams(1.15f, start = dp(8)))
+        return root
+    }
+
+    private fun buildPortraitUi(): View {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setBackgroundColor(BACKGROUND)
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(text(getString(R.string.moto_radio_title), 21f, Color.WHITE, true),
+            weightParams(1f))
+        header.addView(button(getString(R.string.moto_radio_back)) { finish() },
+            LinearLayout.LayoutParams(dp(112), dp(64)))
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(68)))
+        addSearchControls(root, landscape = false)
+        addNowPlaying(root)
+        root.addView(text(getString(R.string.moto_radio_stations), 14f, MUTED, true),
+            LinearLayout.LayoutParams(-1, dp(32)))
+        addStationList(root)
+        return root
+    }
+
+    private fun addSearchControls(parent: LinearLayout, landscape: Boolean) {
+        queryInput = EditText(this).apply {
+            setSingleLine(true)
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            setHintTextColor(MUTED)
+            hint = getString(R.string.moto_radio_search_hint)
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            background = panelBackground()
+            setPadding(dp(12), 0, dp(12), 0)
+            setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                    showAllStations()
+                    true
+                } else false
+            }
+        }
+        val searchRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        searchRow.addView(queryInput, weightParams(1f, end = dp(5)))
+        searchRow.addView(button(getString(R.string.moto_radio_search)) {
+            showAllStations()
+        }, LinearLayout.LayoutParams(if (landscape) dp(112) else dp(126), dp(64)))
+        parent.addView(searchRow, LinearLayout.LayoutParams(-1, dp(68)).apply {
+            topMargin = dp(4)
+            bottomMargin = dp(6)
+        })
+
+        val modeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        modeRow.addView(button(getString(R.string.moto_radio_top)) {
+            showingFavorites = false
+            loadStations(queryInput.text?.toString().orEmpty())
+        }, weightParams(1f, end = dp(4)))
+        favoritesButton = button(getString(R.string.moto_radio_favorites)) {
+            showFavorites()
+        }
+        modeRow.addView(favoritesButton, weightParams(1f, start = dp(4)))
+        parent.addView(modeRow, LinearLayout.LayoutParams(-1, dp(64)).apply {
+            bottomMargin = dp(8)
+        })
+    }
+
+    private fun addNowPlaying(parent: LinearLayout) {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = panelBackground()
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+        }
+        nowPlayingText = text(getString(R.string.moto_radio_not_playing), 15f, Color.WHITE, true)
+        panel.addView(nowPlayingText, LinearLayout.LayoutParams(-1, dp(38)))
+        statusText = text(getString(R.string.moto_radio_loading), 12f, MUTED)
+        panel.addView(statusText, LinearLayout.LayoutParams(-1, dp(30)))
+        parent.addView(panel, LinearLayout.LayoutParams(-1, dp(78)).apply {
+            bottomMargin = dp(8)
+        })
+    }
+
+    private fun addStationList(parent: LinearLayout) {
+        val scroll = ScrollView(this).apply {
+            isFillViewport = false
+            clipToPadding = false
+        }
+        stationList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(stationList)
+        parent.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+    }
+
+    private fun showAllStations() {
+        showingFavorites = false
+        loadStations(queryInput.text?.toString().orEmpty())
+    }
+
+    private fun loadStations(query: String) {
+        statusText.text = getString(R.string.moto_radio_loading)
+        Thread {
+            val result = RadioBrowserClient.search(
+                this,
+                RadioBrowserClient.Search(name = query.trim())
+            )
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                stations = result.stations
+                renderStations()
+                statusText.text = when {
+                    result.stations.isEmpty() -> result.error ?: getString(R.string.moto_radio_empty)
+                    result.fromCache -> getString(R.string.moto_radio_offline_cache, result.stations.size)
+                    else -> getString(R.string.moto_radio_results, result.stations.size)
+                }
+            }
+        }.start()
+    }
+
+    private fun showFavorites() {
+        showingFavorites = true
+        stations = RadioBrowserClient.favorites(this)
+        renderStations()
+        statusText.text = getString(R.string.moto_radio_favorites_count, stations.size)
+    }
+
+    private fun renderStations() {
+        stationList.removeAllViews()
+        if (stations.isEmpty()) {
+            stationList.addView(text(getString(R.string.moto_radio_empty), 14f, MUTED),
+                LinearLayout.LayoutParams(-1, dp(64)))
+            return
+        }
+        val favoriteIds = RadioBrowserClient.favorites(this).map { it.uuid }.toSet()
+        stations.forEach { station ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val details = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = panelBackground()
+                setPadding(dp(10), dp(4), dp(8), dp(4))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { playStation(station) }
+            }
+            details.addView(text(station.name, 14f, Color.WHITE, true),
+                LinearLayout.LayoutParams(-1, dp(28)))
+            val metadata = listOf(station.country, station.codec, if (station.bitrate > 0) "${station.bitrate} kbps" else "")
+                .filter { it.isNotBlank() }
+                .joinToString(" · ")
+            details.addView(text(metadata, 11f, MUTED),
+                LinearLayout.LayoutParams(-1, dp(24)))
+            row.addView(details, weightParams(1f, end = dp(4)))
+            row.addView(button(if (station.uuid in favoriteIds) "★" else "☆") {
+                RadioBrowserClient.toggleFavorite(this, station)
+                if (showingFavorites) showFavorites() else renderStations()
+            }, LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginEnd = dp(4) })
+            row.addView(button(getString(R.string.moto_radio_play)) {
+                playStation(station)
+            }, LinearLayout.LayoutParams(dp(84), dp(64)))
+            stationList.addView(row, LinearLayout.LayoutParams(-1, dp(68)).apply {
+                bottomMargin = dp(4)
+            })
+        }
+    }
+
+    private fun playStation(station: RadioBrowserClient.Station) {
+        val player = controller
+        if (player == null) {
+            pendingStation = station
+            statusText.text = getString(R.string.moto_radio_connecting)
+            connectController()
+            return
+        }
+
+        val itemBuilder = MediaItem.Builder()
+            .setMediaId("radiobrowser:${station.uuid}")
+            .setUri(station.streamUrl)
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(station.name)
+                    .setArtist(listOf(station.country, station.language)
+                        .filter { it.isNotBlank() }.joinToString(" · "))
+                    .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
+                    .build()
+            )
+        if (station.hls || station.streamUrl.contains(".m3u8", ignoreCase = true)) {
+            itemBuilder.setMimeType(MimeTypes.APPLICATION_M3U8)
+        }
+        val item = itemBuilder.build()
+
+        if (station.streamUrl.startsWith("http://", ignoreCase = true)) {
+            AlertDialog.Builder(this)
+                .setTitle(R.string.moto_radio_unencrypted_title)
+                .setMessage(R.string.moto_radio_unencrypted_message)
+                .setNegativeButton(R.string.moto_radio_cancel, null)
+                .setPositiveButton(R.string.moto_radio_play_anyway) { _, _ ->
+                    startStationPlayback(player, item, station)
+                }
+                .show()
+        } else {
+            startStationPlayback(player, item, station)
+        }
+    }
+
+    private fun startStationPlayback(
+        player: MediaController,
+        item: MediaItem,
+        station: RadioBrowserClient.Station
+    ) {
+        player.setMediaItem(item)
+        player.prepare()
+        player.play()
+        RadioBrowserClient.countClick(this, station)
+        nowPlayingText.text = station.name
+        statusText.text = getString(R.string.moto_radio_playing)
+    }
+
+    private fun updateNowPlaying() {
+        val item = controller?.currentMediaItem ?: return
+        nowPlayingText.text = item.mediaMetadata.title?.toString()
+            ?: getString(R.string.moto_radio_not_playing)
+    }
+
+    private fun button(label: String, action: () -> Unit): TextView =
+        TextView(this).apply {
+            text = label
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            minHeight = dp(64)
+            isClickable = true
+            isFocusable = true
+            background = GradientDrawable().apply {
+                setColor(PANEL)
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), BORDER)
+            }
+            contentDescription = label
+            setOnClickListener { action() }
+        }
+
+    private fun text(label: String, size: Float, color: Int, bold: Boolean = false) =
+        TextView(this).apply {
+            text = label
+            textSize = size
+            setTextColor(color)
+            gravity = Gravity.CENTER
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+        }
+
+    private fun panelBackground() = GradientDrawable().apply {
+        setColor(PANEL)
+        cornerRadius = dp(14).toFloat()
+        setStroke(dp(1), BORDER)
+    }
+
+    private fun weightParams(weight: Float, start: Int = 0, end: Int = 0) =
+        LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, weight).apply {
+            marginStart = start
+            marginEnd = end
+        }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    companion object {
+        private val BACKGROUND = Color.rgb(8, 13, 18)
+        private val PANEL = Color.rgb(21, 32, 43)
+        private val BORDER = Color.rgb(64, 82, 98)
+        private val MUTED = Color.rgb(164, 179, 191)
+    }
+}
