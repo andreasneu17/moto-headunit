@@ -109,6 +109,8 @@ internal object RadioBrowserClient {
         }
         return try {
             search(context, search, cancellation)
+        } catch (_: java.io.InterruptedIOException) {
+            SearchResult(emptyList(), false, null, "Radio Browser search cancelled")
         } finally {
             synchronized(searchLock) {
                 if (activeSearchCancellation === cancellation) {
