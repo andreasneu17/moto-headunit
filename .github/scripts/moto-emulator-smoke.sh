@@ -12,14 +12,21 @@ if [ "${#apks[@]}" -ne 1 ]; then
   exit 1
 fi
 
-adb install -r "${apks[0]}" | tee smoke/install.txt
-adb shell pm grant "$package" android.permission.ACCESS_FINE_LOCATION
-adb shell am start -W -n "$activity" | tee smoke/start.txt
+echo "Installing APK" | tee -a smoke/progress.txt
+timeout 120s adb install -r "${apks[0]}" | tee smoke/install.txt
+echo "Granting location permission" | tee -a smoke/progress.txt
+timeout 60s adb shell pm grant "$package" android.permission.ACCESS_FINE_LOCATION
+echo "Starting MotoDashboardActivity" | tee -a smoke/progress.txt
+timeout 120s adb shell am start -W -n "$activity" | tee smoke/start.txt
+echo "Waiting for dashboard process" | tee -a smoke/progress.txt
 sleep 8
 
-adb shell dumpsys activity activities > smoke/activities.txt
-adb shell ps > smoke/processes.txt
-adb logcat -d -t 3000 > smoke/logcat.txt
+echo "Collecting activity stack" | tee -a smoke/progress.txt
+timeout 60s adb shell dumpsys activity activities > smoke/activities.txt
+echo "Collecting process list" | tee -a smoke/progress.txt
+timeout 30s adb shell ps > smoke/processes.txt
+echo "Collecting logcat" | tee -a smoke/progress.txt
+timeout 60s adb logcat -d -t 3000 > smoke/logcat.txt
 
 if ! grep -Fq "MotoDashboardActivity" smoke/activities.txt; then
   echo "MotoDashboardActivity is not present in the activity stack." >&2
