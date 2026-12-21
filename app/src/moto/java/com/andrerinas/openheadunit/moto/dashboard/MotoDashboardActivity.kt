@@ -127,9 +127,14 @@ class MotoDashboardActivity : AppCompatActivity() {
             }
 
             lastGpsUpdateElapsedRealtime = SystemClock.elapsedRealtime()
+            val speedAccuracy = if (
+                android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+                location.hasSpeedAccuracy()
+            ) location.speedAccuracyMetersPerSecond else null
             val validatedSpeed = MotoDashboardSpeedPolicy.displayableSpeedKmh(
                 speedMetersPerSecond = if (location.hasSpeed()) location.speed else Float.NaN,
-                accuracyMeters = accuracyMeters
+                accuracyMeters = accuracyMeters,
+                speedAccuracyMetersPerSecond = speedAccuracy
             )
             if (validatedSpeed != null) {
                 renderSpeedKmh(validatedSpeed)
