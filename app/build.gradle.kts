@@ -146,10 +146,15 @@ android {
 
     signingConfigs {
         getByName("debug") {
-            // storeFile = file("../keystore.jkc")
-            // storePassword = property("HEADUNIT_KEYSTORE_PASSWORD") as String
-            // keyAlias = property("HEADUNIT_KEYSTORE_ALIAS") as String
-            // keyPassword = property("HEADUNIT_KEYSTORE_PASSWORD") as String
+            // CI may supply a stable, cached Moto prototype key. Local builds keep the
+            // Android Gradle Plugin's normal per-user debug-key behavior.
+            val motoDebugKeystore = System.getenv("MOTO_DEBUG_KEYSTORE")
+            if (!motoDebugKeystore.isNullOrBlank()) {
+                storeFile = file(motoDebugKeystore)
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
         create("release") {
             val defaultStoreFile = when {
