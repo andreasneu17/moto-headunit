@@ -24,12 +24,19 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.main.MainActivity
 import com.andrerinas.openheadunit.main.SettingsActivity
+import com.andrerinas.openheadunit.moto.trip.MotoTripStore
+import com.andrerinas.openheadunit.moto.trip.MotoTripTrackingService
+import java.util.Locale
 
 /** Motorcycle-first launch shell; the original MainActivity still owns every AA connection path. */
 class MotoDashboardActivity : AppCompatActivity() {
     private lateinit var speedValue: TextView
     private lateinit var gpsStatus: TextView
     private lateinit var clockValue: TextView
+    private lateinit var tripDistanceValue: TextView
+    private lateinit var tripDurationValue: TextView
+    private lateinit var tripActionButton: TextView
+    private var pendingTripStart = false
     private var locationManager: LocationManager? = null
     private var gpsListenerRegistered = false
     private var lastGpsUpdateElapsedRealtime = 0L
@@ -46,13 +53,22 @@ class MotoDashboardActivity : AppCompatActivity() {
                 speedValue.text = "—"
                 gpsStatus.text = "GPS · kein aktueller Fix"
             }
+            refreshTripSummary()
             clockHandler.postDelayed(this, 1_000L)
         }
     }
 
     private val locationPermissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) startGpsUpdates() else {
+            if (granted) {
+                if (pendingTripStart) {
+                    pendingTripStart = false
+                    startTripTracking()
+                } else {
+                    startGpsUpdates()
+                }
+            } else {
+                pendingTripStart = false
                 gpsStatus.text = "GPS-Berechtigung nicht erteilt"
                 speedValue.text = "—"
             }
@@ -169,9 +185,10 @@ class MotoDashboardActivity : AppCompatActivity() {
         right.addView(rightHeader, LinearLayout.LayoutParams(-1, dp(40)))
 
         val tripRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        tripRow.addView(infoPanel("TAGES-KM", "Noch nicht aktiv"), weightParams(1f, end = dp(5)))
-        tripRow.addView(infoPanel("FAHRTZEIT", "Noch nicht aktiv"), weightParams(1f, start = dp(5)))
+        tripRow.addView(tripMetricPanel("FAHRTSTRECKE") { tripDistanceValue = it }, weightParams(1f, end = dp(5)))
+        tripRow.addView(tripMetricPanel("FAHRTZEIT") { tripDurationValue = it }, weightParams(1f, start = dp(5)))
         right.addView(tripRow, LinearLayout.LayoutParams(-1, dp(68)).apply { topMargin = dp(6) })
+        addTripControls(right, heightDp = 56)
 
         val featureRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         featureRow.addView(infoPanel("MUSIK / RADIO", "In Entwicklung"), weightParams(1f, end = dp(5)))
@@ -228,9 +245,10 @@ class MotoDashboardActivity : AppCompatActivity() {
         })
 
         val tripRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        tripRow.addView(infoPanel("TAGESKILOMETER", "Noch nicht aktiv"), weightParams(1f, end = dp(6)))
-        tripRow.addView(infoPanel("FAHRTZEIT", "Noch nicht aktiv"), weightParams(1f, start = dp(6)))
+        tripRow.addView(tripMetricPanel("FAHRTSTRECKE") { tripDistanceValue = it }, weightParams(1f, end = dp(6)))
+        tripRow.addView(tripMetricPanel("FAHRTZEIT") { tripDurationValue = it }, weightParams(1f, start = dp(6)))
         root.addView(tripRow, LinearLayout.LayoutParams(-1, dp(76)))
+        addTripControls(root, heightDp = 60)
 
         val features = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         features.addView(infoPanel("MUSIK & RADIO", "In Entwicklung"), weightParams(1f, end = dp(6)))
@@ -254,6 +272,115 @@ class MotoDashboardActivity : AppCompatActivity() {
         }, weightParams(1f, start = dp(6)))
         root.addView(bottom, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(8) })
         return root
+    }
+
+    private fun tripMetricPanel(title: String, onValueReady: (TextView) -> Unit): View =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = panelBackground()
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            addView(text(title, 12f, MUTED, true))
+            val value = text("0.0 km", 18f, Color.WHITE, true)
+            onValueReady(value)
+            addView(value)
+        }
+
+    private fun addTripControls(parent: LinearLayout, heightDp: Int) {
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        tripActionButton = actionButton("FAHRT STARTEN", PANEL_LIGHT, Color.WHITE) {
+            toggleTripTracking()
+        }
+        controls.addView(tripActionButton, weightParams(1f, end = dp(5)))
+        controls.addView(actionButton("RESET", PANEL_LIGHT, Color.WHITE) {
+            resetTripTracking()
+        }, weightParams(1f, start = dp(5)))
+        parent.addView(controls, LinearLayout.LayoutParams(-1, dp(heightDp)).apply {
+            topMargin = dp(6)
+        })
+    }
+
+    private fun refreshTripSummary() {
+        if (!::tripDistanceValue.isInitialized ||
+            !::tripDurationValue.isInitialized ||
+            !::tripActionButton.isInitialized
+        ) return
+
+        val snapshot = MotoTripStore.snapshot(this)
+        tripDistanceValue.text = String.format(
+            Locale.getDefault(), "%.1f km", snapshot.distanceMeters / 1_000.0
+        )
+        tripDurationValue.text = formatDuration(snapshot.elapsedMillis)
+        tripActionButton.text = if (snapshot.isRunning) "FAHRT PAUSIEREN" else "FAHRT STARTEN"
+
+        if (snapshot.isRunning) {
+            stopGpsUpdates()
+            val speed = snapshot.speedKmh
+            speedValue.text = speed?.toString() ?: "—"
+            gpsStatus.text = if (speed != null) "GPS · Fahrtmessung aktiv" else "GPS · warte auf Fix"
+        } else if (lastGpsUpdateElapsedRealtime > 0L &&
+            SystemClock.elapsedRealtime() - lastGpsUpdateElapsedRealtime > GPS_STALE_AFTER_MS
+        ) {
+            speedValue.text = "—"
+            gpsStatus.text = "GPS · kein aktueller Fix"
+        }
+    }
+
+    private fun formatDuration(durationMillis: Long): String {
+        val totalSeconds = (durationMillis.coerceAtLeast(0L) / 1_000L)
+        val hours = totalSeconds / 3_600L
+        val minutes = (totalSeconds % 3_600L) / 60L
+        val seconds = totalSeconds % 60L
+        return String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, seconds)
+    }
+
+    private fun toggleTripTracking() {
+        val snapshot = MotoTripStore.snapshot(this)
+        if (snapshot.isRunning) {
+            sendTripServiceAction(MotoTripTrackingService.ACTION_PAUSE)
+            refreshTripSummary()
+            return
+        }
+
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingTripStart = true
+            locationPermissionRequest.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            return
+        }
+        startTripTracking()
+    }
+
+    private fun startTripTracking() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            gpsStatus.text = "GPS-Berechtigung nicht erteilt"
+            return
+        }
+        stopGpsUpdates()
+        sendTripServiceAction(MotoTripTrackingService.ACTION_START)
+        refreshTripSummary()
+    }
+
+    private fun resetTripTracking() {
+        sendTripServiceAction(MotoTripTrackingService.ACTION_RESET)
+        refreshTripSummary()
+    }
+
+    private fun sendTripServiceAction(action: String) {
+        val intent = Intent(this, MotoTripTrackingService::class.java).setAction(action)
+        try {
+            ContextCompat.startForegroundService(this, intent)
+        } catch (_: SecurityException) {
+            gpsStatus.text = "GPS-Fahrtmessung darf nicht gestartet werden"
+        } catch (_: IllegalStateException) {
+            gpsStatus.text = "Fahrtmessung kann gerade nicht gestartet werden"
+        }
     }
 
     private fun infoPanel(title: String, value: String): View =
@@ -307,7 +434,12 @@ class MotoDashboardActivity : AppCompatActivity() {
     private fun ensureGpsPermission() {
         val permission = Manifest.permission.ACCESS_FINE_LOCATION
         if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
-            startGpsUpdates()
+            if (MotoTripStore.snapshot(this).isRunning) {
+                stopGpsUpdates()
+                refreshTripSummary()
+            } else {
+                startGpsUpdates()
+            }
         } else {
             gpsStatus.text = "GPS-Berechtigung wird benötigt"
             locationPermissionRequest.launch(permission)
@@ -316,6 +448,7 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     @SuppressLint("MissingPermission")
     private fun startGpsUpdates() {
+        if (MotoTripStore.snapshot(this).isRunning) return
         if (gpsListenerRegistered) return
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED
