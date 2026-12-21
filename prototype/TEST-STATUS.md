@@ -2,6 +2,8 @@
 
 Last checked: 2026-12-21
 
+Temporary branch validation marker: the shared manifest is being checked by the general Android pull-request CI.
+
 ## Latest published prototype
 
 - Canonical publication branch: `moto-development`
