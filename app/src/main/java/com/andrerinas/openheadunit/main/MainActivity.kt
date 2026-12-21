@@ -1229,6 +1229,22 @@ class MainActivity : BaseActivity() {
     private fun handleLaunchIntent(intent: Intent?) {
         if (intent == null) return
 
+        if (intent.getBooleanExtra(EXTRA_MOTO_START_CONNECTION, false)) {
+            intent.removeExtra(EXTRA_MOTO_START_CONNECTION)
+            val navHost = supportFragmentManager.findFragmentById(R.id.main_content)
+                as? androidx.navigation.fragment.NavHostFragment
+            if (navHost?.navController?.currentDestination?.id != R.id.homeFragment) {
+                returnToHomeRoot()
+            }
+            val home = navHost?.childFragmentManager?.fragments
+                ?.filterIsInstance<HomeFragment>()?.firstOrNull()
+            if (home != null) {
+                home.requestSelectedConnectionStart()
+            } else {
+                HomeFragment.requestPrimaryAction = true
+            }
+        }
+
         if (intent.getBooleanExtra(EXTRA_SHOW_DRIVER_SELECTOR, false)) {
             AppLog.i("MainActivity: EXTRA_SHOW_DRIVER_SELECTOR received")
             HomeFragment.requestDriverSelection = true
@@ -1759,6 +1775,7 @@ class MainActivity : BaseActivity() {
         const val LAUNCH_SOURCE_BLUETOOTH = "Bluetooth auto-start"
         const val LAUNCH_SOURCE_USB = "USB auto-start"
         const val EXTRA_SHOW_DRIVER_SELECTOR = "show_driver_selector"
+        const val EXTRA_MOTO_START_CONNECTION = "com.andrerinas.openheadunit.EXTRA_MOTO_START_CONNECTION"
 
         /** Launch sources that mean the app opened itself, with nobody necessarily watching. */
         private val AUTOMATIC_LAUNCH_SOURCES = setOf(
