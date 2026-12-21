@@ -48,6 +48,13 @@ class MotoHeadsetPresencePolicyTest {
     }
 
     @Test
+    fun identifiesOnlyRemovalOfTheSavedAssociation() {
+        assertTrue(MotoHeadsetPresencePolicy.isSavedAssociationRemoval(42, 42))
+        assertFalse(MotoHeadsetPresencePolicy.isSavedAssociationRemoval(43, 42))
+        assertFalse(MotoHeadsetPresencePolicy.isSavedAssociationRemoval(42, -1))
+    }
+
+    @Test
     fun acceptsPresenceFromCurrentBoot() {
         assertTrue(MotoHeadsetPresencePolicy.isNearby(
             blePresent = true,
