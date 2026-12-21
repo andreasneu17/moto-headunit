@@ -247,9 +247,10 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 ### Phase 1 – Dashboard und Fahrtmessung
 - [x] Eigenes Dashboard mit großen Bedienelementen (Grundgerüst).
 - [x] GPS-Tacho in km/h.
-- [x] Trip-Tracking-Service, persistent gespeicherte Strecke und Fahrtdauer, Start/Pause/Reset.
+- [x] Trip-Tracking-Service mit persistenter Tripstrecke und Tripzeit plus kumuliertem Gesamtkilometerzähler und Gesamtfahrzeit; Reset setzt nur die Tripwerte zurück.
 - [x] Filtertests für GPS-Sprünge, Genauigkeit, Bewegungslücken und Stillstandsrauschen.
 - [x] Umschaltung km/h, mph und kn sowie km, mi und NM in der bestehenden Settings-Oberfläche; deutsche und englische Texte.
+- [x] Gesamtkilometer und kumulierte Fahrzeit zusätzlich zu den Werten seit letztem Reset anzeigen; alte Tripdaten beim Upgrade als Startwert übernehmen.
 - [ ] Realgeräte-Tests für Android-Auto-Wechsel, Doze, längere GPS-Ausfälle und Prozessneustarts.
 
 ### Phase 2 – Musikplayer und Fernbedienung
