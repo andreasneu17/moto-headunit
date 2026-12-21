@@ -16,6 +16,12 @@ class RadioBrowserClientTest {
     }
 
     @Test
+    fun readsResponsesAcrossMultipleBufferChunks() {
+        val response = "x".repeat(9_000)
+        assertEquals(response, RadioBrowserClient.readBounded(StringReader(response), response.length))
+    }
+
+    @Test
     fun rejectsResponseAsSoonAsItExceedsCharacterLimit() {
         try {
             RadioBrowserClient.readBounded(StringReader("0123456789"), 9)
