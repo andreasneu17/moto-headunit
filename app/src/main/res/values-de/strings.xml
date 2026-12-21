@@ -2165,4 +2165,13 @@
     <string name="moto_radio_cancel">ABBRECHEN</string>
     <string name="moto_radio_play_anyway">TROTZDEM ABSPIELEN</string>
 
+
+    <string name="moto_radio_filter">FILTER</string>
+    <string name="moto_radio_filter_title">Sendersuche filtern</string>
+    <string name="moto_radio_country_code_hint">Ländercode (z. B. DE, AT, US)</string>
+    <string name="moto_radio_language_hint">Sprache (z. B. german, english)</string>
+    <string name="moto_radio_tag_hint">Genre oder Schlagwort (z. B. rock, jazz, news)</string>
+    <string name="moto_radio_apply_filter">ANWENDEN</string>
+    <string name="moto_radio_clear_filter">FILTER LÖSCHEN</string>
+
 </resources>
