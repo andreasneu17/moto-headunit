@@ -146,8 +146,8 @@ internal object MotoTripStore {
     fun recordLocation(context: Context, location: Location, previous: Location?) {
         val prefs = preferences(context)
         val now = SystemClock.elapsedRealtime()
-        val speed = if (location.hasSpeed() && location.speed.isFinite() && location.speed >= 0f) {
-            (location.speed * 3.6f).roundToLong().toInt().coerceIn(0, 500)
+        val speed = if (location.hasSpeed()) {
+            MotoTripSpeedPolicy.displayableSpeedKmh(location.speed) ?: -1
         } else {
             -1
         }
