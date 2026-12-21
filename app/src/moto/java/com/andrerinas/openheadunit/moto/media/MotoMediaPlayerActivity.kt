@@ -344,6 +344,18 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 MotoMusicLibrary.scan(this)
             } catch (_: InterruptedException) {
                 return@Thread
+            } catch (_: SecurityException) {
+                MotoMusicLibrary.ScanResult(
+                    emptyList(),
+                    null,
+                    getString(R.string.moto_player_folder_permission_revoked)
+                )
+            } catch (_: Exception) {
+                MotoMusicLibrary.ScanResult(
+                    emptyList(),
+                    null,
+                    getString(R.string.moto_player_folder_read_error)
+                )
             }
             runOnUiThread {
                 if (scanThread === worker) scanThread = null
