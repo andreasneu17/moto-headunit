@@ -441,7 +441,11 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             return
         }
         if (index !in tracks.indices) return
-        player.seekTo(index, 0L)
+        // Music and radio share one MediaSession. The current queue may therefore belong to
+        // RadioBrowser; seeking to a local track index would start the station at that position.
+        // Selecting a local track must first replace the shared queue with the scanned library.
+        player.setMediaItems(tracks, index, 0L)
+        player.prepare()
         player.play()
         updatePlaybackState()
     }
