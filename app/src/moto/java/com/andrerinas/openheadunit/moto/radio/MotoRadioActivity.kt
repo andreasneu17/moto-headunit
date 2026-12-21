@@ -58,6 +58,7 @@ class MotoRadioActivity : AppCompatActivity() {
     private var pendingStation: RadioBrowserClient.Station? = null
     private var pendingClickStation: RadioBrowserClient.Station? = null
     private var queuedStations: Map<String, RadioBrowserClient.Station> = emptyMap()
+    private var stationLoadGeneration = 0L
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val autoRefresh = object : Runnable {
         override fun run() {
@@ -315,6 +316,7 @@ class MotoRadioActivity : AppCompatActivity() {
     }
 
     private fun loadStations(query: String) {
+        val requestGeneration = ++stationLoadGeneration
         statusText.text = getString(R.string.moto_radio_loading)
         Thread {
             val result = RadioBrowserClient.search(
@@ -327,7 +329,9 @@ class MotoRadioActivity : AppCompatActivity() {
                 )
             )
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isFinishing || isDestroyed || requestGeneration != stationLoadGeneration) {
+                    return@runOnUiThread
+                }
                 stations = result.stations
                 renderStations()
                 statusText.text = when {
@@ -386,6 +390,7 @@ class MotoRadioActivity : AppCompatActivity() {
     }
 
     private fun showFavorites() {
+        stationLoadGeneration++ // Invalidate any search that is still returning in the background.
         showingFavorites = true
         stations = RadioBrowserClient.favorites(this)
         renderStations()
