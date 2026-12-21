@@ -15,6 +15,15 @@
             android:foregroundServiceType="location"
             android:stopWithTask="false" />
 
+        <service
+            android:name=".moto.media.MotoMediaPlaybackService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+
         <activity android:name=".moto.dashboard.MotoDashboardActivity"
             android:exported="true" android:launchMode="singleTask" android:theme="@style/AppTheme">
             <intent-filter>
