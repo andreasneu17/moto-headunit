@@ -4953,6 +4953,37 @@ class SettingsFragment : Fragment() {
             searchKeywords = "motorcycle helmet intercom bluetooth automatic reconnect preferred headset companion device",
             onCheckedChanged = { isChecked ->
                 motoHeadsetPreferences.edit().putBoolean("auto_reconnect", isChecked).apply()
+                if (!isChecked) {
+                    // The companion service checks this preference before reconnecting. Also stop
+                    // Android's presence observation immediately instead of waiting for the
+                    // headset screen to be opened again.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        try {
+                            val address = motoHeadsetPreferences
+                                .getString("presence_observed_address", null)
+                            val manager = requireContext().getSystemService(
+                                android.companion.CompanionDeviceManager::class.java
+                            )
+                            val association = manager?.myAssociations?.firstOrNull {
+                                it.deviceMacAddress?.toString()
+                                    ?.equals(address, ignoreCase = true) == true
+                            }
+                            if (association != null) {
+                                manager.stopObservingDevicePresence(
+                                    android.companion.ObservingDevicePresenceRequest.Builder()
+                                        .setAssociationId(association.id)
+                                        .build()
+                                )
+                            }
+                        } catch (_: Exception) {
+                            // The preference remains authoritative; cleanup is best effort.
+                        }
+                    }
+                    motoHeadsetPreferences.edit()
+                        .putBoolean("presence_observing", false)
+                        .remove("presence_observed_address")
+                        .apply()
+                }
                 updateSettingsList()
                 if (isChecked) {
                     // Opens the manager so the rider can choose a preferred headset and approve
