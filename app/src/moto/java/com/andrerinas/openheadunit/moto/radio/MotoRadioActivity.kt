@@ -225,7 +225,7 @@ class MotoRadioActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         searchRow.addView(queryInput, weightParams(1f, end = dp(5)))
-        searchRow.addView(button(getString(R.string.moto_radio_search)) {
+        searchRow.addView(button(getString(R.string.moto_radio_search), primary = true) {
             showAllStations()
         }, LinearLayout.LayoutParams(if (landscape) dp(112) else dp(126), dp(64)))
         parent.addView(searchRow, LinearLayout.LayoutParams(-1, dp(68)).apply {
@@ -397,7 +397,7 @@ class MotoRadioActivity : AppCompatActivity() {
                 RadioBrowserClient.toggleFavorite(this, station)
                 if (showingFavorites) showFavorites() else renderStations()
             }, LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginEnd = dp(4) })
-            row.addView(button(getString(R.string.moto_radio_play)) {
+            row.addView(button(getString(R.string.moto_radio_play), primary = true) {
                 playStation(station)
             }, LinearLayout.LayoutParams(dp(84), dp(64)))
             stationList.addView(row, LinearLayout.LayoutParams(-1, dp(68)).apply {
@@ -464,21 +464,21 @@ class MotoRadioActivity : AppCompatActivity() {
             ?: getString(R.string.moto_radio_not_playing)
     }
 
-    private fun button(label: String, action: () -> Unit): TextView =
+    private fun button(label: String, primary: Boolean = false, action: () -> Unit): TextView =
         TextView(this).apply {
             text = label
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(skin.text)
+            setTextColor(if (primary) skin.accentText else skin.text)
             minHeight = dp(64)
             isClickable = true
             isFocusable = true
-            background = GradientDrawable().apply {
-                setColor(PANEL)
-                cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), BORDER)
-            }
+            background = skin.controlBackground(
+                this@MotoRadioActivity,
+                fillColor = if (primary) skin.accent else PANEL,
+                cornerRadiusDp = 14f
+            )
             contentDescription = label
             setOnClickListener { action() }
         }
