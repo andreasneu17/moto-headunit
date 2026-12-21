@@ -1,6 +1,6 @@
 # Moto headUnit – prototype build
 
-This directory contains the latest installable Moto debug prototype produced from the `moto-development` branch.
+This directory contains the latest installable Moto debug prototype produced from the `moto-integration` branch.
 
 After a successful **Build Moto prototype APK** workflow run:
 
