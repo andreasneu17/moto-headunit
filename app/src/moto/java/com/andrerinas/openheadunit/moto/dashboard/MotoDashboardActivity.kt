@@ -147,7 +147,9 @@ class MotoDashboardActivity : AppCompatActivity() {
                 this,
                 headsetStateReceiver,
                 filter,
-                ContextCompat.RECEIVER_NOT_EXPORTED
+                // Bluetooth broadcasts may originate from the privileged Bluetooth process,
+                // not the framework system UID. The receiver only refreshes real adapter state.
+                ContextCompat.RECEIVER_EXPORTED
             )
         } catch (_: IllegalArgumentException) {
             // The receiver may still be registered after a rapid start transition.
