@@ -4885,6 +4885,63 @@ class SettingsFragment : Fragment() {
     private fun addMotoUnitSettings(items: MutableList<SettingItem>, motoSettings: Settings) {
         items.add(SettingItem.CategoryHeader("moto", R.string.category_moto))
 
+        val skins = Settings.MotoSkin.values()
+        val skinLabels = skins.map { skin ->
+            getString(when (skin) {
+                Settings.MotoSkin.SUNLIGHT -> R.string.moto_skin_sunlight
+                Settings.MotoSkin.DARK -> R.string.moto_skin_dark
+                Settings.MotoSkin.NIGHT -> R.string.moto_skin_night
+                Settings.MotoSkin.MONOCHROME -> R.string.moto_skin_monochrome
+            })
+        }.toTypedArray()
+        val currentSkinIndex = skins.indexOf(motoSettings.motoSkin).coerceAtLeast(0)
+        items.add(SettingItem.SettingEntry(
+            stableId = "motoSkin",
+            nameResId = R.string.moto_skin,
+            helpResId = R.string.moto_skin_help,
+            value = skinLabels[currentSkinIndex],
+            searchKeywords = "moto theme skin sunlight sunlight readable high contrast night red monochrome black white",
+            onClick = {
+                MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
+                    .setTitle(R.string.moto_skin)
+                    .setSingleChoiceItems(skinLabels, currentSkinIndex) { dialog, which ->
+                        motoSettings.motoSkin = skins[which]
+                        dialog.dismiss()
+                        updateSettingsList()
+                    }
+                    .show()
+            }
+        ))
+
+        items.add(SettingItem.SubHeader("motoQuickAccess", R.string.moto_quick_access))
+        addMotoScreenEntry(
+            items,
+            "motoMusicPlayer",
+            R.string.moto_settings_music,
+            R.string.moto_settings_music_summary,
+            "music player mp3 flac sd card local audio"
+        ) {
+            startActivity(Intent(requireContext(), com.andrerinas.openheadunit.moto.media.MotoMediaPlayerActivity::class.java))
+        }
+        addMotoScreenEntry(
+            items,
+            "motoInternetRadio",
+            R.string.moto_settings_radio,
+            R.string.moto_settings_radio_summary,
+            "internet radio station radio browser favourites"
+        ) {
+            startActivity(Intent(requireContext(), com.andrerinas.openheadunit.moto.radio.MotoRadioActivity::class.java))
+        }
+        addMotoScreenEntry(
+            items,
+            "motoHelmetHeadset",
+            R.string.moto_settings_headset,
+            R.string.moto_settings_headset_summary,
+            "helmet intercom bluetooth headset pairing connect disconnect"
+        ) {
+            startActivity(Intent(requireContext(), com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetActivity::class.java))
+        }
+
         val speedUnits = Settings.MotoSpeedUnit.values()
         val speedLabels = speedUnits.map { unit ->
             getString(when (unit) {
@@ -4937,6 +4994,24 @@ class SettingsFragment : Fragment() {
                     }
                     .show()
             }
+        ))
+    }
+
+    private fun addMotoScreenEntry(
+        items: MutableList<SettingItem>,
+        stableId: String,
+        nameResId: Int,
+        descriptionResId: Int,
+        searchKeywords: String,
+        action: () -> Unit
+    ) {
+        items.add(SettingItem.SettingEntry(
+            stableId = stableId,
+            nameResId = nameResId,
+            descriptionResId = descriptionResId,
+            value = getString(R.string.moto_open),
+            searchKeywords = searchKeywords,
+            onClick = { action() }
         ))
     }
 
