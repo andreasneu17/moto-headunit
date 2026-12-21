@@ -58,9 +58,6 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
 
         val now = SystemClock.elapsedRealtime()
         val previousAttempt = prefs.getLong(KEY_LAST_AUTO_ATTEMPT, 0L)
-        if (previousAttempt > 0L && now >= previousAttempt &&
-            now - previousAttempt < AUTO_RECONNECT_COOLDOWN_MS
-        ) return
 
         val adapter = try {
             BluetoothHelper.getBluetoothAdapter(this)
@@ -86,7 +83,16 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
         } catch (_: Exception) {
             false
         }
-        if (isConnected) return
+        if (!MotoHeadsetConnectionPolicy.shouldAttemptAutoReconnect(
+                apiLevel = Build.VERSION.SDK_INT,
+                enabled = prefs.getBoolean(KEY_AUTO_RECONNECT, false),
+                hasConnectPermission = true,
+                isAssociated = true,
+                isConnected = isConnected,
+                nowElapsedMillis = now,
+                lastAttemptElapsedMillis = previousAttempt
+            )
+        ) return
 
         // Persist the attempt before calling Android so repeated presence events cannot create
         // a rapid reconnect loop if the remote headset is still out of range.
@@ -115,6 +121,5 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
         private const val KEY_AUTO_RECONNECT = "auto_reconnect"
         private const val KEY_LAST_AUTO_ATTEMPT = "last_auto_attempt_elapsed"
         private const val ANDROID_17_API = 37
-        private const val AUTO_RECONNECT_COOLDOWN_MS = 30_000L
     }
 }
