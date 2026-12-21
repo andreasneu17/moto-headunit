@@ -1,4 +1,4 @@
-# Open Headunit
+# Moto headUnit (Open Headunit fork)
 
 <a href='https://play.google.com/store/apps/details?id=com.andrerinas.headunitrevived'><img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png' width="200"/></a>
 <a href='http://www.amazon.com/gp/mas/dl/android?p=com.andrerinas.headunitrevived'><img alt='Available at Amazon Appstore' src='https://images-na.ssl-images-amazon.com/images/G/01/mobile-apps/devportal2/res/images/amazon-appstore-badge-english-black.png' width="200"/></a>
@@ -13,6 +13,18 @@ Open Headunit is an Android app that allows you to turn your Android tablet or p
 https://github.com/mikereidis/headunit
 
 It runs on Android 4.1 and newer (Android 5.0 and newer for the Play Store build). Besides the stores above, you can download APKs from the [Releases page](https://github.com/andreknieriem/open-headunit/releases).
+
+## Moto headUnit edition
+
+This fork adds a motorcycle-first launcher and dashboard while retaining the original Open Headunit connection engine. The Moto build is a separate install (application ID suffix `.moto`) and requires Android 6.0 / API 23 or newer. The first cockpit increment currently provides a live GPS speed display and hands connection requests to the existing USB/Wi-Fi/Self Mode flow. Trip recording, the local music player, Internet radio, dedicated headset management and the full glove-friendly skin system are still being developed.
+
+Build the Moto debug APK with:
+
+```bash
+./gradlew :app:assembleMotoDebug
+```
+
+The standard upstream-derived builds remain available through `assembleGithubDebug` and `assemblePlaystoreDebug`. See [the Moto architecture and roadmap](docs/MOTO_ROADMAP.md) for the branch model and implementation phases.
 
 **Contents:** [How to use](#how-to-use) · [Apple CarPlay (Experimental)](#apple-carplay-experimental) · [Known Issues](#known-issues) · [Planned](#planned) · [Changelog](#changelog) · [Contributing](#contributing)
 
