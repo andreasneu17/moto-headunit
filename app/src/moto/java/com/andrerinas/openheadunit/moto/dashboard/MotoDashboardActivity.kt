@@ -20,6 +20,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.main.MainActivity
@@ -375,18 +376,34 @@ class MotoDashboardActivity : AppCompatActivity() {
     }
 
     private fun resetTripTracking() {
-        if (MotoTripStore.snapshot(this).isRunning) {
-            sendTripServiceAction(MotoTripTrackingService.ACTION_RESET)
-        } else {
-            MotoTripStore.reset(this)
-        }
-        refreshTripSummary()
+        AlertDialog.Builder(this)
+            .setTitle("Fahrtzähler zurücksetzen?")
+            .setMessage("Fahrtstrecke und Fahrtdauer werden auf null gesetzt.")
+            .setNegativeButton("Abbrechen", null)
+            .setPositiveButton("Zurücksetzen") { _, _ ->
+                if (MotoTripStore.snapshot(this).isRunning) {
+                    sendTripServiceAction(MotoTripTrackingService.ACTION_RESET)
+                } else {
+                    MotoTripStore.reset(this)
+                }
+                refreshTripSummary()
+            }
+            .show()
     }
 
     private fun sendTripServiceAction(action: String) {
         val intent = Intent(this, MotoTripTrackingService::class.java).setAction(action)
         try {
-            ContextCompat.startForegroundService(this, intent)
+            // Only actions that will immediately promote to a location FGS use
+            // startForegroundService. Pause is a short operation; reset is delivered
+            // to an already-running FGS or handled briefly while this Activity is visible.
+            if (action == MotoTripTrackingService.ACTION_START ||
+                action == MotoTripTrackingService.ACTION_RESTORE
+            ) {
+                ContextCompat.startForegroundService(this, intent)
+            } else {
+                startService(intent)
+            }
         } catch (_: SecurityException) {
             gpsStatus.text = "GPS-Fahrtmessung darf nicht gestartet werden"
         } catch (_: IllegalStateException) {
@@ -447,6 +464,7 @@ class MotoDashboardActivity : AppCompatActivity() {
         if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
             if (MotoTripStore.snapshot(this).isRunning) {
                 stopGpsUpdates()
+                sendTripServiceAction(MotoTripTrackingService.ACTION_RESTORE)
                 refreshTripSummary()
             } else {
                 startGpsUpdates()
