@@ -5,7 +5,7 @@ import java.util.Locale
 
 /** Accept only canonical HTTPS hosts belonging to the public Radio Browser API. */
 internal object RadioBrowserServerPolicy {
-    private val allowedHost = Regex("[a-z0-9-]+\\.api\\.radio-browser\\.info")
+    private val allowedHost = Regex("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.api\\.radio-browser\\.info")
 
     fun httpsBaseUrl(host: String): String? {
         val normalized = host.trim().lowercase(Locale.ROOT)
