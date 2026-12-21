@@ -65,6 +65,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) {
                 renderDevices()
+                synchronizeReconnectPreference()
             } else {
                 statusText.text = getString(R.string.moto_headset_permission_required)
                 renderPermissionPrompt()
