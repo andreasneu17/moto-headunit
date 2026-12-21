@@ -106,7 +106,7 @@ jobs:
           mapfile -t apks < <(find app/build/outputs/apk/moto/debug -maxdepth 1 -type f -name "*.apk" -print)
           if [ "${#apks[@]}" -ne 1 ]; then
             echo "Expected exactly one Moto debug APK; found ${#apks[@]}." >&2
-            printf '%s\\n' "${apks[@]}"
+            printf '%s\n' "${apks[@]}"
             exit 1
           fi
           apk="${apks[0]}"
@@ -116,9 +116,11 @@ jobs:
           grep -F "package: name='com.andrerinas.headunitrevived.moto'" build-moto-apk-badging.txt
           grep -F "application-label:'Moto headUnit'" build-moto-apk-badging.txt
           "$apksigner" verify --verbose "$apk"
-          echo "apk_path=$apk" >> "$GITHUB_OUTPUT"
-          echo "apk_size=$(stat -c '%s' "$apk")" >> "$GITHUB_OUTPUT"
-          echo "apk_sha256=$(sha256sum "$apk" | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+          {
+            printf 'apk_path=%s\n' "$apk"
+            printf 'apk_size=%s\n' "$(stat -c '%s' "$apk")"
+            printf 'apk_sha256=%s\n' "$(sha256sum "$apk" | awk '{print $1}')"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Upload installable Moto prototype APK
         id: upload_apk
@@ -163,17 +165,17 @@ jobs:
           fi
 
           {
-            printf '%s\\n' '# Moto headUnit prototype build' ''
-            printf -- '- Source branch: `%s`\\n' "$SOURCE_BRANCH"
-            printf -- '- Source commit: `%s`\\n' "$SOURCE_SHA"
-            printf -- '- Workflow run: [%s](%s)\\n' "$GITHUB_RUN_NUMBER" "$RUN_URL"
-            printf '%s\\n' '- Variant: `motoDebug` (debug certificate; not a release build)'
-            printf '%s\\n' '- Package: `com.andrerinas.headunitrevived.moto`'
-            printf -- '- APK size: `%s` bytes\\n' "$APK_SIZE"
-            printf -- '- SHA-256: `%s`\\n' "$APK_SHA256"
-            printf -- '- Result: %s\\n' "$apk_status"
-            printf '%s\\n' '- Artifact retention: 30 days in GitHub Actions.' ''
-            printf '%s\\n' 'Install/preview instructions are in [README.md](README.md).'
+            printf '%s\n' '# Moto headUnit prototype build' ''
+            printf -- '- Source branch: %s\n' "$SOURCE_BRANCH"
+            printf -- '- Source commit: %s\n' "$SOURCE_SHA"
+            printf -- '- Workflow run: [%s](%s)\n' "$GITHUB_RUN_NUMBER" "$RUN_URL"
+            printf '%s\n' '- Variant: motoDebug (debug certificate; not a release build)'
+            printf '%s\n' '- Package: com.andrerinas.headunitrevived.moto'
+            printf -- '- APK size: %s bytes\n' "$APK_SIZE"
+            printf -- '- SHA-256: %s\n' "$APK_SHA256"
+            printf -- '- Result: %s\n' "$apk_status"
+            printf '%s\n' '- Artifact retention: 30 days in GitHub Actions.' ''
+            printf '%s\n' 'Install/preview instructions are in [README.md](README.md).'
           } > prototype/BUILD-INFO.md
 
           git add prototype/BUILD-INFO.md
