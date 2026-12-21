@@ -2,31 +2,38 @@
 
 Last checked: 2026-12-21
 
-## Published prototype
+## Latest published prototype
 
 - Development branch: `moto-development`
-- APK source commit: `5566d708a78167223920de5b202565039a65810e`
-- Workflow run: [#21 – Build Moto prototype APK](https://github.com/andreasneu17/moto-headunit/actions/runs/50713329117)
+- Source commit: `7fcdf0fa7d09e602ad7ccb5181b25d7b015eb687`
+- Workflow run: [#23 – Build Moto prototype APK](https://github.com/andreasneu17/moto-headunit/actions/runs/50715322958)
 - APK: [prototype/moto-headunit-prototype.apk](./moto-headunit-prototype.apk)
 - Package: `com.andrerinas.headunitrevived.moto`
-- Size: 52,056,424 bytes
-- SHA-256: `3790e454225896a99a58a03306e7812ae8b2b508436334965c5b3628266c41d5`
+- Size: 52,056,497 bytes
+- SHA-256: `992d07eb8477bfd07c60ad5061f32be7564f1afeab4988a80a7b5c3f8c20046e`
+- Build info: [BUILD-INFO.md](BUILD-INFO.md)
 
 ## CI result
 
-The APK assembly, package/launcher verification, signature verification and artifact upload all completed successfully.
+The latest workflow completed successfully. All steps passed:
 
-The complete Moto unit-test task ran 7,484 tests; one test failed:
+1. Android toolchain setup
+2. Moto debug APK assembly
+3. Moto unit tests
+4. APK package, launcher and signature verification
+5. Artifact upload
+6. Publication of the APK into this development branch
 
-`SettingsStringLimitsTest > every help and summary key a row uses exists in every locale`
+The previous locale/resource test failure was fixed by isolating Moto-only headset-presence setting resources behind flavour-specific implementations. The latest Moto unit-test step is green; the earlier failure is historical and no longer blocks the prototype.
 
-This is a locale/resource consistency failure, not an APK compilation or signing failure. The available job log identifies the failing test and source line but does not include the full list of missing locale keys. Do not mark the test suite as passing until the exact missing translations are identified and corrected.
+## Remaining validation outside CI
 
-## Next quality gate
+A successful CI run does not replace testing on a physical motorcycle display or Android head unit. The following still require device validation:
 
-1. Retrieve the detailed JUnit failure report (including the missing locale/key list).
-2. Correct the missing resource entries in the appropriate flavour/locale resource files without exposing Moto-only strings to other distributions.
-3. Run `./gradlew :app:testMotoDebugUnitTest` and require all tests to pass.
-4. Rebuild and install-test the resulting APK on Android hardware; CI cannot validate GPS, Bluetooth/intercom, audio focus, gloves or sunlight readability.
+- GPS fix quality, speed stability and stale-fix handling
+- Bluetooth helmet/intercom presence and reconnection behavior
+- Audio focus, media controls and navigation prompts
+- Touch targets with gloves, vibration and sunlight readability
+- Portrait/landscape layouts and thermal/performance behavior
 
-The current APK remains available for early inspection, but it is a debug prototype and has not passed the complete unit-test gate.
+The APK is a debug prototype, not a production or Play Store release. Keep all work on `moto-development`; do not publish to `main` as part of prototype iteration.
