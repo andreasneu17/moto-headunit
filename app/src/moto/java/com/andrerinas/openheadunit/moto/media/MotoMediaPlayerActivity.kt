@@ -1,0 +1,303 @@
+package com.andrerinas.openheadunit.moto.media
+
+import android.content.ComponentName
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import java.util.concurrent.ExecutionException
+
+/** Full-screen, glove-friendly control surface for the Moto local music player. */
+class MotoMediaPlayerActivity : AppCompatActivity() {
+
+    private lateinit var statusText: TextView
+    private lateinit var titleText: TextView
+    private lateinit var subtitleText: TextView
+    private lateinit var playPauseButton: TextView
+    private lateinit var trackList: LinearLayout
+
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var controller: MediaController? = null
+    private var tracks: List<MediaItem> = emptyList()
+    private var connecting = false
+
+    private val treePicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
+            if (uri != null) {
+                if (MotoMusicLibrary.saveSelectedTree(this, uri)) {
+                    statusText.text = "Musikordner wird eingelesen …"
+                    scanSelectedFolder()
+                } else {
+                    statusText.text = "Der Ordnerzugriff konnte nicht dauerhaft gespeichert werden"
+                }
+            }
+        }
+
+    private val playerListener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) {
+            updatePlaybackState()
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = Color.rgb(8, 13, 18)
+        window.navigationBarColor = Color.rgb(8, 13, 18)
+        setContentView(buildUi())
+        showSavedFolderState()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        connectController()
+    }
+
+    override fun onStop() {
+        controller?.removeListener(playerListener)
+        controller = null
+        controllerFuture?.let { MediaController.releaseFuture(it) }
+        controllerFuture = null
+        super.onStop()
+    }
+
+    private fun connectController() {
+        if (connecting || controller != null) return
+        connecting = true
+        val token = SessionToken(
+            this,
+            ComponentName(this, MotoMediaPlaybackService::class.java)
+        )
+        val future = MediaController.Builder(this, token).buildAsync()
+        controllerFuture = future
+        future.addListener({
+            connecting = false
+            try {
+                val connected = future.get()
+                if (isFinishing || isDestroyed) {
+                    MediaController.releaseFuture(future)
+                    return@addListener
+                }
+                controller = connected
+                connected.addListener(playerListener)
+                updatePlaybackState()
+                if (tracks.isEmpty() && MotoMusicLibrary.selectedTreeUri(this) != null) {
+                    scanSelectedFolder()
+                }
+            } catch (_: ExecutionException) {
+                statusText.text = "Musikdienst konnte nicht gestartet werden"
+            } catch (_: Exception) {
+                statusText.text = "Verbindung zum Musikplayer fehlgeschlagen"
+            }
+        }, ContextCompat.getMainExecutor(this))
+    }
+
+    private fun buildUi(): View {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            setBackgroundColor(BACKGROUND)
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(text("MUSIKPLAYER", 21f, Color.WHITE, true), weightParams(1f))
+        header.addView(button("ZURÜCK") { finish() }, LinearLayout.LayoutParams(dp(112), dp(64)))
+        root.addView(header, LinearLayout.LayoutParams(-1, dp(68)))
+
+        statusText = text("Musikordner noch nicht ausgewählt", 14f, MUTED)
+        statusText.gravity = Gravity.CENTER_VERTICAL
+        root.addView(statusText, LinearLayout.LayoutParams(-1, dp(48)))
+
+        root.addView(button("MUSIKORDNER AUSWÄHLEN") {
+            treePicker.launch(MotoMusicLibrary.selectedTreeUri(this))
+        }, LinearLayout.LayoutParams(-1, dp(72)).apply {
+            topMargin = dp(6)
+            bottomMargin = dp(10)
+        })
+
+        val nowPlaying = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            background = panelBackground()
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        titleText = text("Kein Titel ausgewählt", 20f, Color.WHITE, true)
+        subtitleText = text("Wähle einen Musikordner und einen Titel", 14f, MUTED)
+        nowPlaying.addView(titleText, LinearLayout.LayoutParams(-1, dp(38)))
+        nowPlaying.addView(subtitleText, LinearLayout.LayoutParams(-1, dp(32)))
+        root.addView(nowPlaying, LinearLayout.LayoutParams(-1, dp(94)).apply {
+            bottomMargin = dp(8)
+        })
+
+        val transport = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        transport.addView(button("ZURÜCK") { controller?.seekToPreviousMediaItem() },
+            weightParams(1f, end = dp(4)))
+        playPauseButton = button("PLAY") { togglePlayback() }
+        transport.addView(playPauseButton, weightParams(1.2f, start = dp(4), end = dp(4)))
+        transport.addView(button("WEITER") { controller?.seekToNextMediaItem() },
+            weightParams(1f, start = dp(4)))
+        root.addView(transport, LinearLayout.LayoutParams(-1, dp(76)).apply {
+            bottomMargin = dp(10)
+        })
+
+        root.addView(text("TITELLISTE", 14f, MUTED, true), LinearLayout.LayoutParams(-1, dp(32)))
+        val scroll = ScrollView(this).apply {
+            isFillViewport = false
+            clipToPadding = false
+        }
+        trackList = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        scroll.addView(trackList)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        return root
+    }
+
+    private fun showSavedFolderState() {
+        statusText.text = if (MotoMusicLibrary.selectedTreeUri(this) == null) {
+            "Wähle Musik auf internem Speicher oder SD-Karte aus"
+        } else {
+            "Gespeicherter Musikordner wird geladen …"
+        }
+    }
+
+    private fun scanSelectedFolder() {
+        statusText.text = "Musikdateien werden gesucht …"
+        Thread {
+            val result = MotoMusicLibrary.scan(this)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                tracks = result.tracks
+                trackList.removeAllViews()
+                if (tracks.isEmpty()) {
+                    statusText.text = result.error ?: "Keine unterstützten Musikdateien gefunden"
+                    return@runOnUiThread
+                }
+                statusText.text = "${tracks.size} Titel${result.folderName?.let { " · $it" } ?: ""}"
+                tracks.forEachIndexed { index, item ->
+                    val label = item.mediaMetadata.title?.toString() ?: "Titel ${index + 1}"
+                    val row = button("${index + 1}. $label") {
+                        playTrack(index)
+                    }.apply {
+                        textAlignment = View.TEXT_ALIGNMENT_TEXT_START
+                        setPadding(dp(14), 0, dp(14), 0)
+                    }
+                    trackList.addView(row, LinearLayout.LayoutParams(-1, dp(64)).apply {
+                        bottomMargin = dp(4)
+                    })
+                }
+                controller?.setMediaItems(tracks)
+                controller?.prepare()
+                updatePlaybackState()
+            }
+        }.start()
+    }
+
+    private fun playTrack(index: Int) {
+        val player = controller ?: run {
+            statusText.text = "Musikdienst wird verbunden …"
+            connectController()
+            return
+        }
+        if (index !in tracks.indices) return
+        player.seekTo(index, 0L)
+        player.play()
+        updatePlaybackState()
+    }
+
+    private fun togglePlayback() {
+        val player = controller ?: run {
+            statusText.text = "Musikdienst wird verbunden …"
+            connectController()
+            return
+        }
+        if (player.isPlaying) player.pause() else {
+            if (player.mediaItemCount == 0 && tracks.isNotEmpty()) {
+                player.setMediaItems(tracks)
+                player.prepare()
+            }
+            if (player.mediaItemCount > 0) player.play()
+        }
+        updatePlaybackState()
+    }
+
+    private fun updatePlaybackState() {
+        val player = controller ?: return
+        val current = player.currentMediaItem
+        titleText.text = current?.mediaMetadata?.title?.toString() ?: "Kein Titel ausgewählt"
+        subtitleText.text = if (player.mediaItemCount > 0) {
+            "Titel ${player.currentMediaItemIndex + 1} von ${player.mediaItemCount}"
+        } else {
+            "Wähle einen Musikordner und einen Titel"
+        }
+        playPauseButton.text = if (player.isPlaying) "PAUSE" else "PLAY"
+    }
+
+    private fun button(label: String, action: () -> Unit): TextView =
+        TextView(this).apply {
+            text = label
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            minHeight = dp(64)
+            isClickable = true
+            isFocusable = true
+            background = GradientDrawable().apply {
+                setColor(PANEL)
+                cornerRadius = dp(14).toFloat()
+                setStroke(dp(1), BORDER)
+            }
+            contentDescription = label
+            setOnClickListener { action() }
+        }
+
+    private fun text(label: String, size: Float, color: Int, bold: Boolean = false) =
+        TextView(this).apply {
+            text = label
+            textSize = size
+            setTextColor(color)
+            gravity = Gravity.CENTER
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+        }
+
+    private fun panelBackground() = GradientDrawable().apply {
+        setColor(PANEL)
+        cornerRadius = dp(14).toFloat()
+        setStroke(dp(1), BORDER)
+    }
+
+    private fun weightParams(weight: Float, start: Int = 0, end: Int = 0) =
+        LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, weight).apply {
+            marginStart = start
+            marginEnd = end
+        }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    companion object {
+        private val BACKGROUND = Color.rgb(8, 13, 18)
+        private val PANEL = Color.rgb(21, 32, 43)
+        private val BORDER = Color.rgb(64, 82, 98)
+        private val MUTED = Color.rgb(164, 179, 191)
+    }
+}
