@@ -68,6 +68,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
                 completeAssociationForPendingDisconnect()
             } else {
                 pendingAssociationDevice = null
+                pendingAssociationDisconnectAfter = false
                 statusText.text = getString(R.string.moto_headset_association_cancelled)
             }
         }
@@ -390,7 +391,13 @@ class MotoHeadsetActivity : AppCompatActivity() {
         ) return false
         val manager = getSystemService(CompanionDeviceManager::class.java) ?: return false
         return try {
-            manager.associations.any { it.equals(device.address, ignoreCase = true) }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                manager.myAssociations.any {
+                    it.deviceMacAddress?.toString()?.equals(device.address, ignoreCase = true) == true
+                }
+            } else {
+                manager.associations.any { it.equals(device.address, ignoreCase = true) }
+            }
         } catch (_: Exception) {
             false
         }
@@ -422,7 +429,11 @@ class MotoHeadsetActivity : AppCompatActivity() {
         if (preferences.getBoolean(KEY_AUTO_RECONNECT, false)) {
             startPresenceObservation(device)
         }
-        if (disconnectAfterAssociation) disconnectAssociatedDevice(device)
+        if (disconnectAfterAssociation) {
+            disconnectAssociatedDevice(device)
+        } else if (preferences.getBoolean(KEY_AUTO_RECONNECT, false)) {
+            maybeAutoReconnect()
+        }
     }
 
     private fun preferredDevice(): BluetoothDevice? {
