@@ -25,11 +25,6 @@ sleep 8
 
 echo "Collecting activity stack" | tee -a smoke/progress.txt
 timeout 60s adb shell dumpsys activity activities > smoke/activities.txt
-echo "Collecting process list" | tee -a smoke/progress.txt
-timeout 30s adb shell ps > smoke/processes.txt
-echo "Collecting logcat" | tee -a smoke/progress.txt
-timeout 60s adb logcat -d -t 3000 > smoke/logcat.txt
-
 if ! grep -Fq "MotoDashboardActivity" smoke/activities.txt; then
   echo "MotoDashboardActivity is not present in the activity stack." >&2
   exit 1
@@ -49,6 +44,11 @@ for entry in "music:$music_activity:MotoMediaPlayerActivity" "radio:$radio_activ
   fi
   echo "Moto $label screen started successfully." | tee -a smoke/progress.txt
 done
+
+echo "Collecting process list" | tee -a smoke/progress.txt
+timeout 30s adb shell ps > smoke/processes.txt
+echo "Collecting logcat" | tee -a smoke/progress.txt
+timeout 60s adb logcat -d -t 5000 > smoke/logcat.txt
 
 if ! grep -Fq "$package" smoke/processes.txt; then
   echo "Moto app process is not running after startup." >&2
