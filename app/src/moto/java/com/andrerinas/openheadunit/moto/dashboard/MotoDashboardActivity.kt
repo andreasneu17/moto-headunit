@@ -52,6 +52,7 @@ class MotoDashboardActivity : AppCompatActivity() {
     private lateinit var clockValue: TextView
     private lateinit var tripDistanceValue: TextView
     private lateinit var tripDurationValue: TextView
+    private lateinit var totalSummaryValue: TextView
     private lateinit var tripActionButton: TextView
     private lateinit var headsetButton: TextView
     private val headsetPreferences by lazy {
@@ -256,6 +257,7 @@ class MotoDashboardActivity : AppCompatActivity() {
         tripRow.addView(tripMetricPanel("FAHRTZEIT") { tripDurationValue = it }, weightParams(1f, start = dp(5)))
         right.addView(tripRow, LinearLayout.LayoutParams(-1, dp(68)).apply { topMargin = dp(6) })
         addTripControls(right, heightDp = 56)
+        addTotalSummary(right)
 
         val featureRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         featureRow.addView(actionButton("MUSIKPLAYER", PANEL_LIGHT, skin.text) {
@@ -322,6 +324,7 @@ class MotoDashboardActivity : AppCompatActivity() {
         tripRow.addView(tripMetricPanel("FAHRTZEIT") { tripDurationValue = it }, weightParams(1f, start = dp(6)))
         root.addView(tripRow, LinearLayout.LayoutParams(-1, dp(76)))
         addTripControls(root, heightDp = 60)
+        addTotalSummary(root)
 
         val features = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         features.addView(actionButton("MUSIKPLAYER", PANEL_LIGHT, skin.text) {
@@ -400,6 +403,18 @@ class MotoDashboardActivity : AppCompatActivity() {
             addView(value)
         }
 
+    private fun addTotalSummary(parent: LinearLayout) {
+        totalSummaryValue = text(
+            getString(com.andrerinas.openheadunit.R.string.moto_total_summary, "0.0 km", "00:00:00"),
+            12f,
+            MUTED,
+            true
+        )
+        parent.addView(totalSummaryValue, LinearLayout.LayoutParams(-1, dp(28)).apply {
+            topMargin = dp(2)
+        })
+    }
+
     private fun addTripControls(parent: LinearLayout, heightDp: Int) {
         val controls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -420,12 +435,18 @@ class MotoDashboardActivity : AppCompatActivity() {
     private fun refreshTripSummary() {
         if (!::tripDistanceValue.isInitialized ||
             !::tripDurationValue.isInitialized ||
+            !::totalSummaryValue.isInitialized ||
             !::tripActionButton.isInitialized
         ) return
 
         val snapshot = MotoTripStore.snapshot(this)
         tripDistanceValue.text = formatTripDistance(snapshot.distanceMeters)
         tripDurationValue.text = formatDuration(snapshot.elapsedMillis)
+        totalSummaryValue.text = getString(
+            com.andrerinas.openheadunit.R.string.moto_total_summary,
+            formatTripDistance(snapshot.totalDistanceMeters),
+            formatDuration(snapshot.totalElapsedMillis)
+        )
         tripActionButton.text = if (snapshot.isRunning) "FAHRT PAUSIEREN" else "FAHRT STARTEN"
 
         if (snapshot.isRunning) {
@@ -514,7 +535,7 @@ class MotoDashboardActivity : AppCompatActivity() {
     private fun resetTripTracking() {
         AlertDialog.Builder(this)
             .setTitle("Fahrtzähler zurücksetzen?")
-            .setMessage("Fahrtstrecke und Fahrtdauer werden auf null gesetzt.")
+            .setMessage(com.andrerinas.openheadunit.R.string.moto_trip_reset_message)
             .setNegativeButton("Abbrechen", null)
             .setPositiveButton("Zurücksetzen") { _, _ ->
                 if (MotoTripStore.snapshot(this).isRunning) {
