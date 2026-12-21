@@ -197,8 +197,11 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish latest prototype APK to the source branch
-        if: ${{ github.event_name == 'push' && always() && steps.upload_apk.outcome == 'success' }}
+      # moto-development is the canonical branch for the committed prototype APK and
+      # BUILD-INFO. Integration builds still publish downloadable workflow artifacts, but
+      # do not create generated-file-only commits that make the two development branches drift.
+      - name: Publish latest prototype APK to the canonical branch
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/moto-development' && always() && steps.upload_apk.outcome == 'success' }}
         shell: bash
         env:
           SOURCE_SHA: ${{ github.sha }}
