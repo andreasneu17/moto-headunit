@@ -10,6 +10,7 @@ class SettingsStringLimitsTest {
 
     private val res = File("src/main/res")
     private val githubRes = File("src/github/res")
+    private val motoRes = File("src/moto/res")
     private val mainSources = File("src/main/java/com/andrerinas/openheadunit/main")
 
     private fun strings(file: File): Map<String, String> {
@@ -104,10 +105,14 @@ class SettingsStringLimitsTest {
         val keys = keysAfter("helpResId") + keysAfter("descriptionResId").filter { it.endsWith("_summary") } +
             rewrittenHelp + screenHelp + "setting_help_for"
         val githubOnly = setOf("keep_dummy_vpn_summary")
+        // Moto-specific resources intentionally live in the Moto flavor. Other flavours and
+        // their base locales must not be required to translate a feature that is not present.
+        val motoOnly = keys.filter { it.startsWith("moto_") }.toSet()
         val gaps = mutableListOf<String>()
         localeDirs().forEach { dir ->
             val have = strings(File(dir, "strings.xml")).keys
-            keys.filter { it !in have && it !in githubDefaults }.forEach { gaps.add("${dir.name}: $it") }
+            keys.filter { it !in have && it !in githubDefaults && it !in motoOnly }
+                .forEach { gaps.add("${dir.name}: $it") }
         }
         githubRes.listFiles { f -> f.isDirectory && f.name.startsWith("values-") && File(f, "strings.xml").exists() }!!
             .sortedBy { it.name }
@@ -116,6 +121,80 @@ class SettingsStringLimitsTest {
                 githubOnly.filter { it !in have }.forEach { gaps.add("github ${dir.name}: $it") }
             }
         assertTrue("missing translations (${gaps.size}): ${gaps.take(20)}", gaps.isEmpty())
+    }
+
+    @Test
+    fun motoSettingsResourcesExistInEnglishAndGermanAndRespectLengthLimits() {
+        val englishMain = defaults
+        val germanMain = strings(File(res, "values-de/strings.xml"))
+        val mainKeys = setOf(
+            "moto_settings_music",
+            "moto_settings_music_summary",
+            "moto_settings_radio",
+            "moto_settings_radio_summary",
+            "moto_settings_headset",
+            "moto_settings_headset_summary"
+        )
+        assertTrue(
+            "missing English Moto settings: ${mainKeys.filter { it !in englishMain }}",
+            mainKeys.all { it in englishMain }
+        )
+        assertTrue(
+            "missing German Moto settings: ${mainKeys.filter { it !in germanMain }}",
+            mainKeys.all { it in germanMain }
+        )
+
+        val englishMoto = strings(File(motoRes, "values/strings.xml"))
+        val germanMoto = strings(File(motoRes, "values-de/strings.xml"))
+        val motoKeys = setOf(
+            "moto_settings_headset_auto_reconnect",
+            "moto_settings_headset_auto_reconnect_summary",
+            "moto_settings_headset_auto_reconnect_help",
+            "moto_keep_dummy_vpn",
+            "moto_keep_dummy_vpn_description",
+            "moto_keep_dummy_vpn_summary",
+            "moto_keep_dummy_vpn_denied",
+            "moto_navigation_share_apps",
+            "moto_navigation_share_apps_summary",
+            "moto_navigation_share_apps_help",
+            "moto_navigation_share_apps_off",
+            "moto_navigation_share_apps_none_installed"
+        )
+        assertTrue(
+            "missing English Moto flavour resources: ${motoKeys.filter { it !in englishMoto }}",
+            motoKeys.all { it in englishMoto }
+        )
+        assertTrue(
+            "missing German Moto flavour resources: ${motoKeys.filter { it !in germanMoto }}",
+            motoKeys.all { it in germanMoto }
+        )
+
+        val summaries = listOf(
+            "moto_settings_music_summary",
+            "moto_settings_radio_summary",
+            "moto_settings_headset_summary"
+        ).flatMap { key -> listOf(englishMain[key], germanMain[key]) } + listOf(
+            "moto_settings_headset_auto_reconnect_summary",
+            "moto_keep_dummy_vpn_summary",
+            "moto_navigation_share_apps_summary"
+        ).flatMap { key -> listOf(englishMoto[key], germanMoto[key]) }
+        assertTrue(
+            "Moto summaries must be at most 80 characters",
+            summaries.all { it != null && it.length <= 80 }
+        )
+
+        val helpTexts = listOf(
+            englishMoto["moto_settings_headset_auto_reconnect_help"],
+            germanMoto["moto_settings_headset_auto_reconnect_help"],
+            englishMoto["moto_keep_dummy_vpn_description"],
+            germanMoto["moto_keep_dummy_vpn_description"],
+            englishMoto["moto_navigation_share_apps_help"],
+            germanMoto["moto_navigation_share_apps_help"]
+        )
+        assertTrue(
+            "Moto help texts must be at most 500 characters",
+            helpTexts.all { it != null && it.length <= 500 }
+        )
     }
 
     private fun localeDirs(): List<File> =
