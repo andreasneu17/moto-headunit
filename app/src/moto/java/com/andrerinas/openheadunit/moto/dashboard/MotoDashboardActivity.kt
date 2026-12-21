@@ -474,8 +474,8 @@ class MotoDashboardActivity : AppCompatActivity() {
             textSize = 15f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(fg)
-            background = GradientDrawable().apply { setColor(bg); cornerRadius = dp(16).toFloat() }
+            setTextColor(if (bg == ACCENT) skin.accentText else fg)
+            background = skin.controlBackground(this@MotoDashboardActivity, fillColor = bg, cornerRadiusDp = 16f)
             isClickable = true
             isFocusable = true
             minHeight = dp(64)
