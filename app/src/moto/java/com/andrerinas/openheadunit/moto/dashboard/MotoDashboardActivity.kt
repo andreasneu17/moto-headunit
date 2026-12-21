@@ -321,11 +321,18 @@ class MotoDashboardActivity : AppCompatActivity() {
             val speed = snapshot.speedKmh
             speedValue.text = speed?.toString() ?: "—"
             gpsStatus.text = if (speed != null) "GPS · Fahrtmessung aktiv" else "GPS · warte auf Fix"
-        } else if (lastGpsUpdateElapsedRealtime > 0L &&
-            SystemClock.elapsedRealtime() - lastGpsUpdateElapsedRealtime > GPS_STALE_AFTER_MS
-        ) {
-            speedValue.text = "—"
-            gpsStatus.text = "GPS · kein aktueller Fix"
+        } else {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED
+            ) {
+                startGpsUpdates()
+            }
+            if (lastGpsUpdateElapsedRealtime > 0L &&
+                SystemClock.elapsedRealtime() - lastGpsUpdateElapsedRealtime > GPS_STALE_AFTER_MS
+            ) {
+                speedValue.text = "—"
+                gpsStatus.text = "GPS · kein aktueller Fix"
+            }
         }
     }
 
@@ -368,7 +375,11 @@ class MotoDashboardActivity : AppCompatActivity() {
     }
 
     private fun resetTripTracking() {
-        sendTripServiceAction(MotoTripTrackingService.ACTION_RESET)
+        if (MotoTripStore.snapshot(this).isRunning) {
+            sendTripServiceAction(MotoTripTrackingService.ACTION_RESET)
+        } else {
+            MotoTripStore.reset(this)
+        }
         refreshTripSummary()
     }
 
