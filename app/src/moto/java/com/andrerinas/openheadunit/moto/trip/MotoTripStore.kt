@@ -24,6 +24,7 @@ internal object MotoTripStore {
     private const val KEY_BOOT_EPOCH_MS = "boot_epoch_ms"
     private const val KEY_SPEED_KMH = "speed_kmh"
     private const val KEY_SPEED_UPDATED_ELAPSED_MS = "speed_updated_elapsed_ms"
+    private const val KEY_SERVICE_HEARTBEAT_ELAPSED_MS = "service_heartbeat_elapsed_ms"
 
     data class Snapshot(
         val distanceMeters: Double,
@@ -40,13 +41,30 @@ internal object MotoTripStore {
         if (running && !sameBoot(prefs, context)) {
             prefs.edit()
                 .putBoolean(KEY_RUNNING, false)
-                .putLong(KEY_ELAPSED_BASE_MS, prefs.getLong(KEY_ELAPSED_BASE_MS, 0L))
+                .putLong(KEY_STARTED_ELAPSED_MS, 0L)
                 .apply()
             running = false
         }
 
-        val base = prefs.getLong(KEY_ELAPSED_BASE_MS, 0L).coerceAtLeast(0L)
+        var base = prefs.getLong(KEY_ELAPSED_BASE_MS, 0L).coerceAtLeast(0L)
         val started = prefs.getLong(KEY_STARTED_ELAPSED_MS, now)
+        val heartbeat = prefs.getLong(KEY_SERVICE_HEARTBEAT_ELAPSED_MS, started)
+        if (running && (heartbeat <= 0L || now < heartbeat || now - heartbeat > SERVICE_STALE_AFTER_MS)) {
+            // The FGS heartbeat stopped. Freeze time at its last checkpoint instead of pretending
+            // the ride continued while no GPS service was recording it.
+            val frozen = if (heartbeat >= started && started > 0L) {
+                base + heartbeat - started
+            } else {
+                base
+            }.coerceAtLeast(base)
+            prefs.edit()
+                .putBoolean(KEY_RUNNING, false)
+                .putLong(KEY_ELAPSED_BASE_MS, frozen)
+                .putLong(KEY_STARTED_ELAPSED_MS, 0L)
+                .apply()
+            base = frozen
+            running = false
+        }
         val elapsed = if (running && now >= started) base + (now - started) else base
         val speedTime = prefs.getLong(KEY_SPEED_UPDATED_ELAPSED_MS, 0L)
         val speed = if (speedTime > 0L && now >= speedTime && now - speedTime <= SPEED_STALE_AFTER_MS) {
@@ -71,6 +89,7 @@ internal object MotoTripStore {
             .putLong(KEY_STARTED_ELAPSED_MS, now)
             .putLong(KEY_BOOT_COUNT, currentBootCount(context))
             .putLong(KEY_BOOT_EPOCH_MS, currentBootEpoch())
+            .putLong(KEY_SERVICE_HEARTBEAT_ELAPSED_MS, now)
             .apply()
     }
 
@@ -86,6 +105,7 @@ internal object MotoTripStore {
             .putBoolean(KEY_RUNNING, false)
             .putLong(KEY_ELAPSED_BASE_MS, total.coerceAtLeast(0L))
             .putLong(KEY_STARTED_ELAPSED_MS, 0L)
+            .putLong(KEY_SERVICE_HEARTBEAT_ELAPSED_MS, 0L)
             .apply()
     }
 
@@ -100,6 +120,7 @@ internal object MotoTripStore {
             .putLong(KEY_STARTED_ELAPSED_MS, if (wasRunning) now else 0L)
             .putLong(KEY_BOOT_COUNT, currentBootCount(context))
             .putLong(KEY_BOOT_EPOCH_MS, currentBootEpoch())
+            .putLong(KEY_SERVICE_HEARTBEAT_ELAPSED_MS, if (wasRunning) now else 0L)
             .putBoolean(KEY_RUNNING, wasRunning)
             .apply()
     }
@@ -115,6 +136,7 @@ internal object MotoTripStore {
         prefs.edit()
             .putLong(KEY_ELAPSED_BASE_MS, (base + now - started).coerceAtLeast(0L))
             .putLong(KEY_STARTED_ELAPSED_MS, now)
+            .putLong(KEY_SERVICE_HEARTBEAT_ELAPSED_MS, now)
             .apply()
     }
 
@@ -131,6 +153,7 @@ internal object MotoTripStore {
         val editor = prefs.edit()
             .putInt(KEY_SPEED_KMH, speed)
             .putLong(KEY_SPEED_UPDATED_ELAPSED_MS, now)
+            .putLong(KEY_SERVICE_HEARTBEAT_ELAPSED_MS, now)
 
         if (previous != null) {
             val previousFix = previous.toTripFix()
@@ -176,5 +199,6 @@ internal object MotoTripStore {
         System.currentTimeMillis() - SystemClock.elapsedRealtime()
 
     private const val SPEED_STALE_AFTER_MS = 10_000L
+    private const val SERVICE_STALE_AFTER_MS = 15_000L
     private const val BOOT_EPOCH_TOLERANCE_MS = 120_000L
 }
