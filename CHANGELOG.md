@@ -1,5 +1,6 @@
 # Changelog
 ### 4.2.3 (unreleased)
+- Moto headUnit: discard Media3 controller connection callbacks after their Activity has released or superseded the associated future, avoiding stale controllers after rapid screen transitions in the player and radio.
 - Moto headUnit: Radio Browser now enforces its response-size cap while streaming the response body instead of after an unbounded read; added bounded-reader unit tests.
 - Moto headUnit: radio search results are now guarded by request generations, preventing a slower previous search from overwriting a newer query or the favorites view.
 - Moto headUnit: base the cached trip speed's 10-second expiry on the GPS fix's monotonic measurement timestamp, not on delayed callback arrival, preventing stale readings from being kept alive.
