@@ -33,7 +33,20 @@ internal object MotoMusicLibrary {
                 uri,
                 android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
             )
-            prefs.edit().putString(KEY_TREE_URI, uri.toString()).apply()
+            val selectionSaved = prefs.edit().putString(KEY_TREE_URI, uri.toString()).commit()
+            if (!selectionSaved) {
+                if (previousUri != uri) {
+                    try {
+                        context.contentResolver.releasePersistableUriPermission(
+                            uri,
+                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    } catch (_: Exception) {
+                        // The newly acquired grant may already have been revoked.
+                    }
+                }
+                return false
+            }
 
             // This library stores a single selected folder. Release the old grant only after the
             // replacement grant and preference have succeeded, so a failed change keeps access.
@@ -60,6 +73,9 @@ internal object MotoMusicLibrary {
 
     fun clearSelectedTree(context: Context) {
         val uri = selectedTreeUri(context)
+        // Remove the stored selection first. If persistence fails, retain the permission rather
+        // than leaving a selected URI that Android can no longer read.
+        if (!preferences(context).edit().remove(KEY_TREE_URI).commit()) return
         if (uri != null) {
             try {
                 context.contentResolver.releasePersistableUriPermission(
@@ -70,7 +86,6 @@ internal object MotoMusicLibrary {
                 // A user may already have revoked this folder permission in Android Settings.
             }
         }
-        preferences(context).edit().remove(KEY_TREE_URI).apply()
     }
 
     fun scan(context: Context): ScanResult {
