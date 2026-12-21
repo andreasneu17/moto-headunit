@@ -2913,6 +2913,10 @@ class SettingsFragment : Fragment() {
             }
         ))
 
+        if (BuildConfig.MOTO_EDITION) {
+            addMotoUnitSettings(items, app.settings)
+        }
+
         // --- More Features Settings ---
         items.add(SettingItem.CategoryHeader("moreFeatures", R.string.category_more_features))
 
@@ -4869,6 +4873,65 @@ class SettingsFragment : Fragment() {
                     .setSingleChoiceItems(labels, values.indexOf(current)) { dialog, which ->
                         pendingFiveGhzChannel = values[which]
                         checkChanges()
+                        dialog.dismiss()
+                        updateSettingsList()
+                    }
+                    .show()
+            }
+        ))
+    }
+
+    /** Unit selectors only exist in the Moto edition; the common Settings object stores them. */
+    private fun addMotoUnitSettings(items: MutableList<SettingItem>, motoSettings: Settings) {
+        items.add(SettingItem.CategoryHeader("moto", R.string.category_moto))
+
+        val speedUnits = Settings.MotoSpeedUnit.values()
+        val speedLabels = speedUnits.map { unit ->
+            getString(when (unit) {
+                Settings.MotoSpeedUnit.KMH -> R.string.moto_speed_unit_kmh
+                Settings.MotoSpeedUnit.MPH -> R.string.moto_speed_unit_mph
+                Settings.MotoSpeedUnit.KNOTS -> R.string.moto_speed_unit_knots
+            })
+        }.toTypedArray()
+        val currentSpeedIndex = speedUnits.indexOf(motoSettings.motoSpeedUnit).coerceAtLeast(0)
+        items.add(SettingItem.SettingEntry(
+            stableId = "motoSpeedUnit",
+            nameResId = R.string.moto_speed_unit,
+            helpResId = R.string.moto_speed_unit_help,
+            value = speedLabels[currentSpeedIndex],
+            searchKeywords = "moto motorcycle speedometer kmh km/h mph miles per hour knots nautical",
+            onClick = {
+                MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
+                    .setTitle(R.string.moto_speed_unit)
+                    .setSingleChoiceItems(speedLabels, currentSpeedIndex) { dialog, which ->
+                        motoSettings.motoSpeedUnit = speedUnits[which]
+                        dialog.dismiss()
+                        updateSettingsList()
+                    }
+                    .show()
+            }
+        ))
+
+        val distanceUnits = Settings.MotoDistanceUnit.values()
+        val distanceLabels = distanceUnits.map { unit ->
+            getString(when (unit) {
+                Settings.MotoDistanceUnit.KILOMETERS -> R.string.moto_distance_unit_km
+                Settings.MotoDistanceUnit.MILES -> R.string.moto_distance_unit_miles
+                Settings.MotoDistanceUnit.NAUTICAL_MILES -> R.string.moto_distance_unit_nautical
+            })
+        }.toTypedArray()
+        val currentDistanceIndex = distanceUnits.indexOf(motoSettings.motoDistanceUnit).coerceAtLeast(0)
+        items.add(SettingItem.SettingEntry(
+            stableId = "motoDistanceUnit",
+            nameResId = R.string.moto_distance_unit,
+            helpResId = R.string.moto_distance_unit_help,
+            value = distanceLabels[currentDistanceIndex],
+            searchKeywords = "moto motorcycle trip distance kilometer km miles mi nautical mile nm",
+            onClick = {
+                MaterialAlertDialogBuilder(requireContext(), R.style.DarkAlertDialog)
+                    .setTitle(R.string.moto_distance_unit)
+                    .setSingleChoiceItems(distanceLabels, currentDistanceIndex) { dialog, which ->
+                        motoSettings.motoDistanceUnit = distanceUnits[which]
                         dialog.dismiss()
                         updateSettingsList()
                     }
