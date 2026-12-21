@@ -125,6 +125,9 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
         val future = MediaController.Builder(this, token).buildAsync()
         controllerFuture = future
         future.addListener({
+            // onStop() releases and clears this future. A callback from that older connection
+            // must not take ownership after the Activity has already started a newer request.
+            if (controllerFuture !== future) return@addListener
             connecting = false
             try {
                 val connected = future.get()
