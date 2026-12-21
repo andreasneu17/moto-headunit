@@ -145,16 +145,17 @@ internal object MotoTripStore {
     @Synchronized
     fun recordLocation(context: Context, location: Location, previous: Location?) {
         val prefs = preferences(context)
-        val now = SystemClock.elapsedRealtime()
         val speed = if (location.hasSpeed()) {
             MotoTripSpeedPolicy.displayableSpeedKmh(location.speed) ?: -1
         } else {
             -1
         }
 
+        // Expire the reading from the fix's real monotonic timestamp, not callback arrival time.
+        val speedFixElapsedMillis = location.elapsedRealtimeNanos / 1_000_000L
         val editor = prefs.edit()
             .putInt(KEY_SPEED_KMH, speed)
-            .putLong(KEY_SPEED_UPDATED_ELAPSED_MS, now)
+            .putLong(KEY_SPEED_UPDATED_ELAPSED_MS, speedFixElapsedMillis)
 
         if (previous != null) {
             val previousFix = previous.toTripFix()
