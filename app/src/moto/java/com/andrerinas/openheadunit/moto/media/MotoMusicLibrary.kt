@@ -102,7 +102,10 @@ internal object MotoMusicLibrary {
 
         val files = mutableListOf<DocumentFile>()
         try {
+            ensureScanNotInterrupted()
             collectAudioFiles(root, 0, files)
+        } catch (interrupted: InterruptedException) {
+            throw interrupted
         } catch (_: SecurityException) {
             return ScanResult(emptyList(), root.name, context.getString(R.string.moto_player_folder_permission_revoked))
         } catch (_: Exception) {
@@ -112,6 +115,7 @@ internal object MotoMusicLibrary {
         val items = files
             .sortedBy { it.name.orEmpty().lowercase(Locale.ROOT) }
             .mapNotNull { file ->
+                ensureScanNotInterrupted()
                 val uriForFile = file.uri
                 val fileName = file.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 val titleFallback = fileName.substringBeforeLast('.', fileName)
@@ -167,14 +171,22 @@ internal object MotoMusicLibrary {
         depth: Int,
         output: MutableList<DocumentFile>
     ) {
+        ensureScanNotInterrupted()
         if (depth > MAX_DEPTH || output.size >= MAX_TRACKS || !directory.isDirectory) return
 
         directory.listFiles().forEach { child ->
+            ensureScanNotInterrupted()
             if (output.size >= MAX_TRACKS) return
             when {
                 child.isDirectory -> collectAudioFiles(child, depth + 1, output)
                 child.isFile && isSupportedAudio(child) -> output.add(child)
             }
+        }
+    }
+
+    private fun ensureScanNotInterrupted() {
+        if (Thread.currentThread().isInterrupted) {
+            throw InterruptedException("Moto music library scan cancelled")
         }
     }
 
