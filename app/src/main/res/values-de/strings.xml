@@ -2199,7 +2199,7 @@
     <string name="moto_headset_disconnect">TRENNEN</string>
     <string name="moto_headset_unknown_name">Unbekanntes Bluetooth-Gerät</string>
     <string name="moto_headset_grant_permission">BLUETOOTH-BERECHTIGUNG ERTEILEN</string>
-    <string name="moto_headset_system_note">Android verwaltet die Kopplung und Bluetooth-Profile. Ab Android 17 kann Moto die Verbindung zu einem gekoppelten Headset direkt anfordern. Für das direkte Trennen verlangt Android eine vom Nutzer bestätigte Companion-Gerätezuordnung. Bei älteren Android-Versionen öffnen Verbinden/Trennen die Bluetooth-Systemeinstellungen; die automatische Wiederverbindung übernimmt dort Android zusammen mit dem Headset.</string>
+    <string name="moto_headset_system_note">Android verwaltet Kopplung und Bluetooth-Profile. Ab Android 17 kann Moto die Verbindung zu einem gekoppelten Headset anfordern. Direktes Trennen verlangt eine vom Nutzer bestätigte Companion-Zuordnung. Die optionale automatische Wiederverbindung nutzt Android-Präsenzereignisse (BLE-Reichweite sowie Bluetooth-Verbindung/Trennung); Classic-Geräte melden Verbindungswechsel, aber keine Funkreichweite. Ältere Android-Versionen verwenden die Bluetooth-Systemeinstellungen.</string>
 
     <string name="moto_dashboard_headset">HELM-HEADSET</string>
 
