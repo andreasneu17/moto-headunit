@@ -495,6 +495,10 @@ class MotoRadioActivity : AppCompatActivity() {
         val selectedIndex = queueStations.indexOfFirst { it.uuid == station.uuid }.coerceAtLeast(0)
         queuedStations = queueStations.associateBy { it.uuid }
         pendingClickStation = station
+        // Radio stations are played in deterministic order; do not inherit a local-music shuffle
+        // or repeat-one setting from the shared MediaSession.
+        player.shuffleModeEnabled = false
+        player.repeatMode = Player.REPEAT_MODE_OFF
         val queue = queueStations.map(::toMediaItem)
         player.setMediaItems(queue, selectedIndex, 0L)
         player.prepare()
