@@ -59,8 +59,12 @@ class MotoRadioActivity : AppCompatActivity() {
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         setContentView(buildUi())
-        connectController()
         loadStations("")
+    }
+
+    override fun onStart() {
+        super.onStart()
+        connectController()
     }
 
     override fun onStop() {
