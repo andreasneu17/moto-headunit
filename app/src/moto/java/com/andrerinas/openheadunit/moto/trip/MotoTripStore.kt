@@ -106,9 +106,17 @@ internal object MotoTripStore {
         val prefs = preferences(context)
         val wasRunning = prefs.getBoolean(KEY_RUNNING, false) && sameBoot(prefs, context)
         val now = SystemClock.elapsedRealtime()
+        val started = prefs.getLong(KEY_STARTED_ELAPSED_MS, now)
+        val lifetimeBase = prefs.getLong(KEY_TOTAL_ELAPSED_BASE_MS, 0L).coerceAtLeast(0L)
+        val lifetimeAtReset = if (wasRunning && now >= started) {
+            lifetimeBase + (now - started)
+        } else {
+            lifetimeBase
+        }
         prefs.edit()
             .putLong(KEY_DISTANCE_MM, 0L)
             .putLong(KEY_ELAPSED_BASE_MS, 0L)
+            .putLong(KEY_TOTAL_ELAPSED_BASE_MS, lifetimeAtReset.coerceAtLeast(0L))
             .putLong(KEY_STARTED_ELAPSED_MS, if (wasRunning) now else 0L)
             .putLong(KEY_BOOT_COUNT, currentBootCount(context))
             .putLong(KEY_BOOT_EPOCH_MS, currentBootEpoch())
