@@ -4957,6 +4957,7 @@ class SettingsFragment : Fragment() {
                     // The companion service checks this preference before reconnecting. Also stop
                     // Android's presence observation immediately instead of waiting for the
                     // headset screen to be opened again.
+                    var observationStopped = false
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         try {
                             val address = motoHeadsetPreferences
@@ -4974,15 +4975,18 @@ class SettingsFragment : Fragment() {
                                         .setAssociationId(association.id)
                                         .build()
                                 )
+                                observationStopped = true
+                            } else if (address.isNullOrBlank()) {
+                                observationStopped = true
                             }
                         } catch (_: Exception) {
                             // The preference remains authoritative; cleanup is best effort.
                         }
                     }
-                    motoHeadsetPreferences.edit()
-                        .putBoolean("presence_observing", false)
-                        .remove("presence_observed_address")
-                        .apply()
+                    motoHeadsetPreferences.edit().apply {
+                        putBoolean("presence_observing", false)
+                        if (observationStopped) remove("presence_observed_address")
+                    }.apply()
                 }
                 updateSettingsList()
                 if (isChecked) {
