@@ -4899,7 +4899,7 @@ class SettingsFragment : Fragment() {
         items.add(SettingItem.SettingEntry(
             stableId = "motoSkin",
             nameResId = R.string.moto_skin,
-            helpResId = R.string.moto_skin_help,
+            helpResId = MotoHeadsetSettingsControl.skinHelpRes,
             value = skinLabels[currentSkinIndex],
             searchKeywords = "moto theme skin sunlight sunlight readable high contrast night red monochrome black white",
             onClick = {
@@ -5029,7 +5029,7 @@ class SettingsFragment : Fragment() {
         items.add(SettingItem.SettingEntry(
             stableId = "motoSpeedUnit",
             nameResId = R.string.moto_speed_unit,
-            helpResId = R.string.moto_speed_unit_help,
+            helpResId = MotoHeadsetSettingsControl.speedUnitHelpRes,
             value = speedLabels[currentSpeedIndex],
             searchKeywords = "moto motorcycle speedometer kmh km/h mph miles per hour knots nautical",
             onClick = {
@@ -5056,7 +5056,7 @@ class SettingsFragment : Fragment() {
         items.add(SettingItem.SettingEntry(
             stableId = "motoDistanceUnit",
             nameResId = R.string.moto_distance_unit,
-            helpResId = R.string.moto_distance_unit_help,
+            helpResId = MotoHeadsetSettingsControl.distanceUnitHelpRes,
             value = distanceLabels[currentDistanceIndex],
             searchKeywords = "moto motorcycle trip distance kilometer km miles mi nautical mile nm",
             onClick = {

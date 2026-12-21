@@ -14,4 +14,13 @@ object MotoHeadsetSettingsControl {
 
     @StringRes
     val helpRes: Int = 0
+
+    @StringRes
+    val skinHelpRes: Int = 0
+
+    @StringRes
+    val speedUnitHelpRes: Int = 0
+
+    @StringRes
+    val distanceUnitHelpRes: Int = 0
 }
