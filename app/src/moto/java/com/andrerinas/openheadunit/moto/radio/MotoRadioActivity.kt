@@ -42,6 +42,9 @@ class MotoRadioActivity : AppCompatActivity() {
     private var controller: MediaController? = null
     private var connecting = false
     private var showingFavorites = false
+    private var filterCountryCode = ""
+    private var filterLanguage = ""
+    private var filterTag = ""
     private var pendingStation: RadioBrowserClient.Station? = null
 
     private val playerListener = object : Player.Listener {
@@ -212,6 +215,9 @@ class MotoRadioActivity : AppCompatActivity() {
             showFavorites()
         }
         modeRow.addView(favoritesButton, weightParams(1f, start = dp(4)))
+        modeRow.addView(button(getString(R.string.moto_radio_filter)) {
+            showFilterDialog()
+        }, LinearLayout.LayoutParams(dp(88), dp(64)).apply { marginStart = dp(4) })
         parent.addView(modeRow, LinearLayout.LayoutParams(-1, dp(64)).apply {
             bottomMargin = dp(8)
         })
@@ -253,7 +259,12 @@ class MotoRadioActivity : AppCompatActivity() {
         Thread {
             val result = RadioBrowserClient.search(
                 this,
-                RadioBrowserClient.Search(name = query.trim())
+                RadioBrowserClient.Search(
+                    name = query.trim(),
+                    countryCode = filterCountryCode,
+                    language = filterLanguage,
+                    tag = filterTag
+                )
             )
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
@@ -266,6 +277,52 @@ class MotoRadioActivity : AppCompatActivity() {
                 }
             }
         }.start()
+    }
+
+    private fun showFilterDialog() {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+        }
+        val country = EditText(this).apply {
+            setSingleLine(true)
+            textSize = 15f
+            hint = getString(R.string.moto_radio_country_code_hint)
+            setText(filterCountryCode)
+        }
+        val language = EditText(this).apply {
+            setSingleLine(true)
+            textSize = 15f
+            hint = getString(R.string.moto_radio_language_hint)
+            setText(filterLanguage)
+        }
+        val tag = EditText(this).apply {
+            setSingleLine(true)
+            textSize = 15f
+            hint = getString(R.string.moto_radio_tag_hint)
+            setText(filterTag)
+        }
+        form.addView(country, LinearLayout.LayoutParams(-1, dp(58)))
+        form.addView(language, LinearLayout.LayoutParams(-1, dp(58)))
+        form.addView(tag, LinearLayout.LayoutParams(-1, dp(58)))
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.moto_radio_filter_title)
+            .setView(form)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setNeutralButton(R.string.moto_radio_clear_filter) { _, _ ->
+                filterCountryCode = ""
+                filterLanguage = ""
+                filterTag = ""
+                showAllStations()
+            }
+            .setPositiveButton(R.string.moto_radio_apply_filter) { _, _ ->
+                filterCountryCode = country.text?.toString()?.trim()?.uppercase().orEmpty()
+                filterLanguage = language.text?.toString()?.trim().orEmpty()
+                filterTag = tag.text?.toString()?.trim().orEmpty()
+                showAllStations()
+            }
+            .show()
     }
 
     private fun showFavorites() {
