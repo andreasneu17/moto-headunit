@@ -112,16 +112,16 @@ class MotoDashboardActivity : AppCompatActivity() {
     private val gpsListener = object : LocationListener {
         override fun onLocationChanged(location: Location) {
             lastGpsUpdateElapsedRealtime = SystemClock.elapsedRealtime()
-            if (location.hasSpeed()) {
-                renderSpeedKmh((location.speed * 3.6f).toInt().coerceAtLeast(0))
-                gpsStatus.text = if (location.hasAccuracy()) {
-                    "GPS · Positionsgenauigkeit verfügbar"
-                } else {
-                    "GPS · Geschwindigkeit verfügbar"
-                }
+            val validatedSpeed = MotoDashboardSpeedPolicy.displayableSpeedKmh(
+                speedMetersPerSecond = if (location.hasSpeed()) location.speed else Float.NaN,
+                accuracyMeters = if (location.hasAccuracy()) location.accuracy else null
+            )
+            if (validatedSpeed != null) {
+                renderSpeedKmh(validatedSpeed)
+                gpsStatus.text = "GPS · Positionsgenauigkeit ausreichend"
             } else {
                 speedValue.text = "—"
-                gpsStatus.text = "GPS · noch kein Geschwindigkeitswert"
+                gpsStatus.text = "GPS · warte auf ausreichend genaue Daten"
             }
         }
     }
