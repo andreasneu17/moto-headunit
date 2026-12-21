@@ -247,12 +247,12 @@ Einstellungen sollen einzeln deaktivierbar sein; wer nur Android Auto nutzen mö
 Die Hintergrundzeit basiert auf `elapsedRealtime`; der Location-Foreground-Service verwendet `START_STICKY` und periodische Checkpoints. Ein künstlicher Handler-Heartbeat-Timeout wurde bewusst entfernt, da Handler während tiefem Geräteschlaf verzögert werden können und sonst eine längere Fahrt fälschlich pausiert würde. Ein tatsächlicher Geräteneustart wird separat erkannt.
 - [ ] Moto-Launcher, Android-Auto-Start und Rückkehr auf echter Headunit testen.
 
-CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzliche Build-Matrix erweitert, um Actions-Kontingent und unnötige Builds zu vermeiden. Die tatsächliche Gradle-Kompilierung ist daher noch nicht bestätigt.
+CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzliche Build-Matrix erweitert, um Actions-Kontingent und unnötige Builds zu vermeiden. Die tatsächliche Gradle-Kompilierung ist daher noch nicht bestätigt. Die reinen Kotlin-GPS-Policies wurden separat mit `kotlinc` kompiliert und über Grenzwert-Assertions geprüft; das ersetzt weder den Android-Gradle-Build noch die Ausführung der Android-Unit-Test-Suite.
 
 ### Phase 1 – Dashboard und Fahrtmessung
 - [x] Eigenes Dashboard mit großen Bedienelementen (Grundgerüst).
 - [x] GPS-Tacho in km/h.
-- [x] Live-GPS-Tacho zeigt nur Geschwindigkeitswerte bei ausreichender Positionsgenauigkeit (max. 35 m) und plausibler Geschwindigkeit; fehlende oder unplausible Fixes werden als nicht verfügbar angezeigt.
+- [x] Live-GPS-Tacho zeigt nur Geschwindigkeitswerte bei ausreichender Positionsgenauigkeit (max. 35 m), frischem monotonem GPS-Zeitstempel (max. 15 s) und plausibler Geschwindigkeit (max. 360 km/h); falls verfügbar, wird auch die Geschwindigkeitsgenauigkeit (max. 5 m/s Unsicherheit) geprüft. Fehlende oder unplausible Messwerte werden als nicht verfügbar angezeigt.
 - [x] Trip-Tracking-Service mit persistenter Tripstrecke und Tripzeit plus kumuliertem Gesamtkilometerzähler und Gesamtfahrzeit; Reset setzt nur die Tripwerte zurück.
 - [x] Kumulative Zähler migrieren vorhandene Tripwerte bei einem Upgrade; laufende Gesamtzeit bleibt auch bei Reset und periodischen Checkpoints korrekt.
 - [x] Reine Zeitberechnung für Snapshot, Pause, Reset und Checkpoint mit Unit-Tests abgesichert.
@@ -263,8 +263,9 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 
 ### Phase 2 – Musikplayer und Fernbedienung
 - [x] Moto-only Media3 ExoPlayer-/MediaSessionService mit eigenem Hintergrund-Wiedergabedienst ergänzt.
-- [x] SAF-Ordnerwahl mit dauerhaftem Lesezugriff für internen Speicher und SD-Karte.
+- [x] SAF-Ordnerwahl mit dauerhaftem Lesezugriff für internen Speicher und SD-Karte; bei Ordnerwechsel wird die alte Berechtigung erst nach erfolgreicher Übernahme freigegeben.
 - [x] Lokale Audio-Dateien scannen (MP3, M4A/AAC, FLAC, WAV, Ogg/Opus und weitere gängige Container; Decoder-Unterstützung hängt vom Android-Gerät ab).
+- [x] Verspätete Bibliotheks-Scans und Media3-Verbindungs-Callbacks nach neuer Auswahl oder Screen-Wechsel invalidieren.
 - [x] Eigenständige, handschuhfreundliche Player-Ansicht mit Quer-/Hochformat, Titelliste, Play/Pause, Titelwechsel, Zufallswiedergabe und Wiederholung (Titel/Alle).
 - [x] MediaSession als Steuerweg für Standard-Bluetooth-Medientasten und Android-Systemsteuerung.
 - [x] Steuerkreuz links/rechts im Player auf vorherigen/nächsten Titel abbilden; hoch/runter und Mitte für Fokus-/Tastenbedienung belassen.
@@ -276,6 +277,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 ### Phase 3 – Internetradio
 - [x] Radio-Browser-Servererkennung über DNS-Reverse-Lookup und dokumentierte JSON-Serverliste; HTTPS-Round-Robin als Rückfall.
 - [x] Sender-Suche nach Name, Land, Sprache und Genre/Tag; Top-Sender und Favoritenansicht.
+- [x] Radio-Antwortkörper beim Einlesen auf 4 MiB begrenzen und überholte Suchantworten bei neuer Suche, Favoritenwechsel oder Screen-Wechsel verwerfen.
 - [x] Favoriten dauerhaft lokal speichern; Suchergebnisse pro Filterkombination bis zu sieben Tage offline zwischenspeichern (mit begrenzter Cache-Größe).
 - [x] Radio Browser Click-Count nach erfolgreichem Stream-Start melden.
 - [x] Wiedergabe über denselben Media3-Player mit HLS-Erkennung; HTTP-Streams werden vor Wiedergabe als unverschlüsselt gekennzeichnet.
