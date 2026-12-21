@@ -1,5 +1,6 @@
 # Changelog
 ### 4.2.3 (unreleased)
+- Moto headUnit: clear cached BLE proximity when monitoring is disabled or the preferred headset changes, and restart preference synchronization after Bluetooth permission is granted.
 - Moto headUnit: validate cached BLE proximity against both elapsed realtime and Android's boot counter, so the dashboard cannot revive an old nearby status after a device reboot; add focused policy tests.
 - Moto headUnit: guard the shared Settings cleanup call to `CompanionDeviceManager.stopObservingDevicePresence()` at API 36, preventing a missing-framework-method crash on Android 13–15 when disabling headset reconnect.
 - Moto headUnit: use Android 16/API 36 companion BLE appeared/disappeared events to show whether the preferred dual-mode headset is in range on the cockpit; direct reconnect attempts remain gated to Android 17/API 37 and the option is labelled as presence monitoring on API 36.
