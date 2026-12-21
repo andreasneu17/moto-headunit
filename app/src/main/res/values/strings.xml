@@ -2379,4 +2379,8 @@
     <string name="moto_dashboard_headset_disconnected">CONNECT HELMET</string>
     <string name="moto_dashboard_headset_status_unknown">HEADSET STATUS UNKNOWN</string>
 
+
+    <string name="moto_total_summary">TOTAL: %1$s · %2$s riding time</string>
+    <string name="moto_trip_reset_message">Trip distance and trip time will be reset to zero. The lifetime odometer and total riding time remain unchanged.</string>
+
 </resources>
