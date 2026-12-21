@@ -139,13 +139,24 @@ class MotoHeadsetActivity : AppCompatActivity() {
             // Already registered during a rapid lifecycle transition.
         }
         renderDevices()
-        maybeAutoReconnect()
+        synchronizeReconnectPreference()
     }
 
     override fun onResume() {
         super.onResume()
         renderDevices()
-        maybeAutoReconnect()
+        synchronizeReconnectPreference()
+    }
+
+    private fun synchronizeReconnectPreference() {
+        updateAutoReconnectButton()
+        if (preferences.getBoolean(KEY_AUTO_RECONNECT, false)) {
+            maybeAutoReconnect()
+        } else {
+            // The main Open Headunit Settings menu and this screen share the same preference.
+            // Stop system presence observation when the setting is disabled elsewhere.
+            stopPresenceObservation()
+        }
     }
 
     override fun onStop() {
