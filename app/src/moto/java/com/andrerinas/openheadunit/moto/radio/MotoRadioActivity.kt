@@ -131,7 +131,7 @@ class MotoRadioActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
-        stationLoadGeneration++ // Ignore searches that finish after the radio screen is no longer visible.
+        if (isFinishing) RadioBrowserClient.cancelCurrentSearch()
         refreshHandler.removeCallbacks(autoRefresh)
         controller?.removeListener(playerListener)
         controller = null
@@ -395,6 +395,7 @@ class MotoRadioActivity : AppCompatActivity() {
 
     private fun showFavorites() {
         stationLoadGeneration++ // Invalidate any search that is still returning in the background.
+        RadioBrowserClient.cancelCurrentSearch()
         showingFavorites = true
         stations = RadioBrowserClient.favorites(this)
         renderStations()
