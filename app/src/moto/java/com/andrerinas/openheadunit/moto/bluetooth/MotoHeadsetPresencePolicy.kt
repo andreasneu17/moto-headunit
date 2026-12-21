@@ -3,6 +3,11 @@ package com.andrerinas.openheadunit.moto.bluetooth
 /** Validates the cached BLE range state against the monotonic clock and Android boot marker. */
 internal object MotoHeadsetPresencePolicy {
 
+    fun matchesPresenceEventAssociation(
+        eventAssociationId: Int,
+        storedAssociationId: Int
+    ): Boolean = storedAssociationId < 0 || eventAssociationId == storedAssociationId
+
     fun isSameObservedAssociation(
         observedAddress: String?,
         targetAddress: String,
