@@ -120,10 +120,20 @@ android {
         create("playstore") {
             dimension = "distribution"
             minSdk = 21
+            buildConfigField("boolean", "MOTO_EDITION", "false")
         }
         create("github") {
             dimension = "distribution"
             // Default minSdk 16 from defaultConfig is used
+            buildConfigField("boolean", "MOTO_EDITION", "false")
+        }
+        create("moto") {
+            dimension = "distribution"
+            // Media3 and the Moto dashboard target Android 6.0 (API 23) and newer.
+            minSdk = 23
+            applicationIdSuffix = ".moto"
+            versionNameSuffix = "-moto"
+            buildConfigField("boolean", "MOTO_EDITION", "true")
         }
     }
 
