@@ -11,6 +11,7 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -78,6 +79,26 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         setContentView(buildUi())
         showSavedFolderState()
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            val player = controller
+            if (player != null && player.mediaItemCount > 0) {
+                when (event.keyCode) {
+                    KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        player.seekToPreviousMediaItem()
+                        return true
+                    }
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                        player.seekToNextMediaItem()
+                        return true
+                    }
+                }
+            }
+        }
+        // DPAD_UP/DOWN and CENTER retain Android's normal focus navigation and button activation.
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onStart() {
