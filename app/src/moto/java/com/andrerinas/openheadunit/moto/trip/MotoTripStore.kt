@@ -199,6 +199,6 @@ internal object MotoTripStore {
         System.currentTimeMillis() - SystemClock.elapsedRealtime()
 
     private const val SPEED_STALE_AFTER_MS = 10_000L
-    private const val SERVICE_STALE_AFTER_MS = 15_000L
+    private const val SERVICE_STALE_AFTER_MS = 90_000L
     private const val BOOT_EPOCH_TOLERANCE_MS = 120_000L
 }
