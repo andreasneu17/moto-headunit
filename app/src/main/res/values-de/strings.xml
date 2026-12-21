@@ -2108,4 +2108,27 @@
     <string name="moto_distance_unit_miles">Meilen (mi)</string>
     <string name="moto_distance_unit_nautical">Seemeilen (NM)</string>
 
+
+    <string name="moto_player_title">MUSIKPLAYER</string>
+    <string name="moto_player_back">ZURÜCK</string>
+    <string name="moto_player_folder_prompt">Musik auf internem Speicher oder SD-Karte auswählen</string>
+    <string name="moto_player_folder_loading">Musikordner wird eingelesen …</string>
+    <string name="moto_player_folder_access_error">Der Ordnerzugriff konnte nicht dauerhaft gespeichert werden</string>
+    <string name="moto_player_folder_searching">Musikdateien werden gesucht …</string>
+    <string name="moto_player_folder_selected">%1$d Titel · %2$s</string>
+    <string name="moto_player_no_tracks">Keine unterstützten Musikdateien gefunden</string>
+    <string name="moto_player_service_error">Musikdienst konnte nicht gestartet werden</string>
+    <string name="moto_player_connection_error">Verbindung zum Musikplayer fehlgeschlagen</string>
+    <string name="moto_player_select_folder">MUSIKORDNER AUSWÄHLEN</string>
+    <string name="moto_player_no_title">Kein Titel ausgewählt</string>
+    <string name="moto_player_choose_track">Wähle einen Musikordner und einen Titel</string>
+    <string name="moto_player_play">PLAY</string>
+    <string name="moto_player_pause">PAUSE</string>
+    <string name="moto_player_previous">VORHERIGER</string>
+    <string name="moto_player_next">WEITER</string>
+    <string name="moto_player_track_list">TITELLISTE</string>
+    <string name="moto_player_track_position">Titel %1$d von %2$d</string>
+    <string name="moto_player_track_row">%1$d. %2$s</string>
+    <string name="moto_player_service_connecting">Musikdienst wird verbunden …</string>
+
 </resources>
