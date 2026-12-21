@@ -145,8 +145,14 @@ internal object MotoTripStore {
     @Synchronized
     fun recordLocation(context: Context, location: Location, previous: Location?) {
         val prefs = preferences(context)
+        val speedAccuracy = if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && location.hasSpeedAccuracy()
+        ) location.speedAccuracyMetersPerSecond else null
         val speed = if (location.hasSpeed()) {
-            MotoTripSpeedPolicy.displayableSpeedKmh(location.speed) ?: -1
+            MotoTripSpeedPolicy.displayableSpeedKmh(
+                speedMetersPerSecond = location.speed,
+                speedAccuracyMetersPerSecond = speedAccuracy
+            ) ?: -1
         } else {
             -1
         }
