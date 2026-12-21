@@ -24,6 +24,12 @@
             </intent-filter>
         </service>
 
+        <activity
+            android:name=".moto.media.MotoMediaPlayerActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
         <activity android:name=".moto.dashboard.MotoDashboardActivity"
             android:exported="true" android:launchMode="singleTask" android:theme="@style/AppTheme">
             <intent-filter>
