@@ -38,7 +38,7 @@ internal object RadioBrowserClient {
         val tag: String = "",
         val limit: Int = 80
     ) {
-        fun cacheKey(): String = listOf(name, countryCode, language, tag, limit)
+        fun cacheKey(): String = listOf(name, countryCode, language, tag, limit.toString())
             .joinToString("|") { it.trim().lowercase(Locale.ROOT) }
     }
 
