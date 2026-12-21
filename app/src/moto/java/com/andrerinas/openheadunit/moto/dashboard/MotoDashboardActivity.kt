@@ -26,7 +26,6 @@ import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.main.MainActivity
 import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.main.SettingsActivity
-import com.andrerinas.openheadunit.utils.Settings
 import com.andrerinas.openheadunit.moto.trip.MotoTripStore
 import com.andrerinas.openheadunit.moto.trip.MotoTripTrackingService
 import com.andrerinas.openheadunit.moto.units.MotoUnitConversion
