@@ -210,7 +210,11 @@ internal object RadioBrowserClient {
         val cached = prefs.getString(KEY_SERVERS, null)
         val cacheAge = System.currentTimeMillis() - prefs.getLong(KEY_SERVERS_TIME, 0L)
         if (!cached.isNullOrBlank() && cacheAge in 0..SERVER_CACHE_MS) {
-            val list = parseServerList(cached)
+            val list = try {
+                parseServerList(cached)
+            } catch (_: Exception) {
+                emptyList()
+            }
             if (list.isNotEmpty()) return list
         }
 
