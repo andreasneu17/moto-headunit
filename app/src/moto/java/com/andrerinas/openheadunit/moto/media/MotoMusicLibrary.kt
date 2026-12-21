@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import com.andrerinas.openheadunit.R
 import java.util.Locale
 
 /**
@@ -57,24 +58,24 @@ internal object MotoMusicLibrary {
     }
 
     fun scan(context: Context): ScanResult {
-        val uri = selectedTreeUri(context) ?: return ScanResult(emptyList(), null, "Kein Musikordner ausgewählt")
+        val uri = selectedTreeUri(context) ?: return ScanResult(emptyList(), null, context.getString(R.string.moto_player_no_folder))
         val root = try {
             DocumentFile.fromTreeUri(context, uri)
         } catch (_: Exception) {
             null
-        } ?: return ScanResult(emptyList(), null, "Der ausgewählte Ordner ist nicht mehr verfügbar")
+        } ?: return ScanResult(emptyList(), null, context.getString(R.string.moto_player_folder_unavailable))
 
         if (!root.canRead()) {
-            return ScanResult(emptyList(), root.name, "Keine Leseberechtigung für diesen Ordner")
+            return ScanResult(emptyList(), root.name, context.getString(R.string.moto_player_folder_no_read_access))
         }
 
         val files = mutableListOf<DocumentFile>()
         try {
             collectAudioFiles(root, 0, files)
         } catch (_: SecurityException) {
-            return ScanResult(emptyList(), root.name, "Der Zugriff auf den Musikordner wurde widerrufen")
+            return ScanResult(emptyList(), root.name, context.getString(R.string.moto_player_folder_permission_revoked))
         } catch (_: Exception) {
-            return ScanResult(emptyList(), root.name, "Der Musikordner konnte nicht vollständig gelesen werden")
+            return ScanResult(emptyList(), root.name, context.getString(R.string.moto_player_folder_read_error))
         }
 
         val items = files
