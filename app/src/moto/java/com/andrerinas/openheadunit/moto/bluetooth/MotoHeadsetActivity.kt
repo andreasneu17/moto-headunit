@@ -551,9 +551,13 @@ class MotoHeadsetActivity : AppCompatActivity() {
             val observedAddress = preferences.getString(KEY_PRESENCE_OBSERVED_ADDRESS, null)
             val previousAssociationId = preferences.getInt(KEY_PRESENCE_ASSOCIATION_ID, -1)
             val isMarkedObserving = preferences.getBoolean(KEY_PRESENCE_OBSERVING, false)
-            if (observedAddress.equals(device.address, ignoreCase = true) &&
-                isMarkedObserving &&
-                previousAssociationId == association.id
+            if (MotoHeadsetPresencePolicy.isSameObservedAssociation(
+                    observedAddress = observedAddress,
+                    targetAddress = device.address,
+                    isObserving = isMarkedObserving,
+                    storedAssociationId = previousAssociationId,
+                    currentAssociationId = association.id
+                )
             ) return
 
             if (!observedAddress.isNullOrBlank() &&
