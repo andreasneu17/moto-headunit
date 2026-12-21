@@ -86,17 +86,17 @@ object VpnControl {
     /**
      * The settings toggle's copy, which lives in `app/src/github/res/values/strings.xml`.
      *
-     * `main` cannot say `R.string.keep_dummy_vpn`: those strings do not exist in the playstore
+     * `main` cannot say `R.string.moto_keep_dummy_vpn`: those strings do not exist in the playstore
      * flavor, where this whole feature is absent. Reaching them through here keeps the toggle's
      * code in `main` while keeping its words out of the Play Store build. The playstore copy
      * answers 0, which nothing ever renders because [isVpnAvailable] is false there.
      */
     @StringRes
-    val toggleNameRes: Int = R.string.keep_dummy_vpn
+    val toggleNameRes: Int = R.string.moto_keep_dummy_vpn
     @StringRes
-    val toggleDescriptionRes: Int = R.string.keep_dummy_vpn_summary
+    val toggleDescriptionRes: Int = R.string.moto_keep_dummy_vpn_summary
     @StringRes
-    val toggleHelpRes: Int = R.string.keep_dummy_vpn_description
+    val toggleHelpRes: Int = R.string.moto_keep_dummy_vpn_description
     @StringRes
-    val consentDeniedRes: Int = R.string.keep_dummy_vpn_denied
+    val consentDeniedRes: Int = R.string.moto_keep_dummy_vpn_denied
 }

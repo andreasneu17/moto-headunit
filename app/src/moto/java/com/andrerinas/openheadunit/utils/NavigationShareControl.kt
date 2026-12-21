@@ -18,16 +18,16 @@ object NavigationShareControl {
 
     /**
      * The settings row's copy, which lives in `app/src/github/res/values/strings.xml`. `main` cannot
-     * say `R.string.navigation_share_apps`: the strings do not exist in the playstore flavor.
+     * say `R.string.moto_navigation_share_apps`: the strings do not exist in the playstore flavor.
      */
     @StringRes
-    val rowNameRes: Int = R.string.navigation_share_apps
+    val rowNameRes: Int = R.string.moto_navigation_share_apps
     @StringRes
-    val rowDescriptionRes: Int = R.string.navigation_share_apps_summary
+    val rowDescriptionRes: Int = R.string.moto_navigation_share_apps_summary
     @StringRes
-    val rowHelpRes: Int = R.string.navigation_share_apps_help
+    val rowHelpRes: Int = R.string.moto_navigation_share_apps_help
     @StringRes
-    val rowOffRes: Int = R.string.navigation_share_apps_off
+    val rowOffRes: Int = R.string.moto_navigation_share_apps_off
     @StringRes
-    val noAppsRes: Int = R.string.navigation_share_apps_none_installed
+    val noAppsRes: Int = R.string.moto_navigation_share_apps_none_installed
 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="moto_keep_dummy_vpn">Offline-VPN während der Verbindung aktiv halten</string>
+    <string name="moto_keep_dummy_vpn_description">Hält das Offline-VPN dieser App aktiv, während ein Smartphone verbunden ist. Gedacht für Geräte auf 2,4 GHz oder bei Audio- und Video-Rucklern, damit der WLAN-Chip des Headunits nicht nach anderen Netzwerken sucht. Währenddessen haben andere Apps auf diesem Headunit keinen Internetzugriff. Wirkt ab der nächsten Verbindung.</string>
+    <string name="moto_keep_dummy_vpn_summary">Offline-VPN aktiv halten, solange ein Smartphone verbunden ist. Andere Apps haben dann kein Internet.</string>
+    <string name="moto_keep_dummy_vpn_denied">VPN-Berechtigung verweigert. Das Offline-VPN kann nicht automatisch gestartet werden.</string>
+    <string name="moto_navigation_share_apps">Navigation mit Apps teilen</string>
+    <string name="moto_navigation_share_apps_summary">Ausgewählte Apps erhalten Straßennamen, Entfernungen und die voraussichtliche Ankunftszeit aus Android Auto.</string>
+    <string name="moto_navigation_share_apps_help">Sendet Abbiegehinweise aus der Android-Auto-Navigation an die hier ausgewählten Apps, zum Beispiel eine Statusleiste oder ein Dashboard auf diesem Gerät. Die ausgewählten Apps erhalten aktuelle und nächste Straße, Entfernung und Zeit bis zum nächsten Manöver, das Manöver selbst, Reststrecke und Restzeit bis zum Ziel sowie die voraussichtliche Ankunftszeit. Der eigene Standort und das Ziel werden nicht übertragen. Es werden nur die ausdrücklich ausgewählten Apps angesprochen.</string>
+    <string name="moto_navigation_share_apps_off">Aus</string>
+    <string name="moto_navigation_share_apps_none_installed">Keine Apps zur Auswahl installiert.</string>
+</resources>
