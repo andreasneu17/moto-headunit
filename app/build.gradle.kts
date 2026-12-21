@@ -76,6 +76,12 @@ android {
         getByName("main") {
             assets.srcDirs("${project.layout.buildDirectory.get().asFile}/generated/assets/root")
         }
+        getByName("moto") {
+            // Moto is a non-Play Store distribution like the github flavor. Reuse its
+            // flavor adapters/resources for DummyVpnService and navigation sharing.
+            java.srcDir("src/github/java")
+            res.srcDir("src/github/res")
+        }
     }
 
     tasks.withType<com.android.build.gradle.tasks.MergeSourceSetFolders>().configureEach {
