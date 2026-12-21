@@ -782,13 +782,22 @@ class MotoHeadsetActivity : AppCompatActivity() {
         automatic: Boolean
     ) {
         if (connectionRequestInFlight && automatic) return
+        // Start the shared cooldown before invoking Android. A failed or throwing connect()
+        // call must not be retried immediately by the next BLE/ACL presence event.
+        val automaticAttemptAt = if (automatic && methodName == "connect") {
+            SystemClock.elapsedRealtime().also { attemptedAt ->
+                lastAutoConnectAttemptAt = attemptedAt
+                preferences.edit().putLong(KEY_LAST_AUTO_ATTEMPT, attemptedAt).apply()
+            }
+        } else {
+            null
+        }
         try {
             val result = BluetoothDevice::class.java.getMethod(methodName).invoke(device) as? Int
             if (result == 0) {
                 connectionRequestInFlight = true
-                lastAutoConnectAttemptAt = SystemClock.elapsedRealtime()
-                if (methodName == "connect") {
-                    preferences.edit().putLong(KEY_LAST_AUTO_ATTEMPT, lastAutoConnectAttemptAt).apply()
+                if (automaticAttemptAt != null) {
+                    lastAutoConnectAttemptAt = automaticAttemptAt
                 }
                 statusText.text = getString(
                     if (methodName == "connect") R.string.moto_headset_connect_requested
