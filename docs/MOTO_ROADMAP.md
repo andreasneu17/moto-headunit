@@ -247,10 +247,14 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [ ] Realgeräte-Tests für Android-Auto-Wechsel, Doze, längere GPS-Ausfälle und Prozessneustarts.
 
 ### Phase 2 – Musikplayer und Fernbedienung
-- Media3-Player-Service und Media-Session.
-- SAF-Datei-/Ordnerwahl für internen Speicher und SD-Karte.
-- Wiedergabe, Playlist, Metadaten und Media-Buttons.
-- Audio-Fokus gemeinsam mit Android Auto testen.
+- [x] Moto-only Media3 ExoPlayer-/MediaSessionService mit eigenem Hintergrund-Wiedergabedienst ergänzt.
+- [x] SAF-Ordnerwahl mit dauerhaftem Lesezugriff für internen Speicher und SD-Karte.
+- [x] Lokale Audio-Dateien scannen (MP3, M4A/AAC, FLAC, WAV, Ogg/Opus und weitere gängige Container; Decoder-Unterstützung hängt vom Android-Gerät ab).
+- [x] Eigenständige, handschuhfreundliche Player-Ansicht mit Quer-/Hochformat, Titelliste, Play/Pause und Titelwechsel.
+- [x] MediaSession als Steuerweg für Standard-Bluetooth-Medientasten und Android-Systemsteuerung.
+- [ ] Wiedergabe auf realen Headunits/SD-Karten mit unterschiedlichen Providern und Codecs testen.
+- [ ] Audio-Fokus gemeinsam mit Android Auto sowie Lautstärke-/Ansagen-Ducking testen.
+- [ ] Bibliothek um Künstler/Album-Metadaten, Sortierung, Favoriten und gespeicherte Playlists erweitern.
 
 ### Phase 3 – Internetradio
 - Radio-Browser-Servererkennung, Such-API und Cache.
