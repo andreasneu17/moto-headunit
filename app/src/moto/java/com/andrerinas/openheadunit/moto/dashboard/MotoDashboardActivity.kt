@@ -1,6 +1,7 @@
 package com.andrerinas.openheadunit.moto.dashboard
 
 import com.andrerinas.openheadunit.moto.theme.MotoSkinPalette
+import com.andrerinas.openheadunit.moto.bluetooth.MotoHeadsetPresencePolicy
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -428,9 +429,6 @@ class MotoDashboardActivity : AppCompatActivity() {
     }
 
     private fun isPreferredHeadsetBleNearby(): Boolean {
-        if (!headsetPreferences.getBoolean(KEY_AUTO_RECONNECT, false) ||
-            !headsetPreferences.getBoolean(KEY_BLE_PRESENT, false)
-        ) return false
         val updatedAt = headsetPreferences.getLong(KEY_BLE_PRESENCE_UPDATED, 0L)
         val storedBootCount = headsetPreferences.getLong(KEY_BLE_PRESENCE_BOOT_COUNT, -1L)
         val currentBootCount = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
@@ -446,13 +444,13 @@ class MotoDashboardActivity : AppCompatActivity() {
         } else {
             -1L
         }
-        if (storedBootCount >= 0L && currentBootCount >= 0L &&
-            storedBootCount != currentBootCount
-        ) return false
-
-        val now = SystemClock.elapsedRealtime()
-        // Elapsed realtime and the boot marker prevent stale range state after a reboot.
-        return updatedAt > 0L && now >= updatedAt
+        return MotoHeadsetPresencePolicy.isNearby(
+            blePresent = headsetPreferences.getBoolean(KEY_BLE_PRESENT, false),
+            eventElapsedMillis = updatedAt,
+            eventBootCount = storedBootCount,
+            nowElapsedMillis = SystemClock.elapsedRealtime(),
+            currentBootCount = currentBootCount
+        )
     }
 
     private fun tripMetricPanel(title: String, onValueReady: (TextView) -> Unit): View =
