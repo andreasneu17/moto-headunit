@@ -37,7 +37,7 @@ internal object MotoTripStore {
         val prefs = preferences(context)
         var running = prefs.getBoolean(KEY_RUNNING, false)
         val now = SystemClock.elapsedRealtime()
-        if (running && !sameBoot(prefs)) {
+        if (running && !sameBoot(prefs, context)) {
             prefs.edit()
                 .putBoolean(KEY_RUNNING, false)
                 .putLong(KEY_ELAPSED_BASE_MS, prefs.getLong(KEY_ELAPSED_BASE_MS, 0L))
@@ -64,7 +64,7 @@ internal object MotoTripStore {
     @Synchronized
     fun start(context: Context) {
         val prefs = preferences(context)
-        if (prefs.getBoolean(KEY_RUNNING, false) && sameBoot(prefs)) return
+        if (prefs.getBoolean(KEY_RUNNING, false) && sameBoot(prefs, context)) return
         val now = SystemClock.elapsedRealtime()
         prefs.edit()
             .putBoolean(KEY_RUNNING, true)
@@ -81,7 +81,7 @@ internal object MotoTripStore {
         val now = SystemClock.elapsedRealtime()
         val started = prefs.getLong(KEY_STARTED_ELAPSED_MS, now)
         val base = prefs.getLong(KEY_ELAPSED_BASE_MS, 0L)
-        val total = if (sameBoot(prefs) && now >= started) base + now - started else base
+        val total = if (sameBoot(prefs, context) && now >= started) base + now - started else base
         prefs.edit()
             .putBoolean(KEY_RUNNING, false)
             .putLong(KEY_ELAPSED_BASE_MS, total.coerceAtLeast(0L))
@@ -92,7 +92,7 @@ internal object MotoTripStore {
     @Synchronized
     fun reset(context: Context) {
         val prefs = preferences(context)
-        val wasRunning = prefs.getBoolean(KEY_RUNNING, false) && sameBoot(prefs)
+        val wasRunning = prefs.getBoolean(KEY_RUNNING, false) && sameBoot(prefs, context)
         val now = SystemClock.elapsedRealtime()
         prefs.edit()
             .putLong(KEY_DISTANCE_MM, 0L)
@@ -141,17 +141,12 @@ internal object MotoTripStore {
     private fun preferences(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    private fun sameBoot(prefs: android.content.SharedPreferences): Boolean {
+    private fun sameBoot(prefs: android.content.SharedPreferences, context: Context): Boolean {
         val storedCount = prefs.getLong(KEY_BOOT_COUNT, -1L)
-        val currentCount = currentBootCount(prefs = prefs)
-        if (storedCount >= 0L && currentCount >= 0L) return storedCount == currentCount
+        val liveCount = currentBootCount(context)
+        if (storedCount >= 0L && liveCount >= 0L) return storedCount == liveCount
         val storedEpoch = prefs.getLong(KEY_BOOT_EPOCH_MS, 0L)
         return storedEpoch > 0L && kotlin.math.abs(storedEpoch - currentBootEpoch()) < BOOT_EPOCH_TOLERANCE_MS
-    }
-
-    private fun currentBootCount(prefs: android.content.SharedPreferences): Long {
-        // The fallback epoch marker covers API 23 and OEMs that do not expose BOOT_COUNT.
-        return prefs.getLong(KEY_BOOT_COUNT, -1L).takeIf { Build.VERSION.SDK_INT < Build.VERSION_CODES.N } ?: -1L
     }
 
     private fun currentBootCount(context: Context): Long {
