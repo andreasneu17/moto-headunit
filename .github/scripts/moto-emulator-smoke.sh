@@ -5,7 +5,7 @@ package="com.andrerinas.headunitrevived.moto"
 activity="$package/com.andrerinas.openheadunit.moto.dashboard.MotoDashboardActivity"
 mkdir -p smoke
 
-mapfile -t apks < <(find apk -maxdepth 2 -type f -name "*.apk" -print)
+mapfile -t apks < <(find apk -type f -name "*.apk" -print)
 if [ "${#apks[@]}" -ne 1 ]; then
   echo "Expected exactly one Moto APK in the downloaded artifact; found ${#apks[@]}." >&2
   printf '%s\n' "${apks[@]}"
