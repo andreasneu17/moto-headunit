@@ -104,7 +104,7 @@ jobs:
           fi
           keytool -list -keystore "$key_file" -storepass android -alias androiddebugkey >/dev/null
           keytool -list -v -keystore "$key_file" -storepass android -alias androiddebugkey > "$RUNNER_TEMP/moto-debug-keystore-info.txt"
-          keystore_sha256="$(sed -n 's/^ *SHA256: //p' "$RUNNER_TEMP/moto-debug-keystore-info.txt" | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          keystore_sha256="$(sed -n 's/.*SHA256: //p' "$RUNNER_TEMP/moto-debug-keystore-info.txt" | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
           if [ -z "$keystore_sha256" ]; then
             echo "Could not read the cached debug keystore certificate fingerprint." >&2
             exit 1
