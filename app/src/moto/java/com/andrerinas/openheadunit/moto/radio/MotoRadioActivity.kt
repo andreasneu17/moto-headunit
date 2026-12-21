@@ -98,7 +98,6 @@ class MotoRadioActivity : AppCompatActivity() {
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         setContentView(buildUi())
-        loadStations("")
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -126,6 +125,11 @@ class MotoRadioActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         connectController()
+        if (!showingFavorites) {
+            // Refresh whenever the radio screen becomes visible again (including after returning
+            // from another Activity), without issuing a duplicate request during first creation.
+            showAllStations()
+        }
         refreshHandler.removeCallbacks(autoRefresh)
         refreshHandler.postDelayed(autoRefresh, AUTO_REFRESH_INTERVAL_MS)
     }
