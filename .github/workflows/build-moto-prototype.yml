@@ -18,7 +18,7 @@ on:
       - "gradle.properties"
   pull_request:
     branches:
-      - main
+      - moto-development
   workflow_dispatch:
 
 permissions:
