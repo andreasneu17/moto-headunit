@@ -368,3 +368,19 @@ Vor Aufnahme jeder Drittbibliothek wird deren Lizenz dokumentiert. Radio-Browser
 Die Android-17-API (Level 37) stellt `BluetoothDevice.connect()` und `disconnect()` öffentlich bereit. Beide Methoden benötigen `BLUETOOTH_CONNECT` und entweder `BLUETOOTH_PRIVILEGED` oder eine Companion-Device-Manager-Zuordnung. Da Moto eine normale Drittanbieter-App ist, verwendet es keine privilegierte Berechtigung: Vor dem direkten Verbinden oder Trennen muss der Nutzer das ausgewählte Gerät daher über den Android-Systemdialog als Companion zuordnen. Ab Android 16/API 36 liefert `CompanionDeviceService.onDevicePresenceEvent()` Präsenzereignisse für zugeordnete Geräte; auf Android 17 nutzt Moto diese Ereignisse für best-effort-Reconnects im Hintergrund. Bei Classic-only-Headsets bleibt die Erkennung vom Bluetooth-Stack und der Firmware abhängig.
 
 Referenzen: [BluetoothDevice.connect/disconnect](https://developer.android.com/reference/android/bluetooth/BluetoothDevice), [CompanionDeviceManager](https://developer.android.com/reference/android/companion/CompanionDeviceManager), [CompanionDeviceService](https://developer.android.com/reference/android/companion/CompanionDeviceService), [DevicePresenceEvent](https://developer.android.com/reference/android/companion/DevicePresenceEvent).
+
+## 11. Aktueller Prototyp- und Qualitätssicherungsstand (21.12.2026)
+
+- Der Branch `moto-development` enthält eine installierbare `motoDebug`-APK.
+- Der aktuelle erfolgreiche Prototyp-Build ist [GitHub Actions Run #23](https://github.com/andreasneu17/moto-headunit/actions/runs/50715322958), Quellcommit `7fcdf0fa7d09e602ad7ccb5181b25d7b015eb687`.
+- APK-Paket-ID: `com.andrerinas.headunitrevived.moto`; SHA-256 und Dateigröße stehen verbindlich in [prototype/BUILD-INFO.md](../prototype/BUILD-INFO.md).
+- Alle Schritte des Runs einschließlich Moto-Unit-Tests, Paket-/Launcherprüfung, Signaturprüfung und Veröffentlichung waren erfolgreich. Der vorherige Locale-Ressourcenfehler wurde durch Flavor-Isolation der Moto-Headset-Einstellungen behoben.
+- Der Teststatus ist in [prototype/TEST-STATUS.md](../prototype/TEST-STATUS.md) dokumentiert.
+
+### Nächste Abnahmestufe
+
+1. APK auf einer realen Android-Headunit bzw. einem geeigneten Smartphone installieren.
+2. GPS-Tacho bei Stillstand, freier Sicht, schwachem Empfang und nach GPS-Aussetzern prüfen; keine veralteten Messwerte als aktuelle Geschwindigkeit anzeigen.
+3. Helm-Intercom-Verbindung, BLE-Präsenzereignisse und Android-Versionen getrennt testen. Direkte automatische Verbindung ist API-/Geräteabhängig und darf nicht als universell garantiert dargestellt werden.
+4. Bedienbarkeit mit Motorradhandschuhen, Displayhelligkeit, Quer-/Hochformat und Nachtmodus prüfen.
+5. Erst nach dieser Hardware-Abnahme weitere Release-/Produktionsaussagen treffen. Bis dahin bleibt die APK ein Debug-Prototyp und alle Änderungen bleiben auf `moto-development`.
