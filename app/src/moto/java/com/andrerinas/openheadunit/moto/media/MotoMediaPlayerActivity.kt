@@ -19,6 +19,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.andrerinas.openheadunit.R
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.concurrent.ExecutionException
 
@@ -41,11 +42,11 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
             if (uri != null) {
                 if (MotoMusicLibrary.saveSelectedTree(this, uri)) {
-                    statusText.text = "Musikordner wird eingelesen …"
+                    statusText.text = getString(R.string.moto_player_folder_loading)
                     replaceQueueOnConnect = true
                     scanSelectedFolder(replaceQueue = true)
                 } else {
-                    statusText.text = "Der Ordnerzugriff konnte nicht dauerhaft gespeichert werden"
+                    statusText.text = getString(R.string.moto_player_folder_access_error)
                 }
             }
         }
@@ -109,9 +110,9 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 }
                 updatePlaybackState()
             } catch (_: ExecutionException) {
-                statusText.text = "Musikdienst konnte nicht gestartet werden"
+                statusText.text = getString(R.string.moto_player_service_error)
             } catch (_: Exception) {
-                statusText.text = "Verbindung zum Musikplayer fehlgeschlagen"
+                statusText.text = getString(R.string.moto_player_connection_error)
             }
         }, ContextCompat.getMainExecutor(this))
     }
@@ -138,8 +139,8 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(text("MUSIKPLAYER", 19f, Color.WHITE, true), weightParams(1f))
-        header.addView(button("ZURÜCK") { finish() }, LinearLayout.LayoutParams(dp(104), dp(64)))
+        header.addView(text(getString(R.string.moto_player_title), 19f, Color.WHITE, true), weightParams(1f))
+        header.addView(button(getString(R.string.moto_player_back)) { finish() }, LinearLayout.LayoutParams(dp(104), dp(64)))
         left.addView(header, LinearLayout.LayoutParams(-1, dp(68)))
 
         addNowPlayingPanel(left, heightDp = 104)
@@ -149,13 +150,13 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
         val right = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        statusText = text("Musikordner noch nicht ausgewählt", 13f, MUTED)
+        statusText = text(getString(R.string.moto_player_folder_prompt), 13f, MUTED)
         statusText.gravity = Gravity.CENTER_VERTICAL
         right.addView(statusText, LinearLayout.LayoutParams(-1, dp(40)))
-        right.addView(button("MUSIKORDNER AUSWÄHLEN") {
+        right.addView(button(getString(R.string.moto_player_select_folder)) {
             treePicker.launch(MotoMusicLibrary.selectedTreeUri(this))
         }, LinearLayout.LayoutParams(-1, dp(64)).apply { bottomMargin = dp(8) })
-        right.addView(text("TITELLISTE", 14f, MUTED, true), LinearLayout.LayoutParams(-1, dp(30)))
+        right.addView(text(getString(R.string.moto_player_track_list), 14f, MUTED, true), LinearLayout.LayoutParams(-1, dp(30)))
         addTrackList(right)
         root.addView(right, weightParams(1.15f, start = dp(8)))
         return root
@@ -172,11 +173,11 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(text("MUSIKPLAYER", 21f, Color.WHITE, true), weightParams(1f))
-        header.addView(button("ZURÜCK") { finish() }, LinearLayout.LayoutParams(dp(112), dp(64)))
+        header.addView(text(getString(R.string.moto_player_title), 21f, Color.WHITE, true), weightParams(1f))
+        header.addView(button(getString(R.string.moto_player_back)) { finish() }, LinearLayout.LayoutParams(dp(112), dp(64)))
         root.addView(header, LinearLayout.LayoutParams(-1, dp(68)))
 
-        statusText = text("Musikordner noch nicht ausgewählt", 14f, MUTED)
+        statusText = text(getString(R.string.moto_player_folder_prompt), 14f, MUTED)
         statusText.gravity = Gravity.CENTER_VERTICAL
         root.addView(statusText, LinearLayout.LayoutParams(-1, dp(48)))
 
@@ -189,7 +190,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
 
         addNowPlayingPanel(root, heightDp = 94)
         addTransportControls(root, heightDp = 76)
-        root.addView(text("TITELLISTE", 14f, MUTED, true), LinearLayout.LayoutParams(-1, dp(32)))
+        root.addView(text(getString(R.string.moto_player_track_list), 14f, MUTED, true), LinearLayout.LayoutParams(-1, dp(32)))
         addTrackList(root)
         return root
     }
@@ -201,8 +202,8 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             background = panelBackground()
             setPadding(dp(12), dp(8), dp(12), dp(8))
         }
-        titleText = text("Kein Titel ausgewählt", 20f, Color.WHITE, true)
-        subtitleText = text("Wähle einen Musikordner und einen Titel", 14f, MUTED)
+        titleText = text(getString(R.string.moto_player_no_title), 20f, Color.WHITE, true)
+        subtitleText = text(getString(R.string.moto_player_choose_track), 14f, MUTED)
         nowPlaying.addView(titleText, LinearLayout.LayoutParams(-1, dp(38)))
         nowPlaying.addView(subtitleText, LinearLayout.LayoutParams(-1, dp(32)))
         parent.addView(nowPlaying, LinearLayout.LayoutParams(-1, dp(heightDp)).apply {
@@ -216,11 +217,11 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        transport.addView(button("VORHERIGER") { controller?.seekToPreviousMediaItem() },
+        transport.addView(button(getString(R.string.moto_player_previous)) { controller?.seekToPreviousMediaItem() },
             weightParams(1f, end = dp(4)))
-        playPauseButton = button("PLAY") { togglePlayback() }
+        playPauseButton = button(getString(R.string.moto_player_play)) { togglePlayback() }
         transport.addView(playPauseButton, weightParams(1.1f, start = dp(4), end = dp(4)))
-        transport.addView(button("WEITER") { controller?.seekToNextMediaItem() },
+        transport.addView(button(getString(R.string.moto_player_next)) { controller?.seekToNextMediaItem() },
             weightParams(1f, start = dp(4)))
         parent.addView(transport, LinearLayout.LayoutParams(-1, dp(heightDp)))
     }
@@ -246,7 +247,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     }
 
     private fun scanSelectedFolder(replaceQueue: Boolean = false) {
-        statusText.text = "Musikdateien werden gesucht …"
+        statusText.text = getString(R.string.moto_player_folder_searching)
         Thread {
             val result = MotoMusicLibrary.scan(this)
             runOnUiThread {
@@ -254,13 +255,13 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 tracks = result.tracks
                 trackList.removeAllViews()
                 if (tracks.isEmpty()) {
-                    statusText.text = result.error ?: "Keine unterstützten Musikdateien gefunden"
+                    statusText.text = result.error ?: getString(R.string.moto_player_no_tracks)
                     return@runOnUiThread
                 }
-                statusText.text = "${tracks.size} Titel${result.folderName?.let { " · $it" } ?: ""}"
+                statusText.text = getString(R.string.moto_player_folder_selected, tracks.size, result.folderName ?: "")
                 tracks.forEachIndexed { index, item ->
-                    val label = item.mediaMetadata.title?.toString() ?: "Titel ${index + 1}"
-                    val row = button("${index + 1}. $label") {
+                    val label = item.mediaMetadata.title?.toString() ?: getString(R.string.moto_player_no_title)
+                    val row = button(getString(R.string.moto_player_track_row, index + 1, label)) {
                         playTrack(index)
                     }.apply {
                         textAlignment = View.TEXT_ALIGNMENT_TEXT_START
@@ -285,7 +286,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
 
     private fun playTrack(index: Int) {
         val player = controller ?: run {
-            statusText.text = "Musikdienst wird verbunden …"
+            statusText.text = getString(R.string.moto_player_service_connecting)
             connectController()
             return
         }
@@ -314,13 +315,13 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     private fun updatePlaybackState() {
         val player = controller ?: return
         val current = player.currentMediaItem
-        titleText.text = current?.mediaMetadata?.title?.toString() ?: "Kein Titel ausgewählt"
+        titleText.text = current?.mediaMetadata?.title?.toString() ?: getString(R.string.moto_player_no_title)
         subtitleText.text = if (player.mediaItemCount > 0) {
-            "Titel ${player.currentMediaItemIndex + 1} von ${player.mediaItemCount}"
+            getString(R.string.moto_player_track_position, player.currentMediaItemIndex + 1, player.mediaItemCount)
         } else {
-            "Wähle einen Musikordner und einen Titel"
+            getString(R.string.moto_player_choose_track)
         }
-        playPauseButton.text = if (player.isPlaying) "PAUSE" else "PLAY"
+        playPauseButton.text = getString(if (player.isPlaying) R.string.moto_player_pause else R.string.moto_player_play)
     }
 
     private fun button(label: String, action: () -> Unit): TextView =
