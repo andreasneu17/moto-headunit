@@ -155,6 +155,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
         } else {
             // The main Open Headunit Settings menu and this screen share the same preference.
             // Stop system presence observation when the setting is disabled elsewhere.
+            clearBlePresenceState()
             stopPresenceObservation()
         }
     }
@@ -474,6 +475,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
         pendingAssociationConnectAfter = false
         if (!disconnectAfterAssociation) {
             preferences.edit().putBoolean(KEY_AUTO_RECONNECT, false).apply()
+            clearBlePresenceState()
             updateAutoReconnectButton()
         }
         statusText.text = getString(messageResId)
@@ -556,6 +558,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
                 .putBoolean(KEY_PRESENCE_OBSERVING, false)
                 .remove(KEY_PRESENCE_OBSERVED_ADDRESS)
                 .apply()
+            clearBlePresenceState()
             updateAutoReconnectButton()
             statusText.text = getString(R.string.moto_headset_presence_permission_error)
         } catch (_: Exception) {
@@ -563,6 +566,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
                 .putBoolean(KEY_PRESENCE_OBSERVING, false)
                 .remove(KEY_PRESENCE_OBSERVED_ADDRESS)
                 .apply()
+            clearBlePresenceState()
             statusText.text = getString(R.string.moto_headset_presence_unavailable)
         }
     }
