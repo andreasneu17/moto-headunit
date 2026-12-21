@@ -2,52 +2,95 @@ package com.andrerinas.openheadunit.moto.bluetooth
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
+import android.companion.AssociationRequest
+import android.companion.BluetoothDeviceFilter
+import android.companion.CompanionDeviceManager
 import android.content.Intent
+import android.content.IntentSender
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.utils.BluetoothHelper
 
-/** Bluetooth helmet/intercom device manager that delegates connection operations to Android. */
+/** Motorcycle helmet/intercom manager; connection operations are delegated to public Android APIs. */
 class MotoHeadsetActivity : AppCompatActivity() {
 
     private lateinit var statusText: TextView
     private lateinit var preferredText: TextView
     private lateinit var deviceList: LinearLayout
+    private var autoReconnectButton: TextView? = null
 
     private val preferences by lazy {
         getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
     }
 
+    private var pendingAssociationDevice: BluetoothDevice? = null
+    private var connectionRequestInFlight = false
+    private var lastAutoConnectAttemptAt = 0L
+    private val connectionHandler = Handler(Looper.getMainLooper())
+
     private val permissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) renderDevices() else {
+            if (granted) {
+                renderDevices()
+            } else {
                 statusText.text = getString(R.string.moto_headset_permission_required)
                 renderPermissionPrompt()
+            }
+        }
+
+    private val associationLauncher =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+            val device = pendingAssociationDevice
+            pendingAssociationDevice = null
+            if (result.resultCode == Activity.RESULT_OK && device != null && isAssociated(device)) {
+                disconnectAssociatedDevice(device)
+            } else {
+                statusText.text = getString(R.string.moto_headset_association_cancelled)
             }
         }
 
     private val bluetoothStateReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: Intent?) {
             when (intent?.action) {
-                BluetoothAdapter.ACTION_STATE_CHANGED,
-                BluetoothDevice.ACTION_ACL_CONNECTED,
-                BluetoothDevice.ACTION_ACL_DISCONNECTED,
+                BluetoothAdapter.ACTION_STATE_CHANGED -> {
+                    renderDevices()
+                    if (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR) ==
+                        BluetoothAdapter.STATE_ON
+                    ) {
+                        maybeAutoReconnect()
+                    }
+                }
+                BluetoothDevice.ACTION_ACL_CONNECTED -> {
+                    connectionRequestInFlight = false
+                    connectionHandler.removeCallbacksAndMessages(null)
+                    renderDevices()
+                }
+                BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
+                    connectionRequestInFlight = false
+                    renderDevices()
+                    maybeAutoReconnect()
+                }
                 BluetoothDevice.ACTION_BOND_STATE_CHANGED -> renderDevices()
             }
         }
@@ -83,11 +126,13 @@ class MotoHeadsetActivity : AppCompatActivity() {
             // Already registered during a rapid lifecycle transition.
         }
         renderDevices()
+        maybeAutoReconnect()
     }
 
     override fun onResume() {
         super.onResume()
         renderDevices()
+        maybeAutoReconnect()
     }
 
     override fun onStop() {
@@ -97,6 +142,11 @@ class MotoHeadsetActivity : AppCompatActivity() {
             // Not registered.
         }
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        connectionHandler.removeCallbacksAndMessages(null)
+        super.onDestroy()
     }
 
     private fun buildUi(): View {
@@ -133,6 +183,18 @@ class MotoHeadsetActivity : AppCompatActivity() {
             bottomMargin = dp(8)
         })
 
+        if (Build.VERSION.SDK_INT >= ANDROID_17_API) {
+            autoReconnectButton = button(autoReconnectLabel()) {
+                val enabled = preferences.getBoolean(KEY_AUTO_RECONNECT, false)
+                preferences.edit().putBoolean(KEY_AUTO_RECONNECT, !enabled).apply()
+                updateAutoReconnectButton()
+                maybeAutoReconnect()
+            }
+            root.addView(autoReconnectButton, LinearLayout.LayoutParams(-1, dp(64)).apply {
+                bottomMargin = dp(8)
+            })
+        }
+
         val actions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -161,7 +223,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
         val note = text(getString(R.string.moto_headset_system_note), 12f, MUTED)
         note.gravity = Gravity.CENTER_VERTICAL
-        root.addView(note, LinearLayout.LayoutParams(-1, dp(72)))
+        root.addView(note, LinearLayout.LayoutParams(-1, dp(86)))
         return root
     }
 
@@ -210,10 +272,10 @@ class MotoHeadsetActivity : AppCompatActivity() {
             statusText.text = getString(R.string.moto_headset_bluetooth_off)
             preferredText.text = getString(R.string.moto_headset_none)
             deviceList.removeAllViews()
+            updateAutoReconnectButton()
             return
         }
 
-        @SuppressLint("MissingPermission")
         val devices = BluetoothHelper.pairedDevicesOrEmpty(this)
             .sortedBy { safeName(it).lowercase() }
         val preferredAddress = preferences.getString(KEY_PREFERRED_ADDRESS, null)
@@ -222,6 +284,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
         preferredText.text = preferred?.let { safeName(it) }
             ?: getString(R.string.moto_headset_none)
         statusText.text = getString(R.string.moto_headset_device_count, devices.size)
+        updateAutoReconnectButton()
 
         deviceList.removeAllViews()
         if (devices.isEmpty()) {
@@ -272,8 +335,12 @@ class MotoHeadsetActivity : AppCompatActivity() {
             if (isPreferred) getString(R.string.moto_headset_preferred_button)
             else getString(R.string.moto_headset_set_preferred)
         ) {
-            preferences.edit().putString(KEY_PREFERRED_ADDRESS, device.address).apply()
+            preferences.edit()
+                .putString(KEY_PREFERRED_ADDRESS, device.address)
+                .putBoolean(KEY_AUTO_RECONNECT, true)
+                .apply()
             renderDevices()
+            maybeAutoReconnect()
         }, weightParams(1f, end = dp(4)))
 
         controls.addView(button(
@@ -281,12 +348,182 @@ class MotoHeadsetActivity : AppCompatActivity() {
             else getString(R.string.moto_headset_connect)
         ) {
             preferences.edit().putString(KEY_PREFERRED_ADDRESS, device.address).apply()
-            openSystemBluetoothSettings()
+            if (connected == true) {
+                preferences.edit().putBoolean(KEY_AUTO_RECONNECT, false).apply()
+                requestDeviceDisconnection(device)
+            } else {
+                preferences.edit().putBoolean(KEY_AUTO_RECONNECT, true).apply()
+                requestDeviceConnection(device, automatic = false)
+            }
         }, weightParams(1f, start = dp(4)))
         card.addView(controls, LinearLayout.LayoutParams(-1, dp(64)))
         deviceList.addView(card, LinearLayout.LayoutParams(-1, dp(124)).apply {
             bottomMargin = dp(6)
         })
+    }
+
+    private fun autoReconnectLabel(): String =
+        getString(
+            if (preferences.getBoolean(KEY_AUTO_RECONNECT, false)) {
+                R.string.moto_headset_auto_reconnect_on
+            } else {
+                R.string.moto_headset_auto_reconnect_off
+            }
+        )
+
+    private fun updateAutoReconnectButton() {
+        autoReconnectButton?.text = autoReconnectLabel()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun isAssociated(device: BluetoothDevice): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            !packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)
+        ) return false
+        val manager = getSystemService(CompanionDeviceManager::class.java) ?: return false
+        return try {
+            manager.associations.any { it.equals(device.address, ignoreCase = true) }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun associateForDisconnect(device: BluetoothDevice) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            !packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)
+        ) {
+            statusText.text = getString(R.string.moto_headset_association_unavailable)
+            openSystemBluetoothSettings()
+            return
+        }
+
+        val manager = getSystemService(CompanionDeviceManager::class.java) ?: run {
+            statusText.text = getString(R.string.moto_headset_association_unavailable)
+            openSystemBluetoothSettings()
+            return
+        }
+        try {
+            val filter = BluetoothDeviceFilter.Builder()
+                .setAddress(device.address)
+                .build()
+            val request = AssociationRequest.Builder()
+                .addDeviceFilter(filter)
+                .setSingleDevice(true)
+                .build()
+            pendingAssociationDevice = device
+            statusText.text = getString(R.string.moto_headset_association_waiting)
+            manager.associate(request, object : CompanionDeviceManager.Callback() {
+                override fun onDeviceFound(chooserLauncher: IntentSender) {
+                    associationLauncher.launch(IntentSenderRequest.Builder(chooserLauncher).build())
+                }
+
+                override fun onFailure(error: CharSequence?) {
+                    pendingAssociationDevice = null
+                    statusText.text = getString(R.string.moto_headset_association_failed)
+                }
+            }, Handler(Looper.getMainLooper()))
+        } catch (_: Exception) {
+            pendingAssociationDevice = null
+            statusText.text = getString(R.string.moto_headset_association_failed)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun requestDeviceConnection(device: BluetoothDevice, automatic: Boolean) {
+        if (Build.VERSION.SDK_INT < ANDROID_17_API) {
+            if (!automatic) {
+                statusText.text = getString(R.string.moto_headset_system_connection_handoff)
+                openSystemBluetoothSettings()
+            }
+            return
+        }
+        invokeApi37DeviceMethod(device, "connect", automatic)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun requestDeviceDisconnection(device: BluetoothDevice) {
+        if (Build.VERSION.SDK_INT < ANDROID_17_API) {
+            statusText.text = getString(R.string.moto_headset_system_connection_handoff)
+            openSystemBluetoothSettings()
+            return
+        }
+        if (isAssociated(device)) {
+            disconnectAssociatedDevice(device)
+        } else {
+            // Android 17's public disconnect() is restricted to privileged apps or to apps
+            // associated with the selected companion device. Connecting does not need this step.
+            associateForDisconnect(device)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun disconnectAssociatedDevice(device: BluetoothDevice) {
+        if (!isAssociated(device)) {
+            statusText.text = getString(R.string.moto_headset_association_required)
+            return
+        }
+        invokeApi37DeviceMethod(device, "disconnect", automatic = false)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun invokeApi37DeviceMethod(
+        device: BluetoothDevice,
+        methodName: String,
+        automatic: Boolean
+    ) {
+        if (connectionRequestInFlight && automatic) return
+        try {
+            val result = BluetoothDevice::class.java.getMethod(methodName).invoke(device) as? Int
+            if (result == 0) {
+                connectionRequestInFlight = true
+                lastAutoConnectAttemptAt = SystemClock.elapsedRealtime()
+                statusText.text = getString(
+                    if (methodName == "connect") R.string.moto_headset_connect_requested
+                    else R.string.moto_headset_disconnect_requested
+                )
+                connectionHandler.removeCallbacksAndMessages(null)
+                connectionHandler.postDelayed({
+                    connectionRequestInFlight = false
+                    renderDevices()
+                }, CONNECTION_REQUEST_TIMEOUT_MS)
+            } else {
+                statusText.text = getString(R.string.moto_headset_connection_request_failed)
+                connectionRequestInFlight = false
+            }
+        } catch (_: Exception) {
+            statusText.text = getString(R.string.moto_headset_connection_request_failed)
+            connectionRequestInFlight = false
+            if (!automatic) openSystemBluetoothSettings()
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun maybeAutoReconnect() {
+        if (Build.VERSION.SDK_INT < ANDROID_17_API ||
+            !preferences.getBoolean(KEY_AUTO_RECONNECT, false) ||
+            connectionRequestInFlight ||
+            !hasConnectPermission()
+        ) return
+        val preferredAddress = preferences.getString(KEY_PREFERRED_ADDRESS, null) ?: return
+        val device = try {
+            BluetoothHelper.pairedDevicesOrEmpty(this).firstOrNull {
+                it.address.equals(preferredAddress, ignoreCase = true)
+            }
+        } catch (_: Exception) {
+            null
+        } ?: return
+        val connected = try {
+            BluetoothHelper.deviceConnectionState(device)
+        } catch (_: Exception) {
+            null
+        }
+        if (connected == true) return
+        val now = SystemClock.elapsedRealtime()
+        if (lastAutoConnectAttemptAt > 0L &&
+            now - lastAutoConnectAttemptAt < AUTO_RECONNECT_COOLDOWN_MS
+        ) return
+        requestDeviceConnection(device, automatic = true)
     }
 
     private fun safeName(device: BluetoothDevice): String = try {
@@ -361,6 +598,10 @@ class MotoHeadsetActivity : AppCompatActivity() {
     companion object {
         private const val PREFS_NAME = "moto_helmet_settings"
         private const val KEY_PREFERRED_ADDRESS = "preferred_address"
+        private const val KEY_AUTO_RECONNECT = "auto_reconnect"
+        private const val ANDROID_17_API = 37
+        private const val CONNECTION_REQUEST_TIMEOUT_MS = 15_000L
+        private const val AUTO_RECONNECT_COOLDOWN_MS = 30_000L
         private val BACKGROUND = Color.rgb(8, 13, 18)
         private val PANEL = Color.rgb(21, 32, 43)
         private val BORDER = Color.rgb(64, 82, 98)
