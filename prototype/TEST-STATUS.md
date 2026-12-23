@@ -3,26 +3,26 @@ Last checked: 2026-12-23
 ## Latest published prototype
 
 - Canonical branch: `moto-development`
-- Source commit: `535710b80aa9ac03436afbf05f4afd0196e6dc20`
-- Workflow: [#72 – Moto prototype APK](https://github.com/andreasneu17/moto-headunit/actions/runs/51264877430)
+- Source commit: `398bb6a49f16d7927f7a7364145af24fd1f33d17`
+- Workflow: [#73 – Moto prototype APK](https://github.com/andreasneu17/moto-headunit/actions/runs/51267381053)
 - APK: [prototype/moto-headunit-prototype.apk](./moto-headunit-prototype.apk)
 - Package: `com.andrerinas.headunitrevived.moto`
 - Variant: `motoDebug` (debug certificate; not a release build)
-- Size: 52,056,277 bytes
+- Size: 52,056,272 bytes
 - Signing certificate SHA-256: `9f01437edc53e671207fdfc8e87270e87db2ece5ebd6b75d34f178c55f88e2f1`
-- APK SHA-256: `b5a1c9f018ca1d10a81913492363aacda74f78e49394f57030d166ce0ed0ec8d`
+- APK SHA-256: `59f20b91514650e44067c1a16e979f6c0cbc839bb2bab2e6fbc104a053656b7d`
 - Build info: [BUILD-INFO.md](BUILD-INFO.md)
 
-## Workflow #72 validation
+## Workflow #73 validation
 
-Source commit: `535710b80aa9ac03436afbf05f4afd0196e6dc20`.
+Source commit: `398bb6a49f16d7927f7a7364145af24fd1f33d17`.
 
 - Moto debug APK assembly succeeded.
 - All Moto unit tests passed.
 - APK package, launcher and persisted signing-certificate verification passed.
 - APK artifact upload and publication to `moto-development` succeeded.
 - Android API 23 and API 36 emulator startup smoke tests both completed successfully using the same APK.
-- Radio Browser click-counting fix was included: only explicit station selections count as user clicks; automatic next/previous transitions do not overwrite the pending selection.
+- Removed the obsolete `queuedStations` map and its write from `MotoRadioActivity.kt`; explicit station selection remains the only source for pending user-click accounting.
 - CI and emulator tests do not replace physical-device testing.
 
 ## GPS distance counter overflow hardening
