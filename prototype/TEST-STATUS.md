@@ -44,6 +44,9 @@ These source/documentation changes are newer than APK #77 and are not included i
 - `6ede468d7fcddea4308f9d815df66c9a5026edca`: Added regression inputs for credentialed URLs and invalid/empty ports. These changes have **not** been run through unit tests or CI and are not included in APK #77.
 
 
+
+- `0425ec9170722254c230226d7cb8436d24234b67`: Updated the Moto-only Media3 ExoPlayer, HLS and Session dependencies together from 1.11.1 to 1.11.2. The upstream 1.11.2 release fixes an offloaded-audio playback-position issue across consecutive tracks. Dependency resolution and app compilation have not been run; not included in APK #77.
+
 - `03fa8b7c4acbb74c7aca9578651e844418329e7e`: The Moto Media3 player explicitly selects `C.WAKE_MODE_LOCAL`, so ExoPlayer manages a partial CPU wake lock while playback is ready/buffering with play requested. Media3 1.9+ already uses this as its default; this commit pins the policy visibly rather than claiming to fix a confirmed missing wake lock. It relies on the existing `WAKE_LOCK` permission and foreground `MediaSessionService`. Not built or device-verified; not included in APK #77.
 
 
