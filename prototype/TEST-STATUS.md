@@ -202,3 +202,5 @@ This APK is a debug prototype, not a production or Play Store release.
 - `2552ef180930fd18192b4087c3fc0adc977ffa6f`: Dashboard now persists `ACTION_PAUSE` before attempting to contact the tracking service, so a failed `startService()` cannot leave a phantom running trip. Failed `ACTION_RESTORE` starts also pause persisted time and refresh the dashboard. No tests/build run; not included in APK #77.
 
 - `0297dad324fdb3b942e49ce19fb48a2598dd3367`: Dashboard GPS listener registration now queries provider state before registering and treats a failed provider-state query as disabled. This avoids leaving `gpsListenerRegistered=true` when a permission race makes the post-registration query fail, which could block a later retry. No tests/build run; not included in APK #77.
+
+- `daef7afa0e00f34b45303a6b0f3c671584991f15`: Failed Companion Device presence-observer shutdown now clears the local observing marker and cached BLE state (also when the manager is unavailable). Re-enabling reconnect can therefore retry registration instead of trusting a stale local flag. No tests/build run; not included in APK #77.
