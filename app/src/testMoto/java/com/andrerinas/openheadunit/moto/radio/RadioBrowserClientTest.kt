@@ -75,8 +75,6 @@ class RadioBrowserClientTest {
             // Expected.
         }
     }
-}
-
 
     @Test
     fun acceptsValidHttpAndHttpsStreamUrlsRegardlessOfSchemeCase() {
@@ -102,3 +100,4 @@ class RadioBrowserClientTest {
             assertEquals("Rejected URL: $url", false, RadioBrowserClient.isSupportedStreamUrl(url))
         }
     }
+}
