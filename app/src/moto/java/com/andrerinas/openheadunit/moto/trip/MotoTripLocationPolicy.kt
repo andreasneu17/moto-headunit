@@ -27,7 +27,12 @@ internal object MotoTripLocationPolicy {
         if (fixElapsedRealtimeNanos <= 0L || nowElapsedRealtimeNanos <= 0L) return false
 
         return if (fixElapsedRealtimeNanos > nowElapsedRealtimeNanos) {
-            fixElapsedRealtimeNanos - nowElapsedRealtimeNanos <= MAX_FUTURE_OFFSET_NANOS
+            val futureOffset = try {
+                java.lang.Math.subtractExact(fixElapsedRealtimeNanos, nowElapsedRealtimeNanos)
+            } catch (_: ArithmeticException) {
+                return false
+            }
+            futureOffset <= MAX_FUTURE_OFFSET_NANOS
         } else {
             nowElapsedRealtimeNanos - fixElapsedRealtimeNanos <= MAX_FIX_AGE_NANOS
         }
