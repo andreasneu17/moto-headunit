@@ -112,7 +112,9 @@ internal object RadioBrowserClient {
             val uri = URI(value)
             (uri.scheme.equals("http", ignoreCase = true) ||
                 uri.scheme.equals("https", ignoreCase = true)) &&
-                !uri.host.isNullOrBlank()
+                !uri.host.isNullOrBlank() &&
+                uri.rawUserInfo == null &&
+                (uri.port == -1 || uri.port in 1..65_535)
         } catch (_: Exception) {
             false
         }
