@@ -84,6 +84,28 @@ class MotoTripTimerMathTest {
     }
 
     @Test
+    fun timerCountersSaturateInsteadOfOverflowing() {
+        val snapshot = MotoTripTimerMath.snapshot(
+            tripBaseMillis = Long.MAX_VALUE,
+            totalBaseMillis = Long.MAX_VALUE - 1L,
+            startedElapsedMillis = 10L,
+            nowElapsedMillis = 20L,
+            isRunning = true
+        )
+        assertEquals(Long.MAX_VALUE, snapshot.tripElapsedMillis)
+        assertEquals(Long.MAX_VALUE, snapshot.totalElapsedMillis)
+
+        val bases = MotoTripTimerMath.checkpoint(
+            tripBaseMillis = Long.MAX_VALUE - 1L,
+            totalBaseMillis = Long.MAX_VALUE,
+            startedElapsedMillis = 10L,
+            nowElapsedMillis = 20L
+        )
+        assertEquals(Long.MAX_VALUE, bases.tripBaseMillis)
+        assertEquals(Long.MAX_VALUE, bases.totalBaseMillis)
+    }
+
+    @Test
     fun invalidElapsedIntervalDoesNotSubtractCounters() {
         val bases = MotoTripTimerMath.checkpoint(
             tripBaseMillis = 5_000L,
