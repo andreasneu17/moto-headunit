@@ -60,6 +60,7 @@ These source/documentation changes are newer than APK #77 and are not included i
 
 - `3de028517a93c645c7413568ca1e4e024cfbcad3` and `1d8d19fc19eb94eeecf9b1e1e47666b7221115bf`: GPS fix acceptance now validates finite latitude/longitude and legal coordinate ranges before either speed or distance is updated. Previously, distance filtering rejected malformed coordinates, but the service could still publish a speed from that same malformed fix. Regression inputs were added in `4d0e13bfcf34e479c5f0b6a3092b7fe018221d7e`. Not built or tested; not included in APK #77.
 - `731aeae2a20a1c2312f2356b4e8b5799f79dfee4`: The visible dashboard now passes the actual latitude and longitude into the same GPS-fix policy. This closes a missed call-site: the tracking service already supplied coordinates, but the foreground dashboard had relied on compatibility defaults and therefore had not enforced coordinate validation before rendering speed. Not built or tested; not included in APK #77.
+- `75d0fc464a4afc65182bd1ae922dbfb509c26d4e` and `c7d64c8d5e1d0ce96788289e570e936f0e3bb68c`: Removed the policy's default coordinate arguments, making latitude and longitude mandatory at every call site so future callers cannot silently bypass coordinate validation. Added focused malformed-coordinate regression cases for NaN/out-of-range latitude and infinite/out-of-range longitude. Not run; not included in APK #77.
 
 ## Workflow #74 validation
 
