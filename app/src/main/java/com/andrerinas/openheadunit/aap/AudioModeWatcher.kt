@@ -38,6 +38,7 @@ object AudioModeWatcher {
         (handle as? Session)?.stop()
     }
 
+    @SuppressLint("NewApi")
     @RequiresApi(Build.VERSION_CODES.S)
     private class Session(
         private val context: Context,
