@@ -63,16 +63,16 @@ internal object MotoTripTimerMath {
         startedElapsedMillis: Long,
         nowElapsedMillis: Long
     ): Bases {
-        if (nowElapsedMillis < 0L || nowElapsedMillis < startedElapsedMillis) {
+        if (nowElapsedMillis < 0L) {
             return Bases(
                 tripBaseMillis.coerceAtLeast(0L),
                 totalBaseMillis.coerceAtLeast(0L),
                 startedElapsedMillis
             )
         }
-        if (startedElapsedMillis < 0L) {
-            // A corrupted persisted start must not leave a running trip frozen forever.
-            // Re-anchor it now without inventing elapsed time for the invalid interval.
+        if (startedElapsedMillis < 0L || nowElapsedMillis < startedElapsedMillis) {
+            // A corrupted persisted start (negative or ahead of the monotonic clock) must not
+            // leave a running trip frozen forever. Re-anchor without inventing elapsed time.
             return Bases(
                 tripBaseMillis.coerceAtLeast(0L),
                 totalBaseMillis.coerceAtLeast(0L),
