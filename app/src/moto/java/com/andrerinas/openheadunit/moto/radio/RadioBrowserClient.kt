@@ -330,7 +330,10 @@ internal object RadioBrowserClient {
             readTimeout = 8_000
             setRequestProperty("User-Agent", USER_AGENT)
             setRequestProperty("Accept", "application/json")
-            instanceFollowRedirects = true
+            // Never follow redirects automatically: an HTTPS API request must not be
+            // downgraded to cleartext HTTP by a mirror or an intermediary. A failed mirror
+            // is handled by the existing next-mirror fallback.
+            instanceFollowRedirects = false
         }
         cancellation?.attach(connection)
         try {
