@@ -119,7 +119,7 @@ internal object MotoMusicLibrary {
 
         val items = try {
             files
-                .sortedBy { it.name.orEmpty().lowercase(Locale.ROOT) }
+                .sortedWith(documentFileOrder)
                 .mapNotNull { file ->
                     ensureScanNotInterrupted()
                     val uriForFile = file.uri
@@ -190,7 +190,7 @@ internal object MotoMusicLibrary {
         // Storage providers do not guarantee listFiles() order. Sort each directory before
         // applying the global track cap so repeated scans choose the same first MAX_TRACKS files.
         directory.listFiles()
-            .sortedBy { it.name.orEmpty().lowercase(Locale.ROOT) }
+            .sortedWith(documentFileOrder)
             .forEach { child ->
                 ensureScanNotInterrupted()
                 if (output.size >= MAX_TRACKS) return
@@ -199,6 +199,16 @@ internal object MotoMusicLibrary {
                     child.isFile && isSupportedAudio(child) -> output.add(child)
                 }
             }
+    }
+
+    // Add exact-name and URI tie-breakers: providers may return case-colliding names in
+    // arbitrary order, which would otherwise make the 2,000-track cap nondeterministic.
+    private val documentFileOrder = compareBy<DocumentFile> {
+        it.name.orEmpty().lowercase(Locale.ROOT)
+    }.thenBy {
+        it.name.orEmpty()
+    }.thenBy {
+        it.uri.toString()
     }
 
     private fun ensureScanNotInterrupted() {
