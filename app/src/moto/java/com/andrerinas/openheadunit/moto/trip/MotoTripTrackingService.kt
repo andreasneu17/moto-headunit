@@ -64,9 +64,10 @@ class MotoTripTrackingService : Service(), LocationListener {
                 MotoTripStore.reset(this)
                 previousAcceptedLocation = null
                 if (wasRunning && hasLocationPermission()) {
-                    startTrackingNotification()
-                    ensureLocationUpdates()
-                    startCheckpoints()
+                    if (startTrackingNotification()) {
+                        ensureLocationUpdates()
+                        startCheckpoints()
+                    }
                 } else {
                     if (wasRunning) MotoTripStore.pause(this)
                     checkpointHandler.removeCallbacks(checkpointRunnable)
@@ -77,8 +78,7 @@ class MotoTripTrackingService : Service(), LocationListener {
             }
             ACTION_START -> {
                 if (hasLocationPermission()) {
-                    startTrackingNotification()
-                    startTracking()
+                    if (startTrackingNotification()) startTracking()
                 } else {
                     // Permission can be revoked between the dashboard check and service start.
                     // Never leave persisted state marked running without an active location service.
@@ -92,9 +92,10 @@ class MotoTripTrackingService : Service(), LocationListener {
             }
             ACTION_RESTORE -> {
                 if (MotoTripStore.snapshot(this).isRunning && hasLocationPermission()) {
-                    startTrackingNotification()
-                    ensureLocationUpdates()
-                    startCheckpoints()
+                    if (startTrackingNotification()) {
+                        ensureLocationUpdates()
+                        startCheckpoints()
+                    }
                 } else {
                     MotoTripStore.pause(this)
                     stopForeground(true)
@@ -159,12 +160,7 @@ class MotoTripTrackingService : Service(), LocationListener {
         if (!hasLocationPermission()) {
             // Permission may be revoked after ACTION_START's first check but before this method.
             // Reconcile the persisted timer here as well; otherwise it can remain falsely running.
-            MotoTripStore.pause(this)
-            checkpointHandler.removeCallbacks(checkpointRunnable)
-            previousAcceptedLocation = null
-            stopLocationUpdates()
-            stopForeground(true)
-            stopSelf()
+            stopTrackingAfterLocationFailure()
             return
         }
         MotoTripStore.start(this)
@@ -188,16 +184,12 @@ class MotoTripTrackingService : Service(), LocationListener {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED
         ) {
-            MotoTripStore.pause(this)
-            stopForeground(true)
-            stopSelf()
+            stopTrackingAfterLocationFailure()
             return
         }
 
         val manager = getSystemService(LOCATION_SERVICE) as? LocationManager ?: run {
-            MotoTripStore.pause(this)
-            stopForeground(true)
-            stopSelf()
+            stopTrackingAfterLocationFailure()
             return
         }
         locationManager = manager
@@ -220,19 +212,21 @@ class MotoTripTrackingService : Service(), LocationListener {
             )
             updatesRegistered = true
         } catch (_: SecurityException) {
-            MotoTripStore.pause(this)
-            stopForeground(true)
-            stopSelf()
+            stopTrackingAfterLocationFailure()
         } catch (_: IllegalArgumentException) {
             // A provider that rejects registration cannot produce trip fixes. Do not keep
             // the elapsed timer running as though GPS tracking were active.
-            MotoTripStore.pause(this)
-            previousAcceptedLocation = null
-            checkpointHandler.removeCallbacks(checkpointRunnable)
-            stopLocationUpdates()
-            stopForeground(true)
-            stopSelf()
+            stopTrackingAfterLocationFailure()
         }
+    }
+
+    private fun stopTrackingAfterLocationFailure() {
+        MotoTripStore.pause(this)
+        previousAcceptedLocation = null
+        checkpointHandler.removeCallbacks(checkpointRunnable)
+        stopLocationUpdates()
+        stopForeground(true)
+        stopSelf()
     }
 
     private fun startCheckpoints() {
@@ -253,7 +247,7 @@ class MotoTripTrackingService : Service(), LocationListener {
         updatesRegistered = false
     }
 
-    private fun startTrackingNotification() {
+    private fun startTrackingNotification(): Boolean {
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_moto_trip_notification)
             .setContentTitle("Moto headUnit · Fahrtaufzeichnung")
@@ -264,14 +258,26 @@ class MotoTripTrackingService : Service(), LocationListener {
             .setOnlyAlertOnce(true)
             .build()
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-            )
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+            true
+        } catch (_: SecurityException) {
+            // Location permission or the location foreground-service grant may be revoked
+            // between the caller's check and startForeground().
+            stopTrackingAfterLocationFailure()
+            false
+        } catch (_: IllegalStateException) {
+            // Android 12+ can reject a foreground-service promotion after its start window.
+            stopTrackingAfterLocationFailure()
+            false
         }
     }
 
