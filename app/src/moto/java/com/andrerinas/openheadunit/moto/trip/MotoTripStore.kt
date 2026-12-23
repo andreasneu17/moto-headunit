@@ -134,7 +134,6 @@ internal object MotoTripStore {
         if (!prefs.getBoolean(KEY_RUNNING, false) || !sameBoot(prefs, context)) return
         val now = SystemClock.elapsedRealtime()
         val started = prefs.getLong(KEY_STARTED_ELAPSED_MS, now)
-        if (now < started) return
         val base = prefs.getLong(KEY_ELAPSED_BASE_MS, 0L)
         val lifetimeBase = prefs.getLong(KEY_TOTAL_ELAPSED_BASE_MS, 0L).coerceAtLeast(0L)
         val timers = MotoTripTimerMath.checkpoint(base, lifetimeBase, started, now)
