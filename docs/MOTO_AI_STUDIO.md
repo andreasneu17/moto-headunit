@@ -2,7 +2,7 @@
 
 ## Verbindlicher Branch
 
-`moto-integration` ist der **Default Branch** des Repositories und bleibt der Synchronisationszweig für Google AI Studio. Die aktuelle Produktentwicklung und der kanonische APK-Stand liegen dagegen auf `moto-development`. `main` bleibt unangetastet. Wichtig: Die beiden Moto-Zweige sind derzeit auseinanderentwickelt; `moto-integration` liegt 35 Commits hinter `moto-development` und enthält zusätzlich zwei eigene Commits. Änderungen aus AI Studio werden daher nicht automatisch in die installierbare APK übernommen. Gewünschte Änderungen müssen gezielt und einzeln nach `moto-development` übertragen werden; keinen pauschalen Merge der divergierten Zweige durchführen. Neue AI-Studio-Imports sollen weiterhin vom Repository-Default `moto-integration` ausgehen.
+`moto-integration` ist der **Default Branch** des Repositories und bleibt der Synchronisationszweig für Google AI Studio. Die aktuelle Produktentwicklung und der kanonische APK-Stand liegen dagegen auf `moto-development`. `main` bleibt unangetastet. Wichtig: Die beiden Moto-Zweige sind derzeit deutlich auseinanderentwickelt und enthalten unterschiedliche Commits. Änderungen aus AI Studio werden daher nicht automatisch in die installierbare APK übernommen. Gewünschte Änderungen müssen gezielt und einzeln nach `moto-development` übertragen werden; keinen pauschalen Merge der divergierten Zweige durchführen. Neue AI-Studio-Imports sollen weiterhin vom Repository-Default `moto-integration` ausgehen.
 
 ## Repository in AI Studio öffnen
 
