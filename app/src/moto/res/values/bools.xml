@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Overridden from API 36, where CompanionDeviceService presence events exist. -->
+    <bool name="moto_companion_presence_service_enabled">false</bool>
+</resources>
