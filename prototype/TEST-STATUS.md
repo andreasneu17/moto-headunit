@@ -171,3 +171,10 @@ This APK is a debug prototype, not a production or Play Store release.
 - Updated regression-test names to describe the actual extreme-value/tolerance checks rather than claiming an arithmetic overflow that cannot occur for positive operands.
 - Source commits: e01a86c3baf9d4da622f5863e13b5b6ab1338e46, 26543ad750ba8eea19fdb19b2c1440df07056e18, e3ac36a077f0208a0a43d213ae77b8fa25b7abec, ed074353db03cedfce732850e6cf064cdc5fd99d, 41e448a177c2c155bd67fce3a5aeda66b57d58c0, 8c009b12d04e38632bfc2b71afe6d12bdbef5546.
 - Tests have not been run and no APK has been rebuilt; this correction is not included in APK #77.
+
+
+## Trip timer corrupted monotonic timestamp guard (after APK #77)
+
+- `5e3a3046a31756718b940990956675a387d3643d`: Reject negative monotonic start/current timestamps before calculating elapsed intervals. This prevents corrupted persisted `Long.MIN_VALUE` start markers from wrapping a subtraction and silently dropping elapsed time.
+- `2b7ccb95e33ccdbc641c8a308cf7b7d9eb7ed61c`: Added snapshot and checkpoint regression coverage for a `Long.MIN_VALUE` start marker.
+- Tests have not been run and no APK has been rebuilt; this change is not included in APK #77.
