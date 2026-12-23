@@ -64,9 +64,24 @@ open_dashboard_button() {
 }
 
 open_dashboard_button "MUSIKPLAYER" "MotoMediaPlayerActivity" music 90 432
-timeout 30s adb shell input keyevent 4
-sleep 2
+echo "Returning from music player to dashboard" | tee -a smoke/progress.txt
+timeout 30s adb shell input tap 260 35
+sleep 4
+timeout 60s adb shell dumpsys activity activities > smoke/activities-after-music-back.txt
+if ! grep -Fq "MotoDashboardActivity" smoke/activities-after-music-back.txt; then
+  echo "Dashboard did not resume after leaving the music player." >&2
+  exit 1
+fi
+
 open_dashboard_button "INTERNET RADIO" "MotoRadioActivity" radio 230 432
+echo "Returning from radio to dashboard" | tee -a smoke/progress.txt
+timeout 30s adb shell input tap 260 35
+sleep 4
+timeout 60s adb shell dumpsys activity activities > smoke/activities-after-radio-back.txt
+if ! grep -Fq "MotoDashboardActivity" smoke/activities-after-radio-back.txt; then
+  echo "Dashboard did not resume after leaving internet radio." >&2
+  exit 1
+fi
 
 echo "Collecting process list" | tee -a smoke/progress.txt
 timeout 30s adb shell ps > smoke/processes.txt
