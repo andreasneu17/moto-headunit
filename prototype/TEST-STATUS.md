@@ -266,3 +266,12 @@ This APK is a debug prototype, not a production or Play Store release.
 - Abgedeckt sind beide Vorzeichen der Fallback-Boot-Epoch-Abweichung: 119.999 ms innerhalb der Toleranz werden akzeptiert; exakt 120.000 ms werden auf beiden Seiten verworfen. Damit ist die im Policy-Code bewusst strikt formulierte Grenze explizit abgesichert.
 - Produktionscode, Manifest und APK wurden nicht verändert.
 - Ausführung: Der Test wurde hier nicht ausgeführt. Es liegt kein neuer Unit-Test- oder APK-Build-Nachweis vor; die Änderung ist daher weiterhin unvalidierter Testcode und nicht Bestandteil der zuletzt nachgewiesenen APK #77.
+
+## Musikplayer: Titelauswahl während MediaSession-Verbindungsaufbau (23.12.2026)
+
+- Produktionsänderung: Commit `d721a0b4375d47cce9e19a1bff616a25d65541a5` ([Commit ansehen](https://github.com/andreasneu17/moto-headunit/commit/d721a0b4375d47cce9e19a1bff616a25d65541a5)).
+- Datei: `app/src/moto/java/com/andrerinas/openheadunit/moto/media/MotoMediaPlayerActivity.kt`.
+- Fehlerbild: Ein Titel-Tap vor Abschluss des asynchronen MediaController-Verbindungsaufbaus wurde verworfen. Der Controller verband sich anschließend, ohne den angeforderten Titel zu starten.
+- Korrektur: Der angeforderte Track-Index wird während des Verbindungsaufbaus zwischengespeichert, beim erfolgreichen Controller-Aufbau konsumiert und vor einer Wiederherstellung der vorherigen gemeinsamen Musik-/Radio-Warteschlange abgespielt. Ungültige Indizes werden verworfen.
+- Verifikation: GitHub-Commit-Diff geprüft. Kein Android-Build und keine Unit-/Instrumentierungstests ausgeführt; das Verhalten ist deshalb noch nicht zur Laufzeit bestätigt. APK-Metadaten wurden nicht verändert.
+- Offen: Auf Gerät/Emulator prüfen, dass ein schneller Titel-Tap direkt nach Öffnen des Players den richtigen lokalen Titel startet und die bestehende Radio-Warteschlange ersetzt.
