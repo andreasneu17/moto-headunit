@@ -10,7 +10,6 @@ import android.bluetooth.BluetoothDevice
 import android.companion.AssociationRequest
 import android.companion.BluetoothDeviceFilter
 import android.companion.CompanionDeviceManager
-import android.companion.ObservingDevicePresenceRequest
 import android.content.Intent
 import android.content.IntentSender
 import android.content.pm.PackageManager
@@ -602,10 +601,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
                 stopPresenceObservationForAddress(observedAddress)
             }
 
-            val request = ObservingDevicePresenceRequest.Builder()
-                .setAssociationId(association.id)
-                .build()
-            manager.startObservingDevicePresence(request)
+            MotoCompanionPresenceApi36.startObserving(manager, association.id)
             preferences.edit()
                 .putString(KEY_PRESENCE_OBSERVED_ADDRESS, device.address)
                 .putInt(KEY_PRESENCE_ASSOCIATION_ID, association.id)
@@ -675,9 +671,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
                 clearBlePresenceState()
                 return
             }
-            manager.stopObservingDevicePresence(
-                ObservingDevicePresenceRequest.Builder().setAssociationId(association.id).build()
-            )
+            MotoCompanionPresenceApi36.stopObserving(manager, association.id)
             preferences.edit()
                 .putBoolean(KEY_PRESENCE_OBSERVING, false)
                 .remove(KEY_PRESENCE_OBSERVED_ADDRESS)
@@ -760,16 +754,10 @@ class MotoHeadsetActivity : AppCompatActivity() {
             pendingAssociationConnectAfter = connectAfter
             statusText.text = getString(R.string.moto_headset_association_waiting)
             manager.associate(request, object : CompanionDeviceManager.Callback() {
+                // onDeviceFound remains functionally equivalent to API 33's
+                // onAssociationPending and avoids linking the newer callback on API 26-32.
                 override fun onDeviceFound(chooserLauncher: IntentSender) {
                     launchAssociationApproval(chooserLauncher)
-                }
-
-                override fun onAssociationPending(intentSender: IntentSender) {
-                    launchAssociationApproval(intentSender)
-                }
-
-                override fun onAssociationCreated(associationInfo: android.companion.AssociationInfo) {
-                    completeAssociationForPendingDisconnect()
                 }
 
                 override fun onFailure(error: CharSequence?) {
