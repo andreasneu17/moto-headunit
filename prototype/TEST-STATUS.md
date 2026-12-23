@@ -285,3 +285,18 @@ This APK is a debug prototype, not a production or Play Store release.
 - Korrektur: Eine gültige zwischengespeicherte Titelauswahl konsumiert jetzt sowohl `replaceQueueOnConnect` als auch `clearEmptyQueueOnConnect`, bevor der gewählte Titel gestartet wird. Die explizite Auswahl gilt damit als maßgebliche Queue-Aktion.
 - Verifikation: GitHub-Dateiänderung wurde über die Contents-API geschrieben. Kein Android-Build und keine Unit-/Instrumentierungstests ausgeführt; Laufzeitverhalten nicht bestätigt. APK-Metadaten bleiben unverändert.
 - Offen: Auf Gerät/Emulator den Ablauf Ordner wechseln → sofort Titel wählen → Player verlassen und erneut öffnen prüfen; die Auswahl darf nicht unerwartet auf den ersten Titel springen.
+
+
+## MediaSession-Audit: Bluetooth, Bildschirm-aus und Audio-Focus (23.12.2026)
+
+- Geprüfte Produktionsdateien:
+  - `app/src/moto/java/com/andrerinas/openheadunit/moto/media/MotoMediaPlaybackService.kt`
+  - `app/src/moto/AndroidManifest.xml`
+  - `app/src/moto/java/com/andrerinas/openheadunit/moto/media/MotoMediaPlayerActivity.kt`
+  - `app/src/moto/java/com/andrerinas/openheadunit/moto/radio/MotoRadioActivity.kt`
+- Befund Bildschirm-aus/Bluetooth: Der Moto-MediaSessionService ist als `mediaPlayback`-Foreground-Service deklariert und veröffentlicht eine Media3-MediaSession. Der Service hat den Media-Button-Intent-Filter. Damit ist der vorgesehene Android-Media-Button-/AVRCP-Steuerpfad vorhanden; die UI-Aktivitäten müssen für die Steuerung nicht im Vordergrund bleiben.
+- Befund Audio-Focus: ExoPlayer erhält Media-AudioAttributes mit `handleAudioFocus=true`. Die Fokusverwaltung wird somit Media3/ExoPlayer überlassen. `setHandleAudioBecomingNoisy(true)` pausiert bei einem Wechsel zu nicht mehr privater Audioausgabe (z. B. abgezogenem Kabel-Kopfhörer). Es gibt im Moto-Service keine eigene Reconnect-Automatik, die einen manuell pausierten Titel explizit wieder startet.
+- Wichtige Abgrenzung: Die vorhandene `AutoResumePlaybackPolicy` im allgemeinen Android-Auto-/Reconnect-Pfad ist keine Moto-MediaSession-Wiedergabelogik und wurde nicht in den Moto-Service eingebunden. Sie wird daher nicht als Nachweis für Moto-Wiedergabeverhalten gewertet.
+- Kein Produktionscode wurde in diesem Audit geändert. Keine Tests, kein Build und kein Gerätetest ausgeführt; die Aussagen beschreiben die statische Code-/Manifestprüfung, nicht bestätigtes Laufzeitverhalten.
+- Noch zu prüfen auf realem Bluetooth-Headset/Intercom und Emulator: Play/Pause/Next/Previous bei ausgeschaltetem Display; Fokusverlust durch Navigation/Telefonanruf und Fokus-Rückkehr; bewusstes Pausieren vor Bluetooth-Verbindungsabbruch darf nach Rückkehr nicht selbsttätig starten; Headset-Trennung und `AUDIO_BECOMING_NOISY` müssen pausieren.
+- Nächster sinnvoller Implementierungsschritt: gezielte instrumentierte Tests oder ein kleiner Media3-Player-Test-Harness für die Fokus-/Resume-Sequenzen, ohne eine zweite konkurrierende Auto-Resume-Logik neben ExoPlayer einzuführen.
