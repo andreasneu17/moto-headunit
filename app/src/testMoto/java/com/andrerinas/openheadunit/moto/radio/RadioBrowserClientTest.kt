@@ -121,6 +121,10 @@ class RadioBrowserClientTest {
             "https:///stream",
             "https://",
             "https://radio example/stream",
+            "https://user:password@radio.example/stream",
+            "http://radio.example:0/stream",
+            "https://radio.example:65536/stream",
+            "https://radio.example:/stream",
             "/relative/stream",
             "javascript:alert(1)"
         ).forEach { url ->
