@@ -44,6 +44,9 @@ These source/documentation changes are newer than APK #77 and are not included i
 - `6ede468d7fcddea4308f9d815df66c9a5026edca`: Added regression inputs for credentialed URLs and invalid/empty ports. These changes have **not** been run through unit tests or CI and are not included in APK #77.
 
 
+- `03fa8b7c4acbb74c7aca9578651e844418329e7e`: The Moto Media3 player explicitly selects `C.WAKE_MODE_LOCAL`, so ExoPlayer manages a partial CPU wake lock while playback is ready/buffering with play requested. This is intended for uninterrupted audio with the display off and relies on the existing `WAKE_LOCK` permission and foreground `MediaSessionService`. Not built or device-verified; not included in APK #77.
+
+
 - `bca007ad84e897bfa9534013c6e1614b5f9a1bb9`: Routine pushes no longer launch the full APK/unit/emulator workflow. Start `Build Moto prototype APK` manually on `moto-development` when a new installable APK or release validation is needed; manual runs still publish the canonical APK and build metadata.
 - `e34166ffb2bc6d45d3bfeb4792ff8c3f84f609e6`: Music-library directory traversal now sorts each directory before applying the 2,000-track cap. Storage providers may return files in arbitrary order; repeated scans now select a stable subset instead of potentially omitting different tracks each time.
 - `27a91aaac159120dca5c01f91acb9887faa85d53`: Music scan ordering now uses exact filename and document-URI tie-breakers as well as case-folded names, so providers returning names that differ only by case cannot change the capped track subset or list order.
