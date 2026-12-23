@@ -273,6 +273,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [x] Bei erfolgreicher Auswahl eines leeren neuen Musikordners die alte Player-Queue löschen; bei Lese-/Scanfehlern die bisherige Queue erhalten.
 - [x] Eigenständige, handschuhfreundliche Player-Ansicht mit Quer-/Hochformat, Titelliste, Play/Pause, Titelwechsel, Zufallswiedergabe und Wiederholung (Titel/Alle).
 - [x] MediaSession als Steuerweg für Standard-Bluetooth-Medientasten und Android-Systemsteuerung.
+- [x] Media3-Wiedergabe verwendet im Moto-Foreground-Service ausdrücklich `C.WAKE_MODE_LOCAL`; ExoPlayer verwaltet damit den CPU-Wake-Lock während aktiver Wiedergabe/Buffering bei ausgeschaltetem Display. Die bestehende `WAKE_LOCK`-Berechtigung und der `MediaSessionService` sind vorhanden; reale Doze-/Headunit-Dauerprüfung steht noch aus.
 - [x] Steuerkreuz links/rechts im Player auf vorherigen/nächsten Titel abbilden; hoch/runter und Mitte für Fokus-/Tastenbedienung belassen.
 - [x] Zufallswiedergabe und Wiederholmodi (aus/Titel/Alle) über Media3 aktivieren.
 - [ ] Wiedergabe auf realen Headunits/SD-Karten mit unterschiedlichen Providern und Codecs testen.
