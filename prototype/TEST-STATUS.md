@@ -56,6 +56,8 @@ These source/documentation changes are newer than APK #77 and are not included i
 - `a1fe0f226fbcdd1cada3f791f4a5d249ecbf1587`: The Media3 HTTP data source now explicitly sets cross-protocol redirects to `false`.
 - `4464b226621f0a24ad752d613e6a63bb3b31b206`: Radio Browser API requests no longer follow HTTP redirects automatically. A redirected mirror response is treated as a failed mirror and the client falls back to another HTTPS mirror, preventing an HTTPS directory request from silently downgrading to cleartext. Media3 already uses this secure default, so this pins the intended policy in our own service configuration rather than fixing a confirmed exploitable downgrade. HTTP-only stations still require the existing explicit rider confirmation. This source change is not included in APK #77.
 
+- `c566a727987669c9c273339bea67e2f95377567d` and `6895f889b9b7df3fc10dcb748f8f0f827b42b414`: The trip-tracking service now immediately invalidates its cached live speed when a GPS fix is rejected as stale or malformed. Previously, the last accepted speed could remain visible in the persisted snapshot until its normal 10-second expiry even after an explicitly unusable fix arrived. This source change has not been built or tested and is not included in APK #77.
+
 ## Workflow #74 validation
 
 Source commit: `def630c39a56e23c020474e69ee5c778f0bdee65`.
