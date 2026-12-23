@@ -3,26 +3,25 @@ Last checked: 2026-12-23
 ## Latest published prototype
 
 - Canonical branch: `moto-development`
-- Source commit: `def630c39a56e23c020474e69ee5c778f0bdee65`
-- Workflow: [#74 – Moto prototype APK](https://github.com/andreasneu17/moto-headunit/actions/runs/51320703571)
+- Source commit: `ed0e89f987a260d4dcfffc239233c82bb5d993ce`
+- Workflow: [#77 – Moto prototype APK](https://github.com/andreasneu17/moto-headunit/actions/runs/51323314372)
 - APK: [prototype/moto-headunit-prototype.apk](./moto-headunit-prototype.apk)
 - Package: `com.andrerinas.headunitrevived.moto`
 - Variant: `motoDebug` (debug certificate; not a release build)
-- Size: 52,056,270 bytes
+- Size: 52,056,279 bytes
 - Signing certificate SHA-256: `9f01437edc53e671207fdfc8e87270e87db2ece5ebd6b75d34f178c55f88e2f1`
-- APK SHA-256: `1eac4d0244eec2717033afa56e64782bf81fb15bd1e5d47f3e6e8e4f24d53248`
+- APK SHA-256: `3f377888ddea5397e090f0d5c72c60b0836ea1489ae234689d555864eec38086`
 - Build info: [BUILD-INFO.md](BUILD-INFO.md)
 
-## Development changes after published build #74
+## Development changes included in published build #77
 
-The following source changes are committed to `moto-development` after the APK above was built. They are source-only updates and are not yet included in the published prototype APK; no routine CI run was started for these small changes, in line with the development workflow.
+The Bluetooth and radio fixes below are included in APK #77. The workflow configuration change is source-only and does not affect the APK.
 
 - `04f603c564c397efed877e9bce35322282952094`: Bluetooth ACL connect/disconnect events now clear an in-flight reconnect only when the event belongs to the selected preferred headset. Events from unrelated paired devices no longer interfere with the selected headset's connection state.
 - `72b2a093e5aaaa98f28b1b2ded7988c2896c78e7`: Radio Browser click accounting now waits until the selected station's own Media3 media ID is current and READY, rather than potentially counting a stale READY state from the previous shared-session item.
 - `ed0e89f987a260d4dcfffc239233c82bb5d993ce`: The headset broadcast helper safely handles a missing device intent extra.
 - `bca007ad84e897bfa9534013c6e1614b5f9a1bb9`: Routine pushes no longer launch the full APK/unit/emulator workflow. Start `Build Moto prototype APK` manually on `moto-development` when a new installable APK or release validation is needed; manual runs still publish the canonical APK and build metadata.
 
-The next installable APK must be built from the current `moto-development` head, not reused from build #74.
 
 ## Workflow #74 validation
 
