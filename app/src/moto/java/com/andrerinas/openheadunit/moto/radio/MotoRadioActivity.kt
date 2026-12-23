@@ -82,8 +82,13 @@ class MotoRadioActivity : AppCompatActivity() {
             updateNowPlaying()
             if (player.playbackState == Player.STATE_READY) {
                 pendingClickStation?.let { station ->
-                    pendingClickStation = null
-                    RadioBrowserClient.countClick(this@MotoRadioActivity, station)
+                    // A shared MediaSession may still report READY for the previous local
+                    // track or radio station while the newly selected stream is preparing.
+                    // Count the click only after the selected station is actually current.
+                    if (player.currentMediaItem?.mediaId == "radiobrowser:${station.uuid}") {
+                        pendingClickStation = null
+                        RadioBrowserClient.countClick(this@MotoRadioActivity, station)
+                    }
                 }
             }
         }
