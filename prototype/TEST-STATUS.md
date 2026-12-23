@@ -300,3 +300,13 @@ This APK is a debug prototype, not a production or Play Store release.
 - Kein Produktionscode wurde in diesem Audit geändert. Keine Tests, kein Build und kein Gerätetest ausgeführt; die Aussagen beschreiben die statische Code-/Manifestprüfung, nicht bestätigtes Laufzeitverhalten.
 - Noch zu prüfen auf realem Bluetooth-Headset/Intercom und Emulator: Play/Pause/Next/Previous bei ausgeschaltetem Display; Fokusverlust durch Navigation/Telefonanruf und Fokus-Rückkehr; bewusstes Pausieren vor Bluetooth-Verbindungsabbruch darf nach Rückkehr nicht selbsttätig starten; Headset-Trennung und `AUDIO_BECOMING_NOISY` müssen pausieren.
 - Nächster sinnvoller Implementierungsschritt: gezielte instrumentierte Tests oder ein kleiner Media3-Player-Test-Harness für die Fokus-/Resume-Sequenzen, ohne eine zweite konkurrierende Auto-Resume-Logik neben ExoPlayer einzuführen.
+
+
+## MediaSession-Prüfplan für Bluetooth/Intercom und Audio-Focus (23.12.2026)
+
+- Neuer Prüfplan: `prototype/MEDIA-SESSION-TEST-PLAN.md`.
+- Commit: `1fca36231c248933b29d226cae5e6630c3618ad6` ([Commit ansehen](https://github.com/andreasneu17/moto-headunit/commit/1fca36231c248933b29d226cae5e6630c3618ad6)).
+- Enthält 12 reproduzierbare Prüffälle für AVRCP-Tasten bei ausgeschaltetem Display, Musik-/Radio-Queue-Wechsel, manuelle Pause vor Bluetooth-Abbruch, Audio-Focus/Ducking, Telefonanruf, Hintergrundbetrieb, Prozess-Neustart und Stream-Ausfall.
+- Definiert Geräte-/APK-Metadaten, Ergebnisprotokoll und Freigabekriterien. Insbesondere darf eine bewusst pausierte Wiedergabe nicht automatisch erneut starten.
+- Keine Produktionsdateien geändert; kein Test und kein Build ausgeführt. Die Testfälle sind ein manueller Abnahmeplan, keine bestandenen Tests.
+- Weiterhin offen: reale Prüfung mit Motorrad-Headset/Intercom sowie mindestens zwei Android-API-Ständen. APK #77 bleibt letzter nachgewiesen erfolgreicher Build.
