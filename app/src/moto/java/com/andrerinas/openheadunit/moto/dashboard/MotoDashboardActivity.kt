@@ -785,11 +785,19 @@ class MotoDashboardActivity : AppCompatActivity() {
             // below can then refresh the cockpit as soon as the rider enables GPS again.
             speedValue.text = "—"
             lastGpsUpdateElapsedRealtime = 0L
+            // Query provider state before registration. If Android revokes permission
+            // between these calls, a failed state query must not leave the local registration
+            // flag stuck true and prevent a later retry after permission is granted again.
+            val providerEnabled = try {
+                manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+            } catch (_: Exception) {
+                false
+            }
             manager.requestLocationUpdates(
                 LocationManager.GPS_PROVIDER, 1_000L, 0f, gpsListener, Looper.getMainLooper()
             )
             gpsListenerRegistered = true
-            gpsStatus.text = if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+            gpsStatus.text = if (providerEnabled) {
                 "GPS · warte auf Fix"
             } else {
                 "GPS am Gerät deaktiviert"
