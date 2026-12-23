@@ -392,3 +392,6 @@ Referenzen: [BluetoothDevice.connect/disconnect](https://developer.android.com/r
 3. Helm-Intercom-Verbindung, BLE-Präsenzereignisse und Android-Versionen getrennt testen. Direkte automatische Verbindung ist API-/Geräteabhängig und darf nicht als universell garantiert dargestellt werden.
 4. Bedienbarkeit mit Motorradhandschuhen, Displayhelligkeit, Quer-/Hochformat und Nachtmodus prüfen.
 5. Erst nach dieser Hardware-Abnahme weitere Release-/Produktionsaussagen treffen. Bis dahin bleibt die APK ein Debug-Prototyp; Produktänderungen bleiben auf `moto-development`, AI-Studio-Synchronisation auf `moto-integration`.
+
+
+Bluetooth-Helm-Präsenz: Falls Android keinen System-Bootzähler bereitstellt, wird der beim BLE-Ereignis gespeicherte Boot-Epochenmarker mit dem aktuellen verglichen. Fehlende oder überlaufende Marker werden sicher abgewiesen, damit ein alter „in Reichweite“-Status nach einem Neustart nicht wieder auflebt. Regressionstests decken den Fallback und Neustart-/Überlauffälle ab. Noch nicht ausgeführt oder in einer APK enthalten.
