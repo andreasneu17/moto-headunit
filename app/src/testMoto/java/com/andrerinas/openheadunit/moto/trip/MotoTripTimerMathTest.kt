@@ -84,7 +84,7 @@ class MotoTripTimerMathTest {
     }
 
     @Test
-    fun invalidElapsedIntervalDoesNotSubtractCounters() {
+    fun checkpointReanchorsFutureStartWithoutAddingElapsedTime() {
         val bases = MotoTripTimerMath.checkpoint(
             tripBaseMillis = 5_000L,
             totalBaseMillis = 125_000L,
@@ -93,11 +93,11 @@ class MotoTripTimerMathTest {
         )
         assertEquals(5_000L, bases.tripBaseMillis)
         assertEquals(125_000L, bases.totalBaseMillis)
-        assertEquals(40_000L, bases.startedElapsedMillis)
+        assertEquals(32_000L, bases.startedElapsedMillis)
     }
 
     @Test
-    fun rejectsNegativeMonotonicStartWithoutOverflowingElapsedInterval() {
+    fun snapshotRejectsNegativeStartAndCheckpointReanchorsIt() {
         val snapshot = MotoTripTimerMath.snapshot(
             tripBaseMillis = 5_000L,
             totalBaseMillis = 125_000L,
@@ -116,7 +116,7 @@ class MotoTripTimerMathTest {
         )
         assertEquals(5_000L, bases.tripBaseMillis)
         assertEquals(125_000L, bases.totalBaseMillis)
-        assertEquals(Long.MIN_VALUE, bases.startedElapsedMillis)
+        assertEquals(32_000L, bases.startedElapsedMillis)
     }
 
     @Test
