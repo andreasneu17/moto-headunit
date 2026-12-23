@@ -50,6 +50,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     private var connecting = false
     private var replaceQueueOnConnect = false
     private var clearEmptyQueueOnConnect = false
+    private var pendingTrackIndex: Int? = null
     private var scanGeneration = 0L
     private var scanThread: Thread? = null
 
@@ -143,7 +144,13 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 }
                 controller = connected
                 connected.addListener(playerListener)
-                if (clearEmptyQueueOnConnect) {
+                val selectedTrackIndex = pendingTrackIndex
+                pendingTrackIndex = null
+                if (selectedTrackIndex != null && selectedTrackIndex in tracks.indices) {
+                    // Preserve a glove-friendly row tap made while MediaSession was connecting.
+                    // This takes precedence over restoring/replacing the previous shared queue.
+                    playTrack(selectedTrackIndex)
+                } else if (clearEmptyQueueOnConnect) {
                     connected.clearMediaItems()
                     clearEmptyQueueOnConnect = false
                 } else if (tracks.isNotEmpty() &&
@@ -435,12 +442,15 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     }
 
     private fun playTrack(index: Int) {
+        if (index !in tracks.indices) return
         val player = controller ?: run {
+            // The controller may still be connecting on first screen entry. Remember the
+            // requested row so the user's tap is not silently discarded.
+            pendingTrackIndex = index
             statusText.text = getString(R.string.moto_player_service_connecting)
             connectController()
             return
         }
-        if (index !in tracks.indices) return
         // Music and radio share one MediaSession. The current queue may therefore belong to
         // RadioBrowser; seeking to a local track index would start the station at that position.
         // Selecting a local track must first replace the shared queue with the scanned library.
