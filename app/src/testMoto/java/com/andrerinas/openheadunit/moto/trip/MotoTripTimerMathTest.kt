@@ -97,6 +97,29 @@ class MotoTripTimerMathTest {
     }
 
     @Test
+    fun rejectsNegativeMonotonicStartWithoutOverflowingElapsedInterval() {
+        val snapshot = MotoTripTimerMath.snapshot(
+            tripBaseMillis = 5_000L,
+            totalBaseMillis = 125_000L,
+            startedElapsedMillis = Long.MIN_VALUE,
+            nowElapsedMillis = 32_000L,
+            isRunning = true
+        )
+        assertEquals(5_000L, snapshot.tripElapsedMillis)
+        assertEquals(125_000L, snapshot.totalElapsedMillis)
+
+        val bases = MotoTripTimerMath.checkpoint(
+            tripBaseMillis = 5_000L,
+            totalBaseMillis = 125_000L,
+            startedElapsedMillis = Long.MIN_VALUE,
+            nowElapsedMillis = 32_000L
+        )
+        assertEquals(5_000L, bases.tripBaseMillis)
+        assertEquals(125_000L, bases.totalBaseMillis)
+        assertEquals(Long.MIN_VALUE, bases.startedElapsedMillis)
+    }
+
+    @Test
     fun snapshotSaturatesInsteadOfWrappingLongRunningCounters() {
         val snapshot = MotoTripTimerMath.snapshot(
             tripBaseMillis = Long.MAX_VALUE - 500L,
