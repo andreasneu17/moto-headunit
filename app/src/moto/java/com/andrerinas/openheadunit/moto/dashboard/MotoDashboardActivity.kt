@@ -475,6 +475,8 @@ class MotoDashboardActivity : AppCompatActivity() {
     private fun isPreferredHeadsetBleNearby(): Boolean {
         val updatedAt = headsetPreferences.getLong(KEY_BLE_PRESENCE_UPDATED, 0L)
         val storedBootCount = headsetPreferences.getLong(KEY_BLE_PRESENCE_BOOT_COUNT, -1L)
+        val storedBootEpoch = headsetPreferences.getLong(KEY_BLE_PRESENCE_BOOT_EPOCH, 0L)
+        val currentBootEpoch = System.currentTimeMillis() - SystemClock.elapsedRealtime()
         val currentBootCount = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
             try {
                 android.provider.Settings.Global.getInt(
@@ -493,7 +495,9 @@ class MotoDashboardActivity : AppCompatActivity() {
             eventElapsedMillis = updatedAt,
             eventBootCount = storedBootCount,
             nowElapsedMillis = SystemClock.elapsedRealtime(),
-            currentBootCount = currentBootCount
+            currentBootCount = currentBootCount,
+            eventBootEpochMillis = storedBootEpoch,
+            currentBootEpochMillis = currentBootEpoch
         )
     }
 
@@ -795,5 +799,6 @@ class MotoDashboardActivity : AppCompatActivity() {
         private const val KEY_BLE_PRESENT = "preferred_ble_present"
         private const val KEY_BLE_PRESENCE_UPDATED = "preferred_ble_presence_updated_elapsed"
         private const val KEY_BLE_PRESENCE_BOOT_COUNT = "preferred_ble_presence_boot_count"
+        private const val KEY_BLE_PRESENCE_BOOT_EPOCH = "preferred_ble_presence_boot_epoch"
     }
 }
