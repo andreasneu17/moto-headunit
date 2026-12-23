@@ -398,3 +398,5 @@ Bluetooth-Helm-Präsenz: Falls Android keinen System-Bootzähler bereitstellt, w
 
 
 - [x] GPS-Fahrtzähler: `ACTION_START` now reconciles persisted running state if location permission disappears between the dashboard permission check and service startup. The service pauses the timer and clears location/checkpoint work before stopping, instead of leaving a stale running marker. Commit `a58f1bb2f4c89f1b9916d64536cce5a343510c52`; not built or device-tested. Regression/permission-revocation test on real Android remains part of hardware acceptance.
+
+- [x] GPS-Fahrtzähler: Zusätzlich zur `ACTION_START`-Prüfung reconciliert auch `startTracking()` selbst den gespeicherten Zustand, falls die Standortberechtigung zwischen den beiden Prüfungen entzogen wird. Damit sind beide Start-Zeitfenster abgedeckt (`a58f1bb2f4c89f1b9916d64536cce5a343510c52`, `db2a3b8a7725138d6a914d800fd68391b6a8a611`). Noch nicht gebaut oder auf realem Gerät getestet.
