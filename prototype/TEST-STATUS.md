@@ -26,14 +26,19 @@ Source commit: `ed0e89f987a260d4dcfffc239233c82bb5d993ce`.
 
 ## Development changes included in published build #77
 
-The Bluetooth and radio fixes below are included in APK #77. The workflow configuration change is source-only and does not affect the APK.
+The Bluetooth and radio fixes below are included in APK #77.
 
 - `04f603c564c397efed877e9bce35322282952094`: Bluetooth ACL connect/disconnect events now clear an in-flight reconnect only when the event belongs to the selected preferred headset. Events from unrelated paired devices no longer interfere with the selected headset's connection state.
 - `72b2a093e5aaaa98f28b1b2ded7988c2896c78e7`: Radio Browser click accounting now waits until the selected station's own Media3 media ID is current and READY, rather than potentially counting a stale READY state from the previous shared-session item.
 - `ed0e89f987a260d4dcfffc239233c82bb5d993ce`: The headset broadcast helper safely handles a missing device intent extra.
+
+
+## Development changes after published build #77
+
+These source/documentation changes are newer than APK #77 and are not included in that binary:
+
 - `bca007ad84e897bfa9534013c6e1614b5f9a1bb9`: Routine pushes no longer launch the full APK/unit/emulator workflow. Start `Build Moto prototype APK` manually on `moto-development` when a new installable APK or release validation is needed; manual runs still publish the canonical APK and build metadata.
 - `e34166ffb2bc6d45d3bfeb4792ff8c3f84f609e6`: Music-library directory traversal now sorts each directory before applying the 2,000-track cap. Storage providers may return files in arbitrary order; repeated scans now select a stable subset instead of potentially omitting different tracks each time.
-
 
 ## Workflow #74 validation
 
