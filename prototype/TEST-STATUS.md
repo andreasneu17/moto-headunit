@@ -39,7 +39,7 @@ These source/documentation changes are newer than APK #77 and are not included i
 
 - `bca007ad84e897bfa9534013c6e1614b5f9a1bb9`: Routine pushes no longer launch the full APK/unit/emulator workflow. Start `Build Moto prototype APK` manually on `moto-development` when a new installable APK or release validation is needed; manual runs still publish the canonical APK and build metadata.
 - `e34166ffb2bc6d45d3bfeb4792ff8c3f84f609e6`: Music-library directory traversal now sorts each directory before applying the 2,000-track cap. Storage providers may return files in arbitrary order; repeated scans now select a stable subset instead of potentially omitting different tracks each time.
-- `a1fe0f226fbcdd1cada3f791f4a5d249ecbf1587`: The Media3 HTTP data source now explicitly rejects cross-protocol redirects. This prevents a nominally HTTPS station from silently downgrading to cleartext HTTP; HTTP-only stations still require the existing explicit rider confirmation. This source change is not included in APK #77.
+- `a1fe0f226fbcdd1cada3f791f4a5d249ecbf1587`: The Media3 HTTP data source now explicitly sets cross-protocol redirects to `false`. Media3 already uses this secure default, so this pins the intended policy in our own service configuration rather than fixing a confirmed exploitable downgrade. HTTP-only stations still require the existing explicit rider confirmation. This source change is not included in APK #77.
 
 ## Workflow #74 validation
 
