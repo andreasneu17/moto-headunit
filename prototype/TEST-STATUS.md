@@ -244,7 +244,7 @@ This APK is a debug prototype, not a production or Play Store release.
 
 ## Aktueller Validierungsstand nach Dokumentations-Commit (23.12.2026)
 
-- Aktueller Branch-Head: `51389dc99cc857cfe24ba354b5482a6be3c27b86`.
+- Der geprüfte Quellstand unmittelbar vor diesem Dokumentations-Commit war `51389dc99cc857cfe24ba354b5482a6be3c27b86`; dieser Eintrag wurde anschließend mit einem separaten Doku-Commit ergänzt.
 - Die Actions-Läufe für `moto-development` wurden erneut direkt über die GitHub-API geprüft. Der letzte erfolgreiche Lauf bleibt Build #77 auf Quell-Commit `ed0e89f987a260d4dcfffc239233c82bb5d993ce`: [Workflow #77](https://github.com/andreasneu17/moto-headunit/actions/runs/51323314372).
 - Für den aktuellen Branch-Head ist kein Actions-Lauf vorhanden. Das ist mit der derzeitigen Workflow-Konfiguration vereinbar: `.github/workflows/build-moto-prototype.yml` startet regulär bei Pull Requests nach `moto-development` oder manuell über `workflow_dispatch`; gewöhnliche Pushes starten bewusst keinen kostenpflichtigen Build.
 - Die in dieser Arbeitsumgebung verfügbaren GitHub-Aktionen können Workflows lesen und vorhandene Jobs erneut ausführen, aber keinen neuen `workflow_dispatch` auslösen. Daher wurde kein Build vorgetäuscht und kein älteres APK als aktuell ausgegeben.
