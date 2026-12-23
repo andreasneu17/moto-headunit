@@ -84,6 +84,45 @@ class MotoTripTimerMathTest {
     }
 
     @Test
+    fun pauseDoesNotAddElapsedTimeForFutureStartMarker() {
+        val bases = MotoTripTimerMath.pause(
+            tripBaseMillis = 5_000L,
+            totalBaseMillis = 125_000L,
+            startedElapsedMillis = 40_000L,
+            nowElapsedMillis = 32_000L
+        )
+        assertEquals(5_000L, bases.tripBaseMillis)
+        assertEquals(125_000L, bases.totalBaseMillis)
+        assertEquals(0L, bases.startedElapsedMillis)
+    }
+
+    @Test
+    fun resetDoesNotAddElapsedTimeForFutureStartMarker() {
+        val bases = MotoTripTimerMath.reset(
+            totalBaseMillis = 125_000L,
+            startedElapsedMillis = 40_000L,
+            nowElapsedMillis = 32_000L,
+            wasRunning = true
+        )
+        assertEquals(0L, bases.tripBaseMillis)
+        assertEquals(125_000L, bases.totalBaseMillis)
+        assertEquals(32_000L, bases.startedElapsedMillis)
+    }
+
+    @Test
+    fun checkpointWithNegativeNowKeepsStartMarkerForLaterRecovery() {
+        val bases = MotoTripTimerMath.checkpoint(
+            tripBaseMillis = 5_000L,
+            totalBaseMillis = 125_000L,
+            startedElapsedMillis = 20_000L,
+            nowElapsedMillis = -1L
+        )
+        assertEquals(5_000L, bases.tripBaseMillis)
+        assertEquals(125_000L, bases.totalBaseMillis)
+        assertEquals(20_000L, bases.startedElapsedMillis)
+    }
+
+    @Test
     fun checkpointReanchorsFutureStartWithoutAddingElapsedTime() {
         val bases = MotoTripTimerMath.checkpoint(
             tripBaseMillis = 5_000L,
