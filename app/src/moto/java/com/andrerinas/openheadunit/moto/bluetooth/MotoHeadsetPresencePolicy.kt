@@ -47,11 +47,8 @@ internal object MotoHeadsetPresencePolicy {
 
     internal fun bootEpochMatches(eventBootEpochMillis: Long, currentBootEpochMillis: Long): Boolean {
         if (eventBootEpochMillis <= 0L || currentBootEpochMillis <= 0L) return false
-        val difference = try {
-            java.lang.Math.subtractExact(eventBootEpochMillis, currentBootEpochMillis)
-        } catch (_: ArithmeticException) {
-            return false
-        }
+        // Both boot epochs were checked positive above, so their difference fits in Long.
+        val difference = eventBootEpochMillis - currentBootEpochMillis
         return difference > -BOOT_EPOCH_TOLERANCE_MS &&
             difference < BOOT_EPOCH_TOLERANCE_MS
     }
