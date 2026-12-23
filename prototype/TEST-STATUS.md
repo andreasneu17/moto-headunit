@@ -185,3 +185,6 @@ This APK is a debug prototype, not a production or Play Store release.
 - `712aea5086acf9af9c9fa6d1282a3e1079ac6de8`: A running trip with a corrupted negative monotonic start timestamp is re-anchored at the current checkpoint without inventing elapsed time.
 - `4910f17378be22f2ec42be6a3e4254ee09826c53`: Added regression coverage for recovery from `Long.MIN_VALUE`.
 - Tests have not been run and no APK has been rebuilt; this change is not included in APK #77.
+
+
+- `a58f1bb2f4c89f1b9916d64536cce5a343510c52`: If fine-location permission is revoked between the dashboard check and `ACTION_START`, the trip service now pauses the persisted timer and clears pending location/checkpoint work before stopping. Previously this branch could stop the service while leaving the stored trip marked as running, which could block foreground GPS updates on the next dashboard visit. This is a narrow service lifecycle change; no automated service-level regression test was added, no tests/build were run, and it is not included in APK #77.
