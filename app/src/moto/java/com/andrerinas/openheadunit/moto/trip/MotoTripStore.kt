@@ -26,6 +26,8 @@ internal object MotoTripStore {
     private const val KEY_BOOT_EPOCH_MS = "boot_epoch_ms"
     private const val KEY_SPEED_KMH = "speed_kmh"
     private const val KEY_SPEED_UPDATED_ELAPSED_MS = "speed_updated_elapsed_ms"
+    private const val KEY_SPEED_BOOT_COUNT = "speed_boot_count"
+    private const val KEY_SPEED_BOOT_EPOCH_MS = "speed_boot_epoch_ms"
     private const val KEY_GPS_PROVIDER_ENABLED = "gps_provider_enabled"
 
     data class Snapshot(
@@ -62,7 +64,16 @@ internal object MotoTripStore {
             isRunning = running
         )
         val speedTime = prefs.getLong(KEY_SPEED_UPDATED_ELAPSED_MS, 0L)
-        val speed = if (speedTime > 0L && now >= speedTime && now - speedTime <= SPEED_STALE_AFTER_MS) {
+        val speedBootMatches = bootMarkersMatch(
+            storedCount = prefs.getLong(KEY_SPEED_BOOT_COUNT, -1L),
+            liveCount = currentBootCount(context),
+            storedEpoch = prefs.getLong(KEY_SPEED_BOOT_EPOCH_MS, 0L),
+            currentEpoch = currentBootEpoch()
+        )
+        val speed = if (
+            speedBootMatches && speedTime > 0L &&
+            now >= speedTime && now - speedTime <= SPEED_STALE_AFTER_MS
+        ) {
             prefs.getInt(KEY_SPEED_KMH, -1).takeIf { it >= 0 }
         } else null
 
@@ -183,6 +194,8 @@ internal object MotoTripStore {
         val editor = prefs.edit()
             .putInt(KEY_SPEED_KMH, speed)
             .putLong(KEY_SPEED_UPDATED_ELAPSED_MS, speedFixElapsedMillis)
+            .putLong(KEY_SPEED_BOOT_COUNT, currentBootCount(context))
+            .putLong(KEY_SPEED_BOOT_EPOCH_MS, currentBootEpoch())
 
         if (previous != null) {
             val previousFix = previous.toTripFix()
@@ -231,12 +244,23 @@ internal object MotoTripStore {
         return prefs
     }
 
-    private fun sameBoot(prefs: android.content.SharedPreferences, context: Context): Boolean {
-        val storedCount = prefs.getLong(KEY_BOOT_COUNT, -1L)
-        val liveCount = currentBootCount(context)
+    private fun sameBoot(prefs: android.content.SharedPreferences, context: Context): Boolean =
+        bootMarkersMatch(
+            storedCount = prefs.getLong(KEY_BOOT_COUNT, -1L),
+            liveCount = currentBootCount(context),
+            storedEpoch = prefs.getLong(KEY_BOOT_EPOCH_MS, 0L),
+            currentEpoch = currentBootEpoch()
+        )
+
+    /** Compare persisted and live boot markers, falling back when a boot counter is unavailable. */
+    internal fun bootMarkersMatch(
+        storedCount: Long,
+        liveCount: Long,
+        storedEpoch: Long,
+        currentEpoch: Long
+    ): Boolean {
         if (storedCount >= 0L && liveCount >= 0L) return storedCount == liveCount
-        val storedEpoch = prefs.getLong(KEY_BOOT_EPOCH_MS, 0L)
-        return bootEpochMatches(storedEpoch, currentBootEpoch())
+        return bootEpochMatches(storedEpoch, currentEpoch)
     }
 
     /** Overflow-safe fallback for devices where the system boot counter is unavailable. */
