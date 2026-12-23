@@ -120,4 +120,13 @@ class MotoHeadsetPresencePolicyTest {
     fun rejectsFalsePresenceRegardlessOfTimestamp() {
         assertFalse(MotoHeadsetPresencePolicy.isNearby(false, 10_000L, 8L, 15_000L, 8L, 0L, 0L))
     }
+
+    @Test
+    fun bootEpochFallbackAcceptsValuesInsideButNotAtTheToleranceBoundary() {
+        val reference = 1_700_000_000_000L
+        assertTrue(MotoHeadsetPresencePolicy.bootEpochMatches(reference + 119_999L, reference))
+        assertTrue(MotoHeadsetPresencePolicy.bootEpochMatches(reference - 119_999L, reference))
+        assertFalse(MotoHeadsetPresencePolicy.bootEpochMatches(reference + 120_000L, reference))
+        assertFalse(MotoHeadsetPresencePolicy.bootEpochMatches(reference - 120_000L, reference))
+    }
 }
