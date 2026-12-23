@@ -61,6 +61,45 @@ class MotoTripDistancePolicyTest {
     }
 
     @Test
+    fun acceptsSegmentAtMaximumGpsGapBoundary() {
+        val previous = fix(latitude = 0.0, accuracy = 1f, elapsedSeconds = 10)
+        val current = fix(latitude = 0.00009, accuracy = 1f, elapsedSeconds = 30)
+
+        val distance = MotoTripDistancePolicy.acceptedSegmentMeters(previous, current)
+
+        org.junit.Assert.assertNotNull(distance)
+        assertEquals(10.0, distance!!, 1.0)
+    }
+
+    @Test
+    fun rejectsSegmentJustBeyondMaximumGpsGapBoundary() {
+        val previous = fix(latitude = 0.0, accuracy = 1f, elapsedSeconds = 10)
+        val current = fix(latitude = 0.00009, accuracy = 1f, elapsedSeconds = 31)
+
+        assertNull(MotoTripDistancePolicy.acceptedSegmentMeters(previous, current))
+    }
+
+    @Test
+    fun acceptsSegmentAtMaximumPlausibleSpeedBoundary() {
+        val previous = fix(latitude = 0.0, accuracy = 1f, elapsedSeconds = 10)
+        // 0.017986 degrees of latitude is approximately 2,000 metres at the equator.
+        val current = fix(latitude = 0.017986, accuracy = 1f, elapsedSeconds = 30)
+
+        val distance = MotoTripDistancePolicy.acceptedSegmentMeters(previous, current)
+
+        org.junit.Assert.assertNotNull(distance)
+        assertEquals(2_000.0, distance!!, 2.0)
+    }
+
+    @Test
+    fun rejectsSegmentJustBeyondMaximumPlausibleSpeedBoundary() {
+        val previous = fix(latitude = 0.0, accuracy = 1f, elapsedSeconds = 10)
+        val current = fix(latitude = 0.0180, accuracy = 1f, elapsedSeconds = 30)
+
+        assertNull(MotoTripDistancePolicy.acceptedSegmentMeters(previous, current))
+    }
+
+    @Test
     fun rejectsStationaryNoiseBelowAccuracyThreshold() {
         val previous = fix(latitude = 51.0, elapsedSeconds = 10)
         val current = fix(latitude = 51.000005, elapsedSeconds = 12)
