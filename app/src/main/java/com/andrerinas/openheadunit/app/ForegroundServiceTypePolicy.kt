@@ -28,23 +28,36 @@ object ForegroundServiceTypePolicy {
     fun baseTypeMask(sdkInt: Int): Int {
         if (sdkInt < Build.VERSION_CODES.Q) return 0
 
-        return ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+        return ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
     }
 
     /**
-     * What to claim while the microphone is open.
+     * Add media playback only while projection audio is actually playing. In particular, keeping
+     * this type out of the initial mask allows Android 15+ boot receivers to start the service.
+     */
+    fun withMediaPlayback(sdkInt: Int, mediaPlaybackActive: Boolean): Int {
+        val base = baseTypeMask(sdkInt)
+        if (base == 0 || !mediaPlaybackActive) return base
+        return base or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+    }
+
+    /**
+     * What to claim while the microphone is open, preserving the current playback type.
      *
      * @param sdkInt the running platform level.
      * @param recordAudioGranted whether RECORD_AUDIO is held right now.
      * @param headUnitMicEnabled the user's microphone setting.
-     * @return [baseTypeMask] plus the microphone type when both hold, and [baseTypeMask] otherwise.
+     * @param mediaPlaybackActive whether projection audio is currently playing.
+     * @return base types plus currently active media and microphone types.
      */
-    fun withMicrophone(sdkInt: Int, recordAudioGranted: Boolean, headUnitMicEnabled: Boolean): Int {
-        val base = baseTypeMask(sdkInt)
-        if (base == 0) return 0
-        if (!recordAudioGranted || !headUnitMicEnabled) return base
-
+    fun withMicrophone(
+        sdkInt: Int,
+        recordAudioGranted: Boolean,
+        headUnitMicEnabled: Boolean,
+        mediaPlaybackActive: Boolean = false,
+    ): Int {
+        val base = withMediaPlayback(sdkInt, mediaPlaybackActive)
+        if (base == 0 || !recordAudioGranted || !headUnitMicEnabled) return base
         return base or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
     }
 }
