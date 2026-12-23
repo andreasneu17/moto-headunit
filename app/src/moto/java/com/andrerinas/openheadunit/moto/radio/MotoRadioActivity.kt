@@ -57,7 +57,6 @@ class MotoRadioActivity : AppCompatActivity() {
     private var filterTag = ""
     private var pendingStation: RadioBrowserClient.Station? = null
     private var pendingClickStation: RadioBrowserClient.Station? = null
-    private var queuedStations: Map<String, RadioBrowserClient.Station> = emptyMap()
     private var stationLoadGeneration = 0L
     private var stationLoadInProgress = false
     private val refreshHandler = Handler(Looper.getMainLooper())
@@ -519,7 +518,6 @@ class MotoRadioActivity : AppCompatActivity() {
             listOf(station)
         }
         val selectedIndex = queueStations.indexOfFirst { it.uuid == station.uuid }.coerceAtLeast(0)
-        queuedStations = queueStations.associateBy { it.uuid }
         pendingClickStation = station
         // Radio stations are played in deterministic order; do not inherit a local-music shuffle
         // or repeat-one setting from the shared MediaSession.
