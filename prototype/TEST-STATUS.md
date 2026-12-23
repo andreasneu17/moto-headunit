@@ -13,6 +13,17 @@ Last checked: 2026-12-23
 - APK SHA-256: `3f377888ddea5397e090f0d5c72c60b0836ea1489ae234689d555864eec38086`
 - Build info: [BUILD-INFO.md](BUILD-INFO.md)
 
+## Workflow #77 validation
+
+Source commit: `ed0e89f987a260d4dcfffc239233c82bb5d993ce`.
+
+- Moto debug APK assembly and all Moto unit tests passed.
+- APK package, launcher and persistent debug signing certificate verification passed.
+- APK artifact upload and publication to `moto-development` succeeded.
+- Android API 23 and API 36 emulator startup smoke tests both passed.
+- Includes the preferred-headset Bluetooth event filtering, Radio Browser click-count readiness check, and null-safe headset broadcast parsing.
+- Physical-device testing remains outstanding.
+
 ## Development changes included in published build #77
 
 The Bluetooth and radio fixes below are included in APK #77. The workflow configuration change is source-only and does not affect the APK.
