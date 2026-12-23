@@ -92,6 +92,7 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
                 .putBoolean(KEY_BLE_PRESENT, false)
                 .putLong(KEY_BLE_PRESENCE_UPDATED, now)
                 .putLong(KEY_BLE_PRESENCE_BOOT_COUNT, currentBootCount())
+                .putLong(KEY_BLE_PRESENCE_BOOT_EPOCH, currentBootEpoch())
                 .apply()
         }
         // Refresh the cockpit for both BLE range changes and Classic Bluetooth profile state
