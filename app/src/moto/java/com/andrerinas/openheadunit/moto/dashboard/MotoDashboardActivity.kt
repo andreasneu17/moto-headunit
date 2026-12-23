@@ -64,7 +64,6 @@ class MotoDashboardActivity : AppCompatActivity() {
         getSharedPreferences("moto_helmet_settings", MODE_PRIVATE)
     }
     private var pendingTripStart = false
-    private var pendingNotificationTripStart = false
     private var locationManager: LocationManager? = null
     private var gpsListenerRegistered = false
     private var lastGpsUpdateElapsedRealtime = 0L
@@ -104,16 +103,15 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     private val notificationPermissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (pendingNotificationTripStart) {
-                pendingNotificationTripStart = false
-                if (!granted) {
-                    // Android still permits a location foreground service without this grant.
-                    // Keep the rider's explicit trip-start action working; Android shows the
-                    // active FGS in its task manager even when drawer notifications are denied.
-                    gpsStatus.text = "Fahrtaufzeichnung läuft · Benachrichtigungen deaktiviert"
-                }
-                beginTripTracking()
+            if (!granted) {
+                // Android still permits a location foreground service without this grant.
+                // Keep the rider's explicit trip-start action working; Android shows the
+                // active FGS in its task manager even when drawer notifications are denied.
+                gpsStatus.text = "Fahrtaufzeichnung läuft · Benachrichtigungen deaktiviert"
             }
+            // This launcher is only invoked from an explicit trip-start action. Continue even
+            // when denied, and also survive Activity recreation while the system dialog is open.
+            beginTripTracking()
         }
 
     private val headsetStateReceiver = object : android.content.BroadcastReceiver() {
@@ -664,7 +662,6 @@ class MotoDashboardActivity : AppCompatActivity() {
             // This permission controls notification-drawer visibility, not whether the location
             // foreground service may run. Ask only after the rider explicitly starts a trip,
             // and continue with recording even when the optional notification grant is denied.
-            pendingNotificationTripStart = true
             notificationPermissionRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
             return
         }
