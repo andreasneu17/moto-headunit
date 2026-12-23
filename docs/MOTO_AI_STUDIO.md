@@ -40,7 +40,7 @@ Normale Pushes starten bewusst keinen vollständigen CI-Lauf. Für eine neue ins
 - Als GitHub-Actions-Artefakt: immer nach erfolgreichem Build, 30 Tage verfügbar.
 - Build-Metadaten: `prototype/BUILD-INFO.md` mit Quell-Commit, Run-Link, Dateigröße und SHA-256.
 
-Der manuelle Workflow kann auch auf `moto-integration` für ein reines Actions-Artefakt gestartet werden; nur ein Push-/manueller Lauf auf `moto-development` veröffentlicht die kanonische APK unter `prototype/`. Der Build ist ein Debug-Prototyp, kein Play-Store- oder Release-Build und verwendet keine Release-Keystore-Geheimnisse.
+Der manuelle Workflow kann auch auf `moto-integration` für ein reines Actions-Artefakt gestartet werden; ausschließlich ein manueller Lauf auf `moto-development` veröffentlicht die kanonische APK unter `prototype/`. Pushes starten keinen Workflow. Der Build ist ein Debug-Prototyp, kein Play-Store- oder Release-Build und verwendet keine Release-Keystore-Geheimnisse.
 
 ### Lokal bauen
 
