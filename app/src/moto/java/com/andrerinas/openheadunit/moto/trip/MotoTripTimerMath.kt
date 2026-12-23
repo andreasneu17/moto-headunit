@@ -23,8 +23,8 @@ internal object MotoTripTimerMath {
     ): Snapshot {
         val interval = elapsedInterval(startedElapsedMillis, nowElapsedMillis, isRunning)
         return Snapshot(
-            tripElapsedMillis = nonNegative(tripBaseMillis) + interval,
-            totalElapsedMillis = nonNegative(totalBaseMillis) + interval
+            tripElapsedMillis = saturatedAdd(tripBaseMillis, interval),
+            totalElapsedMillis = saturatedAdd(totalBaseMillis, interval)
         )
     }
 
@@ -36,8 +36,8 @@ internal object MotoTripTimerMath {
     ): Bases {
         val interval = elapsedInterval(startedElapsedMillis, nowElapsedMillis, isRunning = true)
         return Bases(
-            tripBaseMillis = nonNegative(tripBaseMillis) + interval,
-            totalBaseMillis = nonNegative(totalBaseMillis) + interval,
+            tripBaseMillis = saturatedAdd(tripBaseMillis, interval),
+            totalBaseMillis = saturatedAdd(totalBaseMillis, interval),
             startedElapsedMillis = 0L
         )
     }
@@ -52,7 +52,7 @@ internal object MotoTripTimerMath {
         val interval = elapsedInterval(startedElapsedMillis, nowElapsedMillis, wasRunning)
         return Bases(
             tripBaseMillis = 0L,
-            totalBaseMillis = nonNegative(totalBaseMillis) + interval,
+            totalBaseMillis = saturatedAdd(totalBaseMillis, interval),
             startedElapsedMillis = if (wasRunning) nowElapsedMillis else 0L
         )
     }
@@ -65,15 +65,15 @@ internal object MotoTripTimerMath {
     ): Bases {
         if (nowElapsedMillis < startedElapsedMillis) {
             return Bases(
-                nonNegative(tripBaseMillis),
-                nonNegative(totalBaseMillis),
+                tripBaseMillis.coerceAtLeast(0L),
+                totalBaseMillis.coerceAtLeast(0L),
                 startedElapsedMillis
             )
         }
         val interval = nowElapsedMillis - startedElapsedMillis
         return Bases(
-            tripBaseMillis = nonNegative(tripBaseMillis) + interval,
-            totalBaseMillis = nonNegative(totalBaseMillis) + interval,
+            tripBaseMillis = saturatedAdd(tripBaseMillis, interval),
+            totalBaseMillis = saturatedAdd(totalBaseMillis, interval),
             startedElapsedMillis = nowElapsedMillis
         )
     }
@@ -81,5 +81,11 @@ internal object MotoTripTimerMath {
     private fun elapsedInterval(started: Long, now: Long, isRunning: Boolean): Long =
         if (isRunning && now >= started) now - started else 0L
 
-    private fun nonNegative(value: Long) = value.coerceAtLeast(0L)
+    /** Prevent corrupted or extreme persisted counters from wrapping into negative time. */
+    private fun saturatedAdd(base: Long, increment: Long): Long {
+        val safeBase = base.coerceAtLeast(0L)
+        val safeIncrement = increment.coerceAtLeast(0L)
+        return if (Long.MAX_VALUE - safeBase < safeIncrement) Long.MAX_VALUE
+        else safeBase + safeIncrement
+    }
 }
