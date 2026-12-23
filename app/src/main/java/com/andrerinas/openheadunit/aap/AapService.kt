@@ -654,6 +654,7 @@ class AapService : Service() {
     fun updateMediaSessionState(isPlaying: Boolean, paused: Boolean = false) {
         if (!shouldActivateMediaSession()) {
             mediaSessionIsPlaying = false
+            refreshForegroundTypesForPlayback()
             safeMediaSessionCall {
                 it.isActive = false
                 it.setPlaybackState(
@@ -667,6 +668,7 @@ class AapService : Service() {
         }
 
         mediaSessionIsPlaying = isPlaying
+        refreshForegroundTypesForPlayback()
         var actions = PlaybackStateCompat.ACTION_STOP or
                 PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
                 PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
@@ -1332,11 +1334,29 @@ class AapService : Service() {
                 ForegroundServiceTypePolicy.baseTypeMask(Build.VERSION.SDK_INT)
             } else {
                 ForegroundServiceTypePolicy.withMicrophone(
-                    Build.VERSION.SDK_INT, microphoneTypeClaimed, microphoneTypeClaimed)
+                    Build.VERSION.SDK_INT,
+                    recordAudioGranted = microphoneTypeClaimed,
+                    headUnitMicEnabled = microphoneTypeClaimed,
+                    mediaPlaybackActive = mediaSessionIsPlaying)
             }
             startForeground(1, createNotification(), types)
         } else {
             startForeground(1, createNotification())
+        }
+    }
+
+    /**
+     * Keep the mediaPlayback foreground type only while Android Auto audio is actually playing.
+     * This is especially important at boot: Android 15+ forbids boot receivers from starting
+     * mediaPlayback foreground services, while connectedDevice remains a valid base type.
+     */
+    @Synchronized
+    private fun refreshForegroundTypesForPlayback() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || isDestroying) return
+        try {
+            startForegroundWithCurrentTypes()
+        } catch (e: Exception) {
+            AppLog.w("AapService: could not refresh foreground types for playback state: ${e.message}")
         }
     }
 
@@ -1357,7 +1377,8 @@ class AapService : Service() {
             sdkInt = Build.VERSION.SDK_INT,
             recordAudioGranted = PermissionChecker.checkSelfPermission(
                 this, Manifest.permission.RECORD_AUDIO) == PermissionChecker.PERMISSION_GRANTED,
-            headUnitMicEnabled = settings.useHeadUnitMicrophone)
+            headUnitMicEnabled = settings.useHeadUnitMicrophone,
+            mediaPlaybackActive = mediaSessionIsPlaying)
 
         // The mask can come back without the microphone type when the permission or the setting
         // says no. Capture has already checked both by this point, so say which happened rather
@@ -1390,7 +1411,8 @@ class AapService : Service() {
 
         try {
             startForeground(1, createNotification(),
-                ForegroundServiceTypePolicy.baseTypeMask(Build.VERSION.SDK_INT))
+                ForegroundServiceTypePolicy.withMediaPlayback(
+                    Build.VERSION.SDK_INT, mediaSessionIsPlaying))
         } catch (e: Exception) {
             // Nothing to do about it and nothing depends on it: the service stays foreground with
             // the wider mask, which is the state it was already in a moment ago.
