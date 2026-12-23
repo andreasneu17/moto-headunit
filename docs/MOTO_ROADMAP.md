@@ -279,6 +279,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [ ] Wiedergabe auf realen Headunits/SD-Karten mit unterschiedlichen Providern und Codecs testen.
 - [ ] Audio-Fokus gemeinsam mit Android Auto sowie Lautstärke-/Ansagen-Ducking testen.
 - [ ] Bibliothek um Künstler/Album-Metadaten, Sortierung, Favoriten und gespeicherte Playlists erweitern.
+- [x] Lokalen Musikscan gegen M3U/M3U8-, PLS-, XSPF- und CUE-Playlistdateien absichern, auch wenn Storage-Provider diese irrtümlich als `audio/*` melden.
 
 ### Phase 3 – Internetradio
 - [x] Radio-Browser-Servererkennung über DNS-Reverse-Lookup und dokumentierte JSON-Serverliste; HTTPS-Round-Robin als Rückfall.
