@@ -243,11 +243,8 @@ internal object MotoTripStore {
     /** Overflow-safe fallback for devices where the system boot counter is unavailable. */
     internal fun bootEpochMatches(storedEpoch: Long, currentEpoch: Long): Boolean {
         if (storedEpoch <= 0L || currentEpoch <= 0L) return false
-        val difference = try {
-            java.lang.Math.subtractExact(storedEpoch, currentEpoch)
-        } catch (_: ArithmeticException) {
-            return false
-        }
+        // Both boot epochs were checked positive above, so their difference fits in Long.
+        val difference = storedEpoch - currentEpoch
         return difference > -BOOT_EPOCH_TOLERANCE_MS &&
             difference < BOOT_EPOCH_TOLERANCE_MS
     }
