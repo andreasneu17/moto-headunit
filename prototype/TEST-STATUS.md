@@ -119,3 +119,19 @@ The temporary draft PR [#3](https://github.com/andreasneu17/moto-headunit/pull/3
 - Emulator startup smoke tests on API 16, 19, 21 and 23
 
 PR #3 was closed without merging after validation. Its branch contains only a temporary documentation marker and is not part of either Moto development branch.
+
+
+## GPS distance regression coverage – PR #6
+
+PR [#6](https://github.com/andreasneu17/moto-headunit/pull/6) was merged into `moto-development` on 2026-12-23.
+
+- Merge commit: `2a935bcffc3249d01a695366a954716183f36c07`
+- Source test commit: `19de41b0723a9402617ecaaa68c869d5085ae0a5`
+- Workflow run [#64](https://github.com/andreasneu17/moto-headunit/actions/runs/51197004912) completed successfully.
+- Moto unit tests passed, including regression cases for out-of-range coordinates, non-monotonic fix timestamps and short distance across the antimeridian.
+- API 23 and API 36 startup smoke tests passed.
+- The PR changed test code only; no production app code changed.
+
+Because this merge contains tests only, it does not change the already published APK. The canonical APK remains the run #63 build listed above until a later production-code change is built and published. The PR validation APK is available as a run #64 Actions artifact for a limited retention period, but it is not the canonical committed APK.
+
+The current `moto-development` head is the PR #6 merge commit above. The integration branch retains its own test commit; branch heads are therefore not identical. Upstream `main` remains untouched.
