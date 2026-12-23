@@ -3,20 +3,8 @@ name: Build Moto prototype APK
 run-name: Moto prototype APK · ${{ github.ref_name }} · ${{ github.sha }}
 
 on:
-  push:
-    branches:
-      - moto-development
-      - moto-integration
-    paths:
-      - ".github/workflows/build-moto-prototype.yml"
-      - ".github/scripts/moto-emulator-smoke.sh"
-      - "app/**"
-      - "contract/**"
-      - "gradle/**"
-      - "gradlew"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - "gradle.properties"
+  # Routine development pushes intentionally do not consume CI minutes.
+  # Run this workflow manually for a new installable prototype or release validation.
   pull_request:
     branches:
       - moto-development
@@ -201,7 +189,7 @@ jobs:
       # BUILD-INFO. Integration builds still publish downloadable workflow artifacts, but
       # do not create generated-file-only commits that make the two development branches drift.
       - name: Publish latest prototype APK to the canonical branch
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/moto-development' && always() && steps.upload_apk.outcome == 'success' }}
+        if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/moto-development' && always() && steps.upload_apk.outcome == 'success' }}
         shell: bash
         env:
           SOURCE_SHA: ${{ github.sha }}
