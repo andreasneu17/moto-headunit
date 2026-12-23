@@ -76,3 +76,29 @@ class RadioBrowserClientTest {
         }
     }
 }
+
+
+    @Test
+    fun acceptsValidHttpAndHttpsStreamUrlsRegardlessOfSchemeCase() {
+        assertEquals(true, RadioBrowserClient.isSupportedStreamUrl("https://radio.example/stream"))
+        assertEquals(true, RadioBrowserClient.isSupportedStreamUrl("http://radio.example:8000/live"))
+        assertEquals(true, RadioBrowserClient.isSupportedStreamUrl("HTTPS://RADIO.EXAMPLE/live"))
+        assertEquals(true, RadioBrowserClient.isSupportedStreamUrl("HtTp://radio.example/live"))
+    }
+
+    @Test
+    fun rejectsUnsupportedOrMalformedStreamUrls() {
+        listOf(
+            "",
+            "   ",
+            "ftp://radio.example/stream",
+            "https:/radio.example/stream",
+            "https:///stream",
+            "https://",
+            "https://radio example/stream",
+            "/relative/stream",
+            "javascript:alert(1)"
+        ).forEach { url ->
+            assertEquals("Rejected URL: $url", false, RadioBrowserClient.isSupportedStreamUrl(url))
+        }
+    }
