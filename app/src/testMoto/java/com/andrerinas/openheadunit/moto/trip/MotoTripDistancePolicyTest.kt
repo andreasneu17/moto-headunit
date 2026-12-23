@@ -76,6 +76,51 @@ class MotoTripDistancePolicyTest {
         assertEquals(222.4, distance!!, 2.0)
     }
 
+
+    @Test
+    fun rejectsMalformedCoordinatesAndAccuracyValues() {
+        val valid = fix(latitude = 51.0, elapsedSeconds = 10)
+
+        assertNull(
+            MotoTripDistancePolicy.acceptedSegmentMeters(
+                valid.copy(longitude = 180.0001),
+                fix(latitude = 51.0001, elapsedSeconds = 12)
+            )
+        )
+        assertNull(
+            MotoTripDistancePolicy.acceptedSegmentMeters(
+                valid.copy(latitude = Double.NaN),
+                fix(latitude = 51.0001, elapsedSeconds = 12)
+            )
+        )
+        assertNull(
+            MotoTripDistancePolicy.acceptedSegmentMeters(
+                valid.copy(accuracyMeters = Float.NaN),
+                fix(latitude = 51.0001, elapsedSeconds = 12)
+            )
+        )
+        assertNull(
+            MotoTripDistancePolicy.acceptedSegmentMeters(
+                valid.copy(accuracyMeters = Float.POSITIVE_INFINITY),
+                fix(latitude = 51.0001, elapsedSeconds = 12)
+            )
+        )
+        assertNull(
+            MotoTripDistancePolicy.acceptedSegmentMeters(
+                valid.copy(accuracyMeters = -1f),
+                fix(latitude = 51.0001, elapsedSeconds = 12)
+            )
+        )
+    }
+
+    @Test
+    fun rejectsZeroMonotonicTimestamp() {
+        val previous = fix(latitude = 51.0, elapsedSeconds = 0)
+        val current = fix(latitude = 51.0001, elapsedSeconds = 2)
+
+        assertNull(MotoTripDistancePolicy.acceptedSegmentMeters(previous, current))
+    }
+
     private fun fix(
         latitude: Double,
         longitude: Double = 7.0,
