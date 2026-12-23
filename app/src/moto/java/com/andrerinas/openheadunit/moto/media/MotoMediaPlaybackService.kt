@@ -21,9 +21,8 @@ class MotoMediaPlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        // Do not allow an HTTPS station or local media request to silently downgrade
-        // through an HTTP redirect. HTTP-only stations are already gated by the radio UI's
-        // explicit warning; cross-protocol redirects remain blocked for every stream.
+        // Pin Media3's secure default explicitly: HTTP(S) streams may not switch protocol
+        // during redirects. HTTP-only stations still require the radio UI's explicit warning.
         val httpDataSourceFactory = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(false)
         val dataSourceFactory = DefaultDataSource.Factory(this, httpDataSourceFactory)
