@@ -250,3 +250,11 @@ This APK is a debug prototype, not a production or Play Store release.
 - Die in dieser Arbeitsumgebung verfügbaren GitHub-Aktionen können Workflows lesen und vorhandene Jobs erneut ausführen, aber keinen neuen `workflow_dispatch` auslösen. Daher wurde kein Build vorgetäuscht und kein älteres APK als aktuell ausgegeben.
 - Nächster notwendiger Validierungsschritt: In GitHub unter **Actions → Build Moto prototype APK → Run workflow** den Branch `moto-development` auswählen und starten. Anschließend Build-, Unit-Test- und API-23/API-36-Emulator-Ergebnisse prüfen. Erst nach erfolgreichem Lauf darf `prototype/BUILD-INFO.md` auf den neuen Quell-Commit zeigen.
 - Bis dahin bleibt APK #77 die letzte nachgewiesen installierbare Version; alle danach hinzugekommenen Änderungen sind Entwicklungsstand und noch nicht als Gesamtpaket validiert.
+
+## Ergänzende GPS-Dashboard-Grenztests (23.12.2026)
+
+- Commit `4e0ba8acafbe0d2f1d9410bad8a0e5f752a52eaf` ergänzt Tests für die Genauigkeitsgrenze des Live-GPS-Tachos.
+- Neu abgedeckt: Genauigkeit exakt 35 m wird akzeptiert; 35,01 m wird verworfen; negative, `NaN`- und unendliche Genauigkeitswerte werden verworfen.
+- Geänderte Testdatei: `app/src/testMoto/java/com/andrerinas/openheadunit/moto/dashboard/MotoDashboardSpeedPolicyTest.kt`.
+- Diese Änderung ergänzt ausschließlich Unit-Tests; Produktionscode und APK bleiben unverändert.
+- Ausführungsergebnis: Die Tests wurden in dieser Arbeitsumgebung nicht ausgeführt. Es wird daher kein grüner Testlauf behauptet. Der nächste Gesamt-Workflow muss diese Tests zusammen mit allen Moto-Tests ausführen.
