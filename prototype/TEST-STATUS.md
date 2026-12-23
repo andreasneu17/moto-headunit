@@ -310,3 +310,13 @@ This APK is a debug prototype, not a production or Play Store release.
 - Definiert Geräte-/APK-Metadaten, Ergebnisprotokoll und Freigabekriterien. Insbesondere darf eine bewusst pausierte Wiedergabe nicht automatisch erneut starten.
 - Keine Produktionsdateien geändert; kein Test und kein Build ausgeführt. Die Testfälle sind ein manueller Abnahmeplan, keine bestandenen Tests.
 - Weiterhin offen: reale Prüfung mit Motorrad-Headset/Intercom sowie mindestens zwei Android-API-Ständen. APK #77 bleibt letzter nachgewiesen erfolgreicher Build.
+
+
+## GPS-Fahrtstrecke: Regressionstests für adaptive Bewegungsrausch-Schwelle (23.12.2026)
+
+- Teständerung: Commit `ea79cd66f8d9c1dce8daf0b51be657ecc1316534` ([Commit ansehen](https://github.com/andreasneu17/moto-headunit/commit/ea79cd66f8d9c1dce8daf0b51be657ecc1316534)).
+- Datei: `app/src/testMoto/java/com/andrerinas/openheadunit/moto/trip/MotoTripDistancePolicyTest.kt`.
+- Ergänzt wurden zwei gezielte Tests zur bereits implementierten adaptiven GPS-Rauschfilterung: Bei 20 m Positionsungenauigkeit je Fix wird eine scheinbare Bewegung von etwa 3 m verworfen (die Schwelle ist auf 4 m begrenzt); eine Bewegung von etwa 4,1 m wird akzeptiert.
+- Zweck: Regression gegen das Aufsummieren kleiner GPS-Positionssprünge im Stand, ohne echte Bewegung oberhalb der gefilterten Schwelle pauschal zu verwerfen.
+- Produktionscode unverändert. Die Tests wurden nicht ausgeführt; kein Build und keine neue APK. APK #77 bleibt letzter nachgewiesen erfolgreicher Build.
+- Nächster Schritt: Tests auf dem moto-development-Workflow ausführen und danach die Distanzaufzeichnung auf realer Fahrt gegen eine bekannte Strecke vergleichen. Der GPS-Zähler bleibt eine gefilterte Schätzung, kein geeichter Fahrzeugkilometerzähler.
