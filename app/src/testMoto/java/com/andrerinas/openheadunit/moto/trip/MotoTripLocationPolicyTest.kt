@@ -55,6 +55,19 @@ class MotoTripLocationPolicyTest {
     }
 
     @Test
+    fun rejectsFutureTimestampWhenSubtractionWouldOverflow() {
+        assertFalse(
+            MotoTripLocationPolicy.isUsableFix(
+                accuracyMeters = 5f,
+                fixElapsedRealtimeNanos = Long.MAX_VALUE,
+                nowElapsedRealtimeNanos = 1L,
+                latitude = 51.0,
+                longitude = 7.0
+            )
+        )
+    }
+
+    @Test
     fun rejectsMalformedCoordinates() {
         val now = 100_000_000_000L
         assertFalse(
