@@ -2,7 +2,7 @@
 
 ## Verbindlicher Branch
 
-Für Entwicklung, Vorschau und APK-Prototyp ist ausschließlich `moto-integration` vorgesehen. Dieser Branch ist im Repository aktuell auch als **Default Branch** eingestellt. `main` ist nicht das Ziel dieses Workflows und wird durch den Moto-Prototyp-Build nicht verändert. Das ist absichtlich so gewählt, weil AI Studios offizielle GitHub-Dokumentation zwar Import und Zwei-Wege-Synchronisation beschreibt, aber keine verlässliche freie Branch-Auswahl dokumentiert; Community-Berichte weisen darauf hin, dass die Synchronisierung dem Default-Branch des Repositories folgt. Neue AI-Studio-Imports sollen deshalb immer von diesem Repository-Default ausgehen.
+`moto-integration` ist der **Default Branch** des Repositories und bleibt der Synchronisationszweig für Google AI Studio. Die aktuelle Produktentwicklung und der kanonische APK-Stand liegen dagegen auf `moto-development`. `main` bleibt unangetastet. Wichtig: Die beiden Moto-Zweige sind derzeit auseinanderentwickelt; `moto-integration` liegt 35 Commits hinter `moto-development` und enthält zusätzlich zwei eigene Commits. Änderungen aus AI Studio werden daher nicht automatisch in die installierbare APK übernommen. Gewünschte Änderungen müssen gezielt und einzeln nach `moto-development` übertragen werden; keinen pauschalen Merge der divergierten Zweige durchführen. Neue AI-Studio-Imports sollen weiterhin vom Repository-Default `moto-integration` ausgehen.
 
 ## Repository in AI Studio öffnen
 
@@ -34,13 +34,13 @@ Diese vorhandene Gradle-Struktur ist die maßgebliche Projektkonfiguration. Nich
 
 ## Moto-Prototyp-APK
 
-Jeder passende Push auf `moto-integration` startet den Workflow **Build Moto prototype APK**. Er baut ausschließlich die Variante `motoDebug`, führt `testMotoDebugUnitTest` aus, prüft Paketname, Launcher-Label und APK-Signatur und veröffentlicht das Ergebnis:
+Normale Pushes starten bewusst keinen vollständigen CI-Lauf. Für eine neue installierbare APK den Workflow **Build Moto prototype APK** manuell über **Actions → Build Moto prototype APK** auf dem Branch `moto-development` starten. Er baut ausschließlich `motoDebug`, führt vor der Veröffentlichung die Moto-Unit-Tests aus, prüft Paketname, Launcher-Label und Signatur und veröffentlicht das Ergebnis:
 
 - Im Branch: `prototype/moto-headunit-prototype.apk`, sofern die APK unter der GitHub-Einzeldateigrenze bleibt.
 - Als GitHub-Actions-Artefakt: immer nach erfolgreichem Build, 30 Tage verfügbar.
 - Build-Metadaten: `prototype/BUILD-INFO.md` mit Quell-Commit, Run-Link, Dateigröße und SHA-256.
 
-Den Workflow findest du im Repository unter **Actions → Build Moto prototype APK**. Der Build ist ein Debug-Prototyp, kein Play-Store- oder Release-Build und verwendet keine Release-Keystore-Geheimnisse.
+Der manuelle Workflow kann auch auf `moto-integration` für ein reines Actions-Artefakt gestartet werden; nur ein Push-/manueller Lauf auf `moto-development` veröffentlicht die kanonische APK unter `prototype/`. Der Build ist ein Debug-Prototyp, kein Play-Store- oder Release-Build und verwendet keine Release-Keystore-Geheimnisse.
 
 ### Lokal bauen
 
@@ -81,17 +81,17 @@ Das bestehende Moto-Projekt erfüllt diese Einschränkungen bewusst nicht: Es be
 
 **Verbindlicher Weg für den echten Moto-Prototyp:** GitHub bleibt die Quelle des Android-/Gradle-Projekts, GitHub Actions baut daraus `motoDebug`, und die installierbare APK liegt nach erfolgreichem Workflow unter `prototype/moto-headunit-prototype.apk` sowie als Actions-Artefakt vor. Die APK ist eine eigenständige Debug-App; AI Studio importiert nicht automatisch eine bereits gebaute APK als native Vorschau. Für GPS, Bluetooth/Intercom, Audio und SD-Karten ist ein echtes Android-Gerät bzw. eine Headunit erforderlich.
 
-Die allgemeine [AI-Studio-Build-Dokumentation](https://aistudio.google.com/docs/aistudio-build-mode) beschreibt GitHub-Import und Zwei-Wege-Synchronisation. Die Android-spezifische [Build-Dokumentation](https://aistudio.google.com/docs/aistudio-android) führt zusätzlich auf, dass der Android-Export derzeit nur als ZIP verfügbar ist und GitHub-Export für Android-Projekte noch nicht angeboten wird. Deshalb gilt: Einen bereits funktionierenden GitHub-Link nicht trennen oder durch ein neu erzeugtes AI-Studio-Projekt ersetzen. Für den hier gewünschten Branch-Workflow bleibt `moto-integration` maßgeblich; die APK-Erstellung erfolgt unabhängig davon direkt auf diesem Branch.
+Die allgemeine [AI-Studio-Build-Dokumentation](https://aistudio.google.com/docs/aistudio-build-mode) beschreibt GitHub-Import und Zwei-Wege-Synchronisation. Die Android-spezifische [Build-Dokumentation](https://aistudio.google.com/docs/aistudio-android) führt zusätzlich auf, dass der Android-Export derzeit nur als ZIP verfügbar ist und GitHub-Export für Android-Projekte noch nicht angeboten wird. Deshalb gilt: Einen bereits funktionierenden GitHub-Link nicht trennen oder durch ein neu erzeugtes AI-Studio-Projekt ersetzen. `moto-integration` bleibt der AI-Studio-Synchronisationszweig; die installierbare APK wird separat aus `moto-development` gebaut. Da die Zweige derzeit divergieren, Änderungen aus AI Studio erst nach Sichtprüfung gezielt übertragen und nicht blind zusammenführen.
 
 ### Sicherer Arbeitsauftrag für den AI-Studio-Agenten
 
 Beim Prüfen oder Bearbeiten des importierten Repositories soll der Agent:
 
-1. `moto-integration` und die vorhandene Android-/Gradle-Struktur beibehalten;
+1. `moto-integration` als AI-Studio-Synchronisationszweig und die vorhandene Android-/Gradle-Struktur beibehalten;
 2. keine neue Compose-App im Repository-Root erzeugen und keine Module, AppCompat-Activities, XML-Ressourcen, CMake-/NDK-Komponenten oder vorhandenen Flavours entfernen;
 3. Änderungen an der echten Android-App im vorhandenen `:app`-Modul vornehmen und Build-Anweisungen aus dieser Datei beachten;
 4. keine APK-Datei als Quellcode behandeln oder die generierte Datei unter `prototype/` überschreiben;
-5. nach Quelländerungen den branchgebundenen Workflow **Build Moto prototype APK** verwenden und das Ergebnis über `prototype/BUILD-INFO.md` prüfen.
+5. nach einer gezielten Übernahme gewünschter Änderungen nach `moto-development` den Workflow **Build Moto prototype APK** dort manuell starten und das Ergebnis über `prototype/BUILD-INFO.md` prüfen; keine automatische oder pauschale Zusammenführung der divergierten Branches vornehmen.
 
 
 ## Testgrenzen
