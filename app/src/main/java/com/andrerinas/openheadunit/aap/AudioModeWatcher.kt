@@ -5,7 +5,6 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import java.lang.ref.WeakReference
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.utils.AppLog
@@ -31,8 +30,8 @@ object AudioModeWatcher {
     }
 
     /** Reuses a paused session so a queued stop retry cannot unregister a resumed screen. */
-    fun resume(handle: Any?) {
-        (handle as? Session)?.start()
+    fun resume(handle: Any?, onMode: (Int) -> Unit) {
+        (handle as? Session)?.start(onMode)
     }
 
     fun stop(handle: Any?) {
@@ -44,16 +43,17 @@ object AudioModeWatcher {
         private val context: Context,
         onMode: (Int) -> Unit
     ) {
-        // AudioManager may retain its listener if Binder removal repeatedly fails. Do not let
-        // that platform reference keep the projection Activity alive through its callback.
-        private val onModeReference = WeakReference(onMode)
+        // Cleared after bounded cleanup retries fail, so a platform-retained listener cannot
+        // keep the projection Activity alive. A later resume installs the current callback.
+        private var onModeCallback: ((Int) -> Unit)? = onMode
         private val mainHandler = Handler(Looper.getMainLooper())
         private var listener: AudioManager.OnModeChangedListener? = null
         private var stopAttempts = 0
         private var stopRetryScheduled = false
         private var stopRetry: Runnable? = null
 
-        fun start() {
+        fun start(onMode: ((Int) -> Unit)? = null) {
+            if (onMode != null) onModeCallback = onMode
             if (listener != null) {
                 // A screen can resume while a transient stop retry is queued. Cancel it so
                 // the retry cannot unregister the listener we are about to keep using.
@@ -66,7 +66,7 @@ object AudioModeWatcher {
             try {
                 val manager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
                 val registered = AudioManager.OnModeChangedListener { mode ->
-                    onModeReference.get()?.invoke(mode)
+                    onModeCallback?.invoke(mode)
                 }
                 manager.addOnModeChangedListener(ContextCompat.getMainExecutor(context), registered)
                 listener = registered
@@ -98,6 +98,10 @@ object AudioModeWatcher {
                     }
                     stopRetry = retry
                     mainHandler.postDelayed(retry, STOP_RETRY_DELAY_MS)
+                } else {
+                    // The platform may still retain the listener, but it must not retain
+                    // the Activity callback after all bounded cleanup attempts are exhausted.
+                    onModeCallback = null
                 }
             }
         }
