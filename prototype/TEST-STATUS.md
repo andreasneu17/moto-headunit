@@ -258,3 +258,11 @@ This APK is a debug prototype, not a production or Play Store release.
 - Geänderte Testdatei: `app/src/testMoto/java/com/andrerinas/openheadunit/moto/dashboard/MotoDashboardSpeedPolicyTest.kt`.
 - Diese Änderung ergänzt ausschließlich Unit-Tests; Produktionscode und APK bleiben unverändert.
 - Ausführungsergebnis: Die Tests wurden in dieser Arbeitsumgebung nicht ausgeführt. Es wird daher kein grüner Testlauf behauptet. Der nächste Gesamt-Workflow muss diese Tests zusammen mit allen Moto-Tests ausführen.
+
+## Bluetooth-Presence-Grenztest: Boot-Epoch-Toleranz (23.12.2026)
+
+- Commit `d938ad0932585477817a8095d396fd2ca0440331`: [Änderung ansehen](https://github.com/andreasneu17/moto-headunit/commit/d938ad0932585477817a8095d396fd2ca0440331).
+- Ergänzt wurde ein Test in `app/src/testMoto/java/com/andrerinas/openheadunit/moto/bluetooth/MotoHeadsetPresencePolicyTest.kt`.
+- Abgedeckt sind beide Vorzeichen der Fallback-Boot-Epoch-Abweichung: 119.999 ms innerhalb der Toleranz werden akzeptiert; exakt 120.000 ms werden auf beiden Seiten verworfen. Damit ist die im Policy-Code bewusst strikt formulierte Grenze explizit abgesichert.
+- Produktionscode, Manifest und APK wurden nicht verändert.
+- Ausführung: Der Test wurde hier nicht ausgeführt. Es liegt kein neuer Unit-Test- oder APK-Build-Nachweis vor; die Änderung ist daher weiterhin unvalidierter Testcode und nicht Bestandteil der zuletzt nachgewiesenen APK #77.
