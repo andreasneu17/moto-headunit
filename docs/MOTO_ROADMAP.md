@@ -10,7 +10,7 @@ Der Fork wurde am 20. Dezember 2026 angelegt. Sein `main`-Branch steht aktuell a
 
 - `9b676f57f10c840322d4ac243527b1fb26e1dd65`
 - Das Repository ist Kotlin-basiert und verwendet AGPL-3.0.
-- Der aktive Integrationsbranch `moto-integration` enthält die getrennte Moto-Buildvariante und das Cockpit; `main` bleibt unverändert und mit dem Upstream synchron.
+- `moto-integration` ist der Repository-Default und dient der Google-AI-Studio-Zwei-Wege-Synchronisation. `moto-development` ist der kanonische Produktentwicklungs- und APK-Branch. `main` bleibt unangetastet.
 - Das Original hat bereits eine umfangreiche Start-/Einstellungsoberfläche, Android-Auto- und experimentelle CarPlay-Unterstützung, Bluetooth-/Audioverarbeitung, ein Tasten-Mapping und Tag-/Nachtanpassungen.
 
 Wichtige vorhandene Anknüpfungspunkte:
@@ -28,13 +28,13 @@ Die konkrete Codebasis sollte bei jeder Upstream-Aktualisierung erneut geprüft 
 
 ### Branch-Modell
 
-`main` bleibt ein möglichst unveränderter Spiegel des Upstream-Hauptbranches. Alle Moto-Änderungen werden im aktiven Branch `moto-integration` und daraus abgeleiteten Feature-Branches entwickelt.
+`main` bleibt unangetastet. `moto-integration` ist der AI-Studio-Synchronisationszweig; die aktive Produktentwicklung, Integration und installierbaren APKs liegen auf `moto-development`. Die Zweige sind derzeit divergiert (moto-integration: 2 Commits voraus, 35 Commits hinter moto-development). Änderungen aus AI Studio dürfen deshalb nur gezielt und nach Sichtprüfung übertragen werden; kein pauschaler Merge.
 
 Ablauf:
 
 1. Upstream-Änderungen nach `main` übernehmen (vorzugsweise Fast-Forward, sofern möglich).
-2. `main` regelmäßig in `moto-integration` mergen.
-3. Neue Funktionen in kurzen Feature-Branches entwickeln und per Pull Request nach `moto-integration` integrieren.
+2. Upstream-Änderungen nur nach gesonderter Prüfung übernehmen; `main` nicht automatisch verändern.
+3. Neue Produktfunktionen auf `moto-development` oder kurzen Feature-Branches entwickeln und dort gezielt integrieren.
 4. APKs/Release-Kandidaten aus der geprüften Moto-Buildvariante erzeugen.
 5. Allgemein nützliche, nicht motorradspezifische Fehlerkorrekturen möglichst zusätzlich als Pull Request an das Originalprojekt zurückgeben.
 
@@ -315,8 +315,8 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [ ] Optional OEM-spezifische Integrationen nur nach Geräteprüfung.
 
 ### Phase 5 – Skins, Handschuhe und Release
-- [x] Google-AI-Studio-Importpfad für das bestehende Android-/Gradle-Projekt dokumentieren; `moto-integration` ist der Default-Branch des Repositories und das Ziel der Moto-Prototyp-Synchronisation.
-- [x] Branch-spezifischen Moto-Prototyp-Workflow ergänzen: `motoDebug`, `testMotoDebugUnitTest`, Paket-/Launcher-/Signaturprüfung, Actions-Artefakt und Veröffentlichung unter `prototype/` auf `moto-integration`.
+- [x] Google-AI-Studio-Importpfad dokumentieren; `moto-integration` bleibt Repository-Default und Synchronisationsziel, `moto-development` ist der kanonische Produktbranch.
+- [x] Moto-Prototyp-Workflow ergänzen: `motoDebug`, Moto-Unit-Tests, Paket-/Launcher-/Signaturprüfung, Actions-Artefakt und Veröffentlichung unter `prototype/` auf `moto-development`; der Workflow wird manuell gestartet, Routine-Pushes lösen keine Vollbuilds aus.
 - [x] Vier Moto-Skins mit gemeinsamer Farbpalette: Sunlight/Hochkontrast, Dark, Night und Monochrome.
 - [x] Skin-Auswahl im bestehenden Einstellungsmenü; alle vier Moto-Bereiche laden die gemeinsame Palette.
 - [x] Sichtbares Fokus-/Drück-Feedback für große Bedienflächen; primäre Aktionen nutzen die jeweilige Skin-Akzentfarbe.
@@ -369,12 +369,14 @@ Die Android-17-API (Level 37) stellt `BluetoothDevice.connect()` und `disconnect
 
 Referenzen: [BluetoothDevice.connect/disconnect](https://developer.android.com/reference/android/bluetooth/BluetoothDevice), [CompanionDeviceManager](https://developer.android.com/reference/android/companion/CompanionDeviceManager), [CompanionDeviceService](https://developer.android.com/reference/android/companion/CompanionDeviceService), [DevicePresenceEvent](https://developer.android.com/reference/android/companion/DevicePresenceEvent).
 
-## 11. Aktueller Prototyp- und Qualitätssicherungsstand (21.12.2026)
+## 11. Aktueller Prototyp- und Qualitätssicherungsstand (23.12.2026)
 
-- Der Branch `moto-integration` enthält eine installierbare `motoDebug`-APK.
-- Der aktuelle erfolgreiche Prototyp-Build ist [GitHub Actions Run #34](https://github.com/andreasneu17/moto-headunit/actions/runs/50723449700), Quellcommit `6653950bb42a9818cf5516c41e16841a1143d816`.
+- Der kanonische Branch für die installierbare Moto-APK ist `moto-development`.
+- Der aktuelle erfolgreiche Prototyp-Build ist [GitHub Actions Run #77](https://github.com/andreasneu17/moto-headunit/actions/runs/51323314372), Quellcommit `ed0e89f987a260d4dcfffc239233c82bb5d993ce`.
 - APK-Paket-ID: `com.andrerinas.headunitrevived.moto`; SHA-256 und Dateigröße stehen verbindlich in [prototype/BUILD-INFO.md](../prototype/BUILD-INFO.md).
-- Alle Schritte des Runs einschließlich Moto-Unit-Tests, Paket-/Launcherprüfung, Signaturprüfung und Veröffentlichung waren erfolgreich. Der vorherige Locale-Ressourcenfehler wurde durch Flavor-Isolation der Moto-Headset-Einstellungen behoben.
+- Build, Moto-Unit-Tests, Paket-/Launcher-/Signaturprüfung sowie Android-API-23- und API-36-Emulatorstarts waren erfolgreich. Der Build enthält die Bluetooth- und Radio-Korrekturen.
+- Routine-Pushes starten keinen vollständigen CI-Lauf mehr. Für eine neue installierbare APK wird **Build Moto prototype APK** manuell auf `moto-development` gestartet.
+- `moto-integration` bleibt der Default-Branch für AI-Studio-Synchronisation. Er ist derzeit gegenüber `moto-development` divergiert; Änderungen werden nur gezielt übertragen.
 - Der Teststatus ist in [prototype/TEST-STATUS.md](../prototype/TEST-STATUS.md) dokumentiert.
 
 ### Nächste Abnahmestufe
@@ -383,4 +385,4 @@ Referenzen: [BluetoothDevice.connect/disconnect](https://developer.android.com/r
 2. GPS-Tacho bei Stillstand, freier Sicht, schwachem Empfang und nach GPS-Aussetzern prüfen; keine veralteten Messwerte als aktuelle Geschwindigkeit anzeigen.
 3. Helm-Intercom-Verbindung, BLE-Präsenzereignisse und Android-Versionen getrennt testen. Direkte automatische Verbindung ist API-/Geräteabhängig und darf nicht als universell garantiert dargestellt werden.
 4. Bedienbarkeit mit Motorradhandschuhen, Displayhelligkeit, Quer-/Hochformat und Nachtmodus prüfen.
-5. Erst nach dieser Hardware-Abnahme weitere Release-/Produktionsaussagen treffen. Bis dahin bleibt die APK ein Debug-Prototyp und alle weiteren Integrationsänderungen bleiben auf `moto-integration`.
+5. Erst nach dieser Hardware-Abnahme weitere Release-/Produktionsaussagen treffen. Bis dahin bleibt die APK ein Debug-Prototyp; Produktänderungen bleiben auf `moto-development`, AI-Studio-Synchronisation auf `moto-integration`.
