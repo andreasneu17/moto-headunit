@@ -320,3 +320,13 @@ This APK is a debug prototype, not a production or Play Store release.
 - Zweck: Regression gegen das Aufsummieren kleiner GPS-Positionssprünge im Stand, ohne echte Bewegung oberhalb der gefilterten Schwelle pauschal zu verwerfen.
 - Produktionscode unverändert. Die Tests wurden nicht ausgeführt; kein Build und keine neue APK. APK #77 bleibt letzter nachgewiesen erfolgreicher Build.
 - Nächster Schritt: Tests auf dem moto-development-Workflow ausführen und danach die Distanzaufzeichnung auf realer Fahrt gegen eine bekannte Strecke vergleichen. Der GPS-Zähler bleibt eine gefilterte Schätzung, kein geeichter Fahrzeugkilometerzähler.
+
+
+## GPS-Fahrtzeit: Wiederanlauf nach Prozessende und Neustart (23.12.2026)
+
+- Ergänzte Regressionstests: Commit `3795dc72867e7d8291db9227d415271f586968d3` ([Commit ansehen](https://github.com/andreasneu17/moto-headunit/commit/3795dc72867e7d8291db9227d415271f586968d3)).
+- Datei: `app/src/testMoto/java/com/andrerinas/openheadunit/moto/trip/MotoTripTimerMathTest.kt`.
+- Der Wiederanlauf-Test bildet einen gespeicherten 5-Sekunden-Checkpoint und die Fortsetzung nach Service-/Prozessneuerstellung ab. Der zweite Test stellt sicher, dass nach einem Geräte-Neustart keine Zeitdifferenz zwischen zwei unterschiedlichen `elapsedRealtime`-Epochen addiert wird.
+- Statische Prüfung des vorhandenen Ablaufs: Der Service verwendet `START_STICKY`; ein Neustart ohne Intent wird als `ACTION_RESTORE` behandelt. Checkpoints erfolgen alle 5 Sekunden. Der Store erkennt einen Boot-Wechsel und setzt einen unterbrochenen Lauf auf pausiert. Das sind Codebefunde, keine Laufzeitmessung.
+- Produktionscode unverändert. Tests nicht ausgeführt; kein Build und keine APK. APK #77 bleibt letzter nachgewiesen erfolgreicher Build.
+- Offene Einschränkung: Der letzte nicht checkpointete Zeitanteil kann bei Prozessende bis zu etwa 5 Sekunden betragen; Distanzänderungen werden mit `SharedPreferences.apply()` asynchron geschrieben. Ein tatsächlicher Stromausfall-/Force-stop-Test auf Hardware steht aus.
