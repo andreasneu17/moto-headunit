@@ -178,3 +178,10 @@ This APK is a debug prototype, not a production or Play Store release.
 - `5e3a3046a31756718b940990956675a387d3643d`: Reject negative monotonic start/current timestamps before calculating elapsed intervals. This prevents corrupted persisted `Long.MIN_VALUE` start markers from wrapping a subtraction and silently dropping elapsed time.
 - `2b7ccb95e33ccdbc641c8a308cf7b7d9eb7ed61c`: Added snapshot and checkpoint regression coverage for a `Long.MIN_VALUE` start marker.
 - Tests have not been run and no APK has been rebuilt; this change is not included in APK #77.
+
+
+## Trip timer checkpoint recovery (after APK #77)
+
+- `712aea5086acf9af9c9fa6d1282a3e1079ac6de8`: A running trip with a corrupted negative monotonic start timestamp is re-anchored at the current checkpoint without inventing elapsed time.
+- `4910f17378be22f2ec42be6a3e4254ee09826c53`: Added regression coverage for recovery from `Long.MIN_VALUE`.
+- Tests have not been run and no APK has been rebuilt; this change is not included in APK #77.
