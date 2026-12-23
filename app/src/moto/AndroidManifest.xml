@@ -74,8 +74,12 @@
             android:theme="@style/AppTheme"
             android:configChanges="orientation|screenSize|keyboardHidden" />
 
+        <!-- DevicePresenceEvent and startObservingDevicePresence are API 36. Keep this
+             service disabled on API 23-35 so older Android releases never instantiate a class
+             whose superclass/callback types do not exist on those releases. -->
         <service
             android:name=".moto.bluetooth.MotoHeadsetPresenceService"
+            android:enabled="@bool/moto_companion_presence_service_enabled"
             android:exported="true"
             android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE">
             <intent-filter>
