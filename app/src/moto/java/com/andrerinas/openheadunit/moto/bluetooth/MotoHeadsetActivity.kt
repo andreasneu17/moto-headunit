@@ -554,11 +554,19 @@ class MotoHeadsetActivity : AppCompatActivity() {
     @SuppressLint("MissingPermission")
     private fun startPresenceObservation(device: BluetoothDevice) {
         if (!MotoHeadsetConnectionPolicy.supportsPresenceObservation(Build.VERSION.SDK_INT) ||
-            !preferences.getBoolean(KEY_AUTO_RECONNECT, false) ||
-            !packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)
+            !preferences.getBoolean(KEY_AUTO_RECONNECT, false)
         ) return
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)) {
+            clearPresenceObservationMarker()
+            statusText.text = getString(R.string.moto_headset_presence_unavailable)
+            return
+        }
 
-        val manager = getSystemService(CompanionDeviceManager::class.java) ?: return
+        val manager = getSystemService(CompanionDeviceManager::class.java) ?: run {
+            clearPresenceObservationMarker()
+            statusText.text = getString(R.string.moto_headset_presence_unavailable)
+            return
+        }
         try {
             val association = manager.myAssociations.firstOrNull {
                 it.deviceMacAddress?.toString()?.equals(device.address, ignoreCase = true) == true
@@ -614,12 +622,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
             updateAutoReconnectButton()
             statusText.text = getString(R.string.moto_headset_presence_permission_error)
         } catch (_: Exception) {
-            preferences.edit()
-                .putBoolean(KEY_PRESENCE_OBSERVING, false)
-                .remove(KEY_PRESENCE_OBSERVED_ADDRESS)
-                .remove(KEY_PRESENCE_ASSOCIATION_ID)
-                .apply()
-            clearBlePresenceState()
+            clearPresenceObservationMarker()
             statusText.text = getString(R.string.moto_headset_presence_unavailable)
         }
     }
