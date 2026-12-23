@@ -636,7 +636,10 @@ class MotoHeadsetActivity : AppCompatActivity() {
         if (!MotoHeadsetConnectionPolicy.supportsPresenceObservation(Build.VERSION.SDK_INT) ||
             !packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)
         ) return
-        val manager = getSystemService(CompanionDeviceManager::class.java) ?: return
+        val manager = getSystemService(CompanionDeviceManager::class.java) ?: run {
+            clearPresenceObservationMarker()
+            return
+        }
         try {
             val savedAssociationId = preferences.getInt(KEY_PRESENCE_ASSOCIATION_ID, -1)
             val association = if (savedAssociationId >= 0) {
@@ -671,8 +674,20 @@ class MotoHeadsetActivity : AppCompatActivity() {
                 .apply()
             clearBlePresenceState()
         } catch (_: Exception) {
-            // Disabling reconnect must never block the manual headset controls.
+            // Disabling reconnect must never block manual headset controls. Clear the local
+            // marker as well: a later re-enable must retry registration instead of trusting
+            // a possibly stale "observing" flag after a failed stop request.
+            clearPresenceObservationMarker()
         }
+    }
+
+    private fun clearPresenceObservationMarker() {
+        preferences.edit()
+            .putBoolean(KEY_PRESENCE_OBSERVING, false)
+            .remove(KEY_PRESENCE_OBSERVED_ADDRESS)
+            .remove(KEY_PRESENCE_ASSOCIATION_ID)
+            .apply()
+        clearBlePresenceState()
     }
 
     @SuppressLint("MissingPermission")
