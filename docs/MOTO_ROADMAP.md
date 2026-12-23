@@ -395,3 +395,6 @@ Referenzen: [BluetoothDevice.connect/disconnect](https://developer.android.com/r
 
 
 Bluetooth-Helm-Präsenz: Falls Android keinen System-Bootzähler bereitstellt, wird der beim BLE-Ereignis gespeicherte Boot-Epochenmarker mit dem aktuellen verglichen. Fehlende oder überlaufende Marker werden sicher abgewiesen, damit ein alter „in Reichweite“-Status nach einem Neustart nicht wieder auflebt. Regressionstests decken den Fallback und Neustart-/Überlauffälle ab. Noch nicht ausgeführt oder in einer APK enthalten.
+
+
+- [x] GPS-Fahrtzähler: `ACTION_START` now reconciles persisted running state if location permission disappears between the dashboard permission check and service startup. The service pauses the timer and clears location/checkpoint work before stopping, instead of leaving a stale running marker. Commit `a58f1bb2f4c89f1b9916d64536cce5a343510c52`; not built or device-tested. Regression/permission-revocation test on real Android remains part of hardware acceptance.
