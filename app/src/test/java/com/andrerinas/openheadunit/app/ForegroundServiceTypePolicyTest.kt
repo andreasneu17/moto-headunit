@@ -16,16 +16,22 @@ class ForegroundServiceTypePolicyTest {
 
     private val u = Build.VERSION_CODES.UPSIDE_DOWN_CAKE
 
-    private val base = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
-        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+    private val base = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+    private val media = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
 
     private val mic = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
 
     // --- what the service starts with ---
 
     @Test
-    fun `the start never claims the microphone type, whatever the permission and the setting say`() {
+    fun `the initial start claims connected device only and is safe for boot receivers`() {
         assertEquals(base, ForegroundServiceTypePolicy.baseTypeMask(u))
+    }
+
+    @Test
+    fun `media playback is added only while projection audio is playing`() {
+        assertEquals(base, ForegroundServiceTypePolicy.withMediaPlayback(u, false))
+        assertEquals(base or media, ForegroundServiceTypePolicy.withMediaPlayback(u, true))
     }
 
     @Test
@@ -36,8 +42,14 @@ class ForegroundServiceTypePolicyTest {
     // --- what it adds while capturing ---
 
     @Test
-    fun `capture claims the microphone type with the permission and the setting`() {
+    fun `capture claims the microphone type with permission and setting`() {
         assertEquals(base or mic, ForegroundServiceTypePolicy.withMicrophone(u, true, true))
+    }
+
+    @Test
+    fun `capture preserves active media playback type`() {
+        assertEquals(base or media or mic,
+            ForegroundServiceTypePolicy.withMicrophone(u, true, true, mediaPlaybackActive = true))
     }
 
     @Test
@@ -67,10 +79,13 @@ class ForegroundServiceTypePolicyTest {
     fun `capture only ever adds to the start mask, never removes from it`() {
         for (granted in listOf(true, false)) {
             for (enabled in listOf(true, false)) {
-                val withMic = ForegroundServiceTypePolicy.withMicrophone(u, granted, enabled)
-                assertEquals(
-                    "withMicrophone($granted, $enabled) dropped a type the start had",
-                    base, withMic and base)
+                for (playing in listOf(true, false)) {
+                    val withMic = ForegroundServiceTypePolicy.withMicrophone(u, granted, enabled, playing)
+                    assertEquals(
+                        "withMicrophone($granted, $enabled, $playing) dropped a type the start had",
+                        base, withMic and base)
+                    if (playing) assertEquals(media, withMic and media)
+                }
             }
         }
     }
