@@ -2544,15 +2544,20 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
     private var audioModeWatcher: Any? = null
 
     private fun registerAudioModeListener() {
+        val existing = audioModeWatcher
+        if (existing != null) {
+            AudioModeWatcher.resume(existing)
+            return
+        }
         audioModeWatcher = AudioModeWatcher.start(this) { mode ->
             callRaise.onAudioModeChanged(mode)
         }
     }
 
     private fun unregisterAudioModeListener() {
-        val handle = audioModeWatcher ?: return
-        audioModeWatcher = null
-        AudioModeWatcher.stop(handle)
+        // Keep the session handle across pause/resume. A stop retry may still be queued;
+        // registerAudioModeListener() resumes this same session and cancels that retry.
+        AudioModeWatcher.stop(audioModeWatcher)
     }
 
     override fun onUserLeaveHint() {
