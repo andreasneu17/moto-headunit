@@ -241,3 +241,12 @@ This APK is a debug prototype, not a production or Play Store release.
 - Die Logs belegen einen Fehler im Maven-Artefakt-Fetcher-Pfad, aber nicht abschließend, ob ausschließlich ein externer Repository-/Netzwerkfehler oder zusätzlich ein Projektproblem vorliegt. Deshalb keine pauschale Entwarnung und keine Übernahme dieser Ergebnisse als Moto-Regression.
 - Nächster Schritt: den manuellen Workflow **Build Moto prototype APK** gezielt auf `moto-development` starten, sobald GitHub Actions verfügbar ist; danach zuerst den konkreten Fehler bei `MavenArtifactFetcher.java:129` samt vollständigem Stacktrace/Fetch-URL untersuchen. Erst bei grünen Moto-Unit-Tests und APK-Prüfungen die neue APK-Metadatei aktualisieren.
 - `moto-integration` bleibt AI-Studio-Synchronisationsbranch; `moto-development` bleibt Produkt-/APK-Branch; `main` bleibt unangetastet.
+
+## Aktueller Validierungsstand nach Dokumentations-Commit (23.12.2026)
+
+- Aktueller Branch-Head: `51389dc99cc857cfe24ba354b5482a6be3c27b86`.
+- Die Actions-Läufe für `moto-development` wurden erneut direkt über die GitHub-API geprüft. Der letzte erfolgreiche Lauf bleibt Build #77 auf Quell-Commit `ed0e89f987a260d4dcfffc239233c82bb5d993ce`: [Workflow #77](https://github.com/andreasneu17/moto-headunit/actions/runs/51323314372).
+- Für den aktuellen Branch-Head ist kein Actions-Lauf vorhanden. Das ist mit der derzeitigen Workflow-Konfiguration vereinbar: `.github/workflows/build-moto-prototype.yml` startet regulär bei Pull Requests nach `moto-development` oder manuell über `workflow_dispatch`; gewöhnliche Pushes starten bewusst keinen kostenpflichtigen Build.
+- Die in dieser Arbeitsumgebung verfügbaren GitHub-Aktionen können Workflows lesen und vorhandene Jobs erneut ausführen, aber keinen neuen `workflow_dispatch` auslösen. Daher wurde kein Build vorgetäuscht und kein älteres APK als aktuell ausgegeben.
+- Nächster notwendiger Validierungsschritt: In GitHub unter **Actions → Build Moto prototype APK → Run workflow** den Branch `moto-development` auswählen und starten. Anschließend Build-, Unit-Test- und API-23/API-36-Emulator-Ergebnisse prüfen. Erst nach erfolgreichem Lauf darf `prototype/BUILD-INFO.md` auf den neuen Quell-Commit zeigen.
+- Bis dahin bleibt APK #77 die letzte nachgewiesen installierbare Version; alle danach hinzugekommenen Änderungen sind Entwicklungsstand und noch nicht als Gesamtpaket validiert.
