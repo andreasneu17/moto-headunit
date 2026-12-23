@@ -147,3 +147,12 @@ This APK is a debug prototype, not a production or Play Store release.
 - `31d9c403df334e91fb36fc8a8e8a6fc7b947a3d9`: The trip store's fallback boot-epoch comparison now uses checked subtraction. Missing/non-positive markers and arithmetic overflow are rejected instead of allowing `abs(Long.MIN_VALUE)` to remain negative and accidentally match the current boot.
 - `88651cadfe7af176847df58d1483ce6a6984f457`: Added focused tests for matching epochs inside the tolerance, exact/outside tolerance boundaries, invalid markers and subtraction overflow in both directions.
 - Tests have not been run and no APK has been rebuilt; this change is not included in APK #77.
+
+
+## Bluetooth presence boot-marker fallback (after APK #77)
+
+- `5da3166a0b8e5734fa937fbe606dc80807a3a0a9`: BLE presence validation now requires a matching system boot count when both counts are available; otherwise it compares the event's saved boot epoch with the current boot epoch using checked subtraction and a two-minute tolerance. Missing or overflowing fallback markers fail closed.
+- `6b6ff7161dcc25d18065ddd488f6a7ea61ec7ee7` and `882e3bcb5c2b4b5639a2d4d0340ba8edbef61803`: The companion presence service now persists the boot epoch for appeared, disappeared and association-removed events.
+- `86663e9a6b0b8f1d5d1951670ddec5c31e60b101`: The dashboard supplies both stored and current boot epochs when it evaluates the cached BLE state.
+- `37779c1bae66b88b24b6d3fe51b5f036d092f457` and `eb387e4b7f354a82fd1d756dcaee2359d6009963`: Added tests for unavailable system boot counts, previous-boot rejection, missing markers and subtraction overflow.
+- Tests have not been run and no APK has been rebuilt; these changes are not included in APK #77.
