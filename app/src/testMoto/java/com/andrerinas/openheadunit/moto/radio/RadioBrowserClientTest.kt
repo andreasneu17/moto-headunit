@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Test
+import org.json.JSONObject
 
 class RadioBrowserClientTest {
 
@@ -82,6 +83,32 @@ class RadioBrowserClientTest {
         assertEquals(true, RadioBrowserClient.isSupportedStreamUrl("http://radio.example:8000/live"))
         assertEquals(true, RadioBrowserClient.isSupportedStreamUrl("HTTPS://RADIO.EXAMPLE/live"))
         assertEquals(true, RadioBrowserClient.isSupportedStreamUrl("HtTp://radio.example/live"))
+    }
+
+    @Test
+    fun stationParserAcceptsUppercaseHttpsSchemeAndKeepsResolvedUrl() {
+        val station = RadioBrowserClient.Station.fromJson(
+            JSONObject()
+                .put("stationuuid", "station-1")
+                .put("name", "Test Radio")
+                .put("url_resolved", "HTTPS://radio.example/live")
+                .put("url", "http://fallback.example/live")
+        )
+
+        assertEquals("HTTPS://radio.example/live", station?.streamUrl)
+    }
+
+    @Test
+    fun stationParserRejectsMalformedResolvedUrlInsteadOfPlayingIt() {
+        val station = RadioBrowserClient.Station.fromJson(
+            JSONObject()
+                .put("stationuuid", "station-2")
+                .put("name", "Broken Radio")
+                .put("url_resolved", "https:///missing-host")
+                .put("url", "https://valid.example/live")
+        )
+
+        assertEquals(null, station)
     }
 
     @Test
