@@ -55,7 +55,7 @@ class MotoTripLocationPolicyTest {
     }
 
     @Test
-    fun rejectsFutureTimestampWhenSubtractionWouldOverflow() {
+    fun rejectsExtremeFutureTimestampOutsideAllowedSkew() {
         assertFalse(
             MotoTripLocationPolicy.isUsableFix(
                 accuracyMeters = 5f,
