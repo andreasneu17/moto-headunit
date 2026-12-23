@@ -3,15 +3,26 @@ Last checked: 2026-12-23
 ## Latest published prototype
 
 - Canonical branch: `moto-development`
-- Source commit: `398bb6a49f16d7927f7a7364145af24fd1f33d17`
-- Workflow: [#73 – Moto prototype APK](https://github.com/andreasneu17/moto-headunit/actions/runs/51267381053)
+- Source commit: `def630c39a56e23c020474e69ee5c778f0bdee65`
+- Workflow: [#74 – Moto prototype APK](https://github.com/andreasneu17/moto-headunit/actions/runs/51320703571)
 - APK: [prototype/moto-headunit-prototype.apk](./moto-headunit-prototype.apk)
 - Package: `com.andrerinas.headunitrevived.moto`
 - Variant: `motoDebug` (debug certificate; not a release build)
-- Size: 52,056,272 bytes
+- Size: 52,056,270 bytes
 - Signing certificate SHA-256: `9f01437edc53e671207fdfc8e87270e87db2ece5ebd6b75d34f178c55f88e2f1`
-- APK SHA-256: `59f20b91514650e44067c1a16e979f6c0cbc839bb2bab2e6fbc104a053656b7d`
+- APK SHA-256: `1eac4d0244eec2717033afa56e64782bf81fb15bd1e5d47f3e6e8e4f24d53248`
 - Build info: [BUILD-INFO.md](BUILD-INFO.md)
+
+## Workflow #74 validation
+
+Source commit: `def630c39a56e23c020474e69ee5c778f0bdee65`.
+
+- Moto debug APK assembly and all Moto unit tests passed.
+- APK package, launcher and persisted signing-certificate verification passed.
+- APK artifact upload and publication to `moto-development` succeeded.
+- Android API 23 and API 36 emulator startup smoke tests both passed.
+- Extended emulator smoke coverage now opens the music player and Internet Radio, navigates back from each, and verifies that the Moto dashboard is again the resumed activity.
+- CI and emulator tests do not replace physical-device testing.
 
 ## Workflow #73 validation
 
