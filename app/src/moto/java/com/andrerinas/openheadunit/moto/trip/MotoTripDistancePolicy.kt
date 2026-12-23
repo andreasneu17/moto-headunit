@@ -21,6 +21,20 @@ internal object MotoTripDistancePolicy {
         val elapsedRealtimeNanos: Long
     )
 
+    /**
+     * Adds a non-negative distance increment without allowing persisted millimetres to wrap.
+     * Negative values are treated as corrupted persisted input and clamped to zero.
+     */
+    fun saturatedAddMillimeters(current: Long, increment: Long): Long {
+        val safeCurrent = current.coerceAtLeast(0L)
+        val safeIncrement = increment.coerceAtLeast(0L)
+        return if (Long.MAX_VALUE - safeCurrent < safeIncrement) {
+            Long.MAX_VALUE
+        } else {
+            safeCurrent + safeIncrement
+        }
+    }
+
     fun acceptedSegmentMeters(previous: Fix, current: Fix): Double? {
         if (!isValid(previous) || !isValid(current)) return null
 

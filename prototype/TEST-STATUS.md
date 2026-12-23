@@ -3,19 +3,19 @@ Last checked: 2026-12-23
 ## Latest published prototype
 
 - Canonical publication branch: `moto-development`
-- Source commit: `d2f171a9790459af20e94621b7dc8420d93f70af`
-- Workflow run: [#63 – Moto prototype APK](https://github.com/andreasneu17/moto-headunit/actions/runs/51193601504)
+- Source commit: `61504b95a8ba94eb9859ba4c344a2ea677e816f2`
+- Workflow run: [#70 – Moto prototype APK](https://github.com/andreasneu17/moto-headunit/actions/runs/51260982144)
 - APK: [prototype/moto-headunit-prototype.apk](./moto-headunit-prototype.apk)
 - Package: `com.andrerinas.headunitrevived.moto`
 - Variant: `motoDebug` (debug certificate; not a release build)
-- Size: 52,056,272 bytes
+- Size: 52,056,280 bytes
 - Signing certificate SHA-256: `9f01437edc53e671207fdfc8e87270e87db2ece5ebd6b75d34f178c55f88e2f1`
-- APK SHA-256: `d314611fb4d6c84b23eee295b155b5d9574f8b0ba7e2f00793181ce6665c7de3`
+- APK SHA-256: `d1ef38253a4ceb3f3a8af7cccfa45e2e9aa09acb10456b83fdefe1aaa0eadd66`
 - Build info: [BUILD-INFO.md](BUILD-INFO.md)
 
 ## CI result for source commit d2f171a
 
-Workflow run #63 completed successfully:
+Workflow run #70 completed successfully:
 
 1. Android toolchain and pinned SDK/NDK/CMake setup
 2. Persistent Moto prototype debug signing key restored
@@ -75,3 +75,17 @@ The APK is a debug prototype, not a production or Play Store release. Do not tre
 - `moto-development` is the canonical branch for the committed prototype APK and `BUILD-INFO.md`.
 - Builds on `moto-integration` still produce downloadable workflow artifacts but do not commit generated APK metadata. This prevents generated-file-only commits from making the two development branches drift.
 - Upstream `main` remains untouched.
+
+
+## Timer overflow hardening – workflow #70
+
+Source commit: `61504b95a8ba94eb9859ba4c344a2ea677e816f2`.
+
+- Persisted trip and lifetime elapsed-time counters now use saturating addition rather than allowing signed `Long` overflow to wrap.
+- Added regression tests for snapshot and checkpoint saturation.
+- Workflow [#70](https://github.com/andreasneu17/moto-headunit/actions/runs/51260982144) completed successfully: APK assembly, Moto unit tests, package/launcher/signature verification, APK publication, and API 23/API 36 startup smoke tests all passed.
+- The canonical APK and build metadata were published to this branch by the workflow.
+
+## GPS distance counter overflow hardening
+
+The current change adds saturating millimetre arithmetic for both the current-trip and lifetime distance counters, including tests for ordinary addition, overflow saturation and corrupted negative values. Validation is pending the next CI run.

@@ -186,8 +186,8 @@ internal object MotoTripStore {
                 val tripCurrent = prefs.getLong(KEY_DISTANCE_MM, 0L).coerceAtLeast(0L)
                 val totalCurrent = prefs.getLong(KEY_TOTAL_DISTANCE_MM, 0L).coerceAtLeast(0L)
                 editor
-                    .putLong(KEY_DISTANCE_MM, (tripCurrent + increment).coerceAtLeast(tripCurrent))
-                    .putLong(KEY_TOTAL_DISTANCE_MM, (totalCurrent + increment).coerceAtLeast(totalCurrent))
+                    .putLong(KEY_DISTANCE_MM, MotoTripDistancePolicy.saturatedAddMillimeters(tripCurrent, increment))
+                    .putLong(KEY_TOTAL_DISTANCE_MM, MotoTripDistancePolicy.saturatedAddMillimeters(totalCurrent, increment))
             }
         }
         editor.apply()

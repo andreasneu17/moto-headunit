@@ -7,6 +7,25 @@ import org.junit.Test
 class MotoTripDistancePolicyTest {
 
     @Test
+    fun distanceCountersAddOrdinaryMillimeterIncrements() {
+        assertEquals(1_250L, MotoTripDistancePolicy.saturatedAddMillimeters(1_000L, 250L))
+    }
+
+    @Test
+    fun distanceCountersSaturateInsteadOfWrappingAtLongMax() {
+        assertEquals(
+            Long.MAX_VALUE,
+            MotoTripDistancePolicy.saturatedAddMillimeters(Long.MAX_VALUE - 10L, 11L)
+        )
+    }
+
+    @Test
+    fun distanceCountersClampCorruptedNegativeValues() {
+        assertEquals(5L, MotoTripDistancePolicy.saturatedAddMillimeters(-1L, 5L))
+        assertEquals(10L, MotoTripDistancePolicy.saturatedAddMillimeters(10L, -5L))
+    }
+
+    @Test
     fun acceptsPlausibleMovingSegment() {
         val previous = fix(latitude = 51.000000, elapsedSeconds = 10)
         val current = fix(latitude = 51.000060, elapsedSeconds = 12)
