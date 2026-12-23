@@ -49,13 +49,41 @@ class MotoTripDistancePolicyTest {
         assertNull(MotoTripDistancePolicy.acceptedSegmentMeters(previous, current))
     }
 
+    @Test
+    fun rejectsOutOfRangeCoordinates() {
+        val previous = fix(latitude = 91.0, elapsedSeconds = 10)
+        val current = fix(latitude = 51.0001, elapsedSeconds = 12)
+
+        assertNull(MotoTripDistancePolicy.acceptedSegmentMeters(previous, current))
+    }
+
+    @Test
+    fun rejectsNonMonotonicFixTimestamps() {
+        val previous = fix(latitude = 51.0, elapsedSeconds = 12)
+        val current = fix(latitude = 51.0001, elapsedSeconds = 10)
+
+        assertNull(MotoTripDistancePolicy.acceptedSegmentMeters(previous, current))
+    }
+
+    @Test
+    fun acceptsShortSegmentAcrossTheAntimeridian() {
+        val previous = fix(latitude = 0.0, longitude = 179.999, elapsedSeconds = 10)
+        val current = fix(latitude = 0.0, longitude = -179.999, elapsedSeconds = 15)
+
+        val distance = MotoTripDistancePolicy.acceptedSegmentMeters(previous, current)
+
+        org.junit.Assert.assertNotNull(distance)
+        assertEquals(222.4, distance!!, 2.0)
+    }
+
     private fun fix(
         latitude: Double,
+        longitude: Double = 7.0,
         accuracy: Float = 5f,
         elapsedSeconds: Long
     ) = MotoTripDistancePolicy.Fix(
         latitude = latitude,
-        longitude = 7.0,
+        longitude = longitude,
         accuracyMeters = accuracy,
         elapsedRealtimeNanos = elapsedSeconds * 1_000_000_000L
     )
