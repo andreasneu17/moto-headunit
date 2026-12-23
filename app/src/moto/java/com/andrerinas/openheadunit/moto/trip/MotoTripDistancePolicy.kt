@@ -69,8 +69,11 @@ internal object MotoTripDistancePolicy {
         val deltaLon = Math.toRadians(longitude2 - longitude1)
         val sinLat = sin(deltaLat / 2.0)
         val sinLon = sin(deltaLon / 2.0)
-        val a = sinLat * sinLat + cos(lat1) * cos(lat2) * sinLon * sinLon
-        return EARTH_RADIUS_METERS * 2.0 * atan2(sqrt(a), sqrt(max(0.0, 1.0 - a)))
+        // Floating-point rounding can move the haversine value a few ULPs outside
+        // its mathematical [0, 1] range, especially for nearly antipodal coordinates.
+        val a = (sinLat * sinLat + cos(lat1) * cos(lat2) * sinLon * sinLon)
+            .coerceIn(0.0, 1.0)
+        return EARTH_RADIUS_METERS * 2.0 * atan2(sqrt(a), sqrt(1.0 - a))
     }
 
     private const val EARTH_RADIUS_METERS = 6_371_000.0
