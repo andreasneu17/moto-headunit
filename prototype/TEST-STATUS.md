@@ -228,3 +228,5 @@ This APK is a debug prototype, not a production or Play Store release.
 - `1d069852b17dc5d4e20d861716de7c6f30f154ba`, `174b95c0b9ba2c65fc5ed4c8fef9fa80087d7fe2`, `11412ea20c3c01e4a8327b39db0e59dd6a0e19cc`: Moto dashboard now requests Android 13+ `POST_NOTIFICATIONS` only when the rider explicitly starts a trip. Denial does not block GPS recording; the active location foreground service continues, with a dashboard status hint. The prompt is not repeated after denial; manually granting the permission later restores normal notification visibility. Not built/tested; not included in APK #77.
 
 - `becc4c0a3af8e67995ff8b147169ce2663c0f2f0`: Added Moto timer regression coverage for future/corrupted monotonic start markers during pause and reset, plus a negative current monotonic timestamp during checkpoint. These are test-only additions; tests not run and no APK produced.
+
+- `93676ba0e0c91e3ecfb93601fccd3edb6308be3c`: Added GPS distance-policy boundary tests at exactly 20 seconds / just beyond 20 seconds and exactly 100 m/s / just beyond 100 m/s. Test-only; not executed and not included in APK #77.
