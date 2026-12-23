@@ -110,7 +110,7 @@ class MotoHeadsetPresencePolicyTest {
     }
 
     @Test
-    fun rejectsMissingOrOverflowingFallbackBootEpochs() {
+    fun rejectsMissingOrExtremeFallbackBootEpochs() {
         assertFalse(MotoHeadsetPresencePolicy.bootEpochMatches(0L, 1_700_000_000_000L))
         assertFalse(MotoHeadsetPresencePolicy.bootEpochMatches(Long.MIN_VALUE, 1L))
         assertFalse(MotoHeadsetPresencePolicy.bootEpochMatches(1L, Long.MAX_VALUE))
