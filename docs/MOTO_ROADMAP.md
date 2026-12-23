@@ -28,7 +28,7 @@ Die konkrete Codebasis sollte bei jeder Upstream-Aktualisierung erneut geprüft 
 
 ### Branch-Modell
 
-`main` bleibt unangetastet. `moto-integration` ist der AI-Studio-Synchronisationszweig; die aktive Produktentwicklung, Integration und installierbaren APKs liegen auf `moto-development`. Die Zweige sind derzeit divergiert (moto-integration: 2 Commits voraus, 35 Commits hinter moto-development). Änderungen aus AI Studio dürfen deshalb nur gezielt und nach Sichtprüfung übertragen werden; kein pauschaler Merge.
+`main` bleibt unangetastet. `moto-integration` ist der AI-Studio-Synchronisationszweig; die aktive Produktentwicklung, Integration und installierbaren APKs liegen auf `moto-development`. Die Zweige sind derzeit deutlich divergiert und enthalten unterschiedliche Commits. Änderungen aus AI Studio dürfen deshalb nur gezielt und nach Sichtprüfung übertragen werden; kein pauschaler Merge.
 
 Ablauf:
 
