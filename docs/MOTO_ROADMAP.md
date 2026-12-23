@@ -404,3 +404,5 @@ Bluetooth-Helm-Präsenz: Falls Android keinen System-Bootzähler bereitstellt, w
 - [x] GPS-Fahrtzähler: Fehler beim Registrieren des GPS-Providers (`IllegalArgumentException`) pausieren die Fahrt jetzt, statt einen timerlaufenden Dienst ohne Standortupdates zurückzulassen. Checkpoints werden nur mit registriertem Listener und aktivem Fahrtstatus gestartet. Commit `a424d3d7a44d01b76fb2c093dc6dd049e12c1f75`; noch nicht gebaut oder auf Gerät getestet.
 
 - [x] GPS-Fahrtzähler: Dashboard pausiert gespeicherte Fahrtzeit und den Tracking-Dienst, wenn beim Wiederaufnehmen keine Standortberechtigung mehr vorhanden ist. Eine spätere Berechtigungsfreigabe startet die Fahrt nicht automatisch erneut. Commit `ee08f0f6092ab4c4f44e8aa83fbfd313c7a67f88`; noch nicht gebaut oder auf Gerät getestet.
+
+- [x] GPS-Fahrtzähler: Fehler beim Hochstufen zum Location-Foreground-Service (`SecurityException`/`IllegalStateException`) und bei der Listener-Registrierung führen jetzt zu einheitlicher Bereinigung: Fahrt pausieren, Checkpoints entfernen, Listener abmelden und Dienst stoppen. Commit `167dd9b409b0169e478ae135c01d194f9323db49`; noch nicht gebaut oder auf Gerät getestet.
