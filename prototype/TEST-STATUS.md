@@ -140,3 +140,10 @@ This APK is a debug prototype, not a production or Play Store release.
 
 - `bf5c1b85f904e4df8e939af7cc1b92d31989f7b3`: Local audio discovery now excludes M3U/M3U8, PLS, XSPF and CUE playlist extensions before MIME fallback, and rejects common playlist MIME types. This prevents providers that label playlists as `audio/*` from presenting them as playable tracks.
 - `238337db02ed199049c42c9b24d6c96bad6d89f8`: Added regression cases for playlist extensions/MIME types and ordinary audio extension/MIME fallback. Tests have not been run; these changes are not included in APK #77.
+
+
+## Trip boot-marker overflow hardening (after APK #77)
+
+- `31d9c403df334e91fb36fc8a8e8a6fc7b947a3d9`: The trip store's fallback boot-epoch comparison now uses checked subtraction. Missing/non-positive markers and arithmetic overflow are rejected instead of allowing `abs(Long.MIN_VALUE)` to remain negative and accidentally match the current boot.
+- `88651cadfe7af176847df58d1483ce6a6984f457`: Added focused tests for matching epochs inside the tolerance, exact/outside tolerance boundaries, invalid markers and subtraction overflow in both directions.
+- Tests have not been run and no APK has been rebuilt; this change is not included in APK #77.
