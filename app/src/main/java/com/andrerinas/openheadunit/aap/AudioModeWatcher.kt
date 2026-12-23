@@ -5,6 +5,7 @@ import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import java.lang.ref.WeakReference
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.utils.AppLog
@@ -41,8 +42,11 @@ object AudioModeWatcher {
     @RequiresApi(Build.VERSION_CODES.S)
     private class Session(
         private val context: Context,
-        private val onMode: (Int) -> Unit
+        onMode: (Int) -> Unit
     ) {
+        // AudioManager may retain its listener if Binder removal repeatedly fails. Do not let
+        // that platform reference keep the projection Activity alive through its callback.
+        private val onModeReference = WeakReference(onMode)
         private val mainHandler = Handler(Looper.getMainLooper())
         private var listener: AudioManager.OnModeChangedListener? = null
         private var stopAttempts = 0
@@ -61,7 +65,9 @@ object AudioModeWatcher {
             }
             try {
                 val manager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
-                val registered = AudioManager.OnModeChangedListener { mode -> onMode(mode) }
+                val registered = AudioManager.OnModeChangedListener { mode ->
+                    onModeReference.get()?.invoke(mode)
+                }
                 manager.addOnModeChangedListener(ContextCompat.getMainExecutor(context), registered)
                 listener = registered
             } catch (e: Exception) {
