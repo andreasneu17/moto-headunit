@@ -187,14 +187,18 @@ internal object MotoMusicLibrary {
         ensureScanNotInterrupted()
         if (depth > MAX_DEPTH || output.size >= MAX_TRACKS || !directory.isDirectory) return
 
-        directory.listFiles().forEach { child ->
-            ensureScanNotInterrupted()
-            if (output.size >= MAX_TRACKS) return
-            when {
-                child.isDirectory -> collectAudioFiles(child, depth + 1, output)
-                child.isFile && isSupportedAudio(child) -> output.add(child)
+        // Storage providers do not guarantee listFiles() order. Sort each directory before
+        // applying the global track cap so repeated scans choose the same first MAX_TRACKS files.
+        directory.listFiles()
+            .sortedBy { it.name.orEmpty().lowercase(Locale.ROOT) }
+            .forEach { child ->
+                ensureScanNotInterrupted()
+                if (output.size >= MAX_TRACKS) return
+                when {
+                    child.isDirectory -> collectAudioFiles(child, depth + 1, output)
+                    child.isFile && isSupportedAudio(child) -> output.add(child)
+                }
             }
-        }
     }
 
     private fun ensureScanNotInterrupted() {
