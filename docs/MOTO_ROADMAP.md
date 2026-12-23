@@ -268,6 +268,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [x] SAF-Ordnerwahl mit dauerhaftem Lesezugriff für internen Speicher und SD-Karte; bei Ordnerwechsel wird die alte Berechtigung erst nach erfolgreicher Übernahme freigegeben.
 - [x] Lokale Audio-Dateien scannen (MP3, M4A/AAC, FLAC, WAV, Ogg/Opus und weitere gängige Container; Decoder-Unterstützung hängt vom Android-Gerät ab).
 - [x] Verspätete Bibliotheks-Scans bei einer neueren Ordnerauswahl invalidieren; ein weiterhin lebender, nur verdeckter Player-Screen darf den aktuellen Scan im Hintergrund übernehmen. Ein ersetzter Scan wird zusätzlich per Thread-Interrupt kooperativ abgebrochen; Verzeichnisdurchlauf und Metadatenextraktion prüfen den Abbruchstatus. Beim Zurückkehren wird kein zweiter Scan gestartet, solange der vorhandene Scan noch läuft.
+- [x] Verzeichnisdurchlauf vor dem globalen 2.000-Titel-Limit pro Ordner alphabetisch sortieren; SAF-Provider liefern keine garantierte Dateireihenfolge, die begrenzte Bibliothek bleibt dadurch bei wiederholten Scans stabil.
 - [x] Verspätete Media3-Controller-Callbacks nach Freigabe/Ersetzen der zugehörigen Session-Anfrage verwerfen.
 - [x] Bei erfolgreicher Auswahl eines leeren neuen Musikordners die alte Player-Queue löschen; bei Lese-/Scanfehlern die bisherige Queue erhalten.
 - [x] Eigenständige, handschuhfreundliche Player-Ansicht mit Quer-/Hochformat, Titelliste, Play/Pause, Titelwechsel, Zufallswiedergabe und Wiederholung (Titel/Alle).
