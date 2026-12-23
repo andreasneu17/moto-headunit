@@ -741,6 +741,13 @@ class MotoDashboardActivity : AppCompatActivity() {
                 startGpsUpdates()
             }
         } else {
+            // Android may revoke location permission while the trip service is running (or
+            // terminate that service with the app process). Reconcile persisted elapsed time
+            // immediately so the dashboard never shows a phantom running trip while permission
+            // is unavailable. A later grant requires an explicit new start.
+            MotoTripStore.pause(this)
+            sendTripServiceAction(MotoTripTrackingService.ACTION_PAUSE)
+            refreshTripSummary()
             gpsStatus.text = "GPS-Berechtigung wird benötigt"
             locationPermissionRequest.launch(permission)
         }
