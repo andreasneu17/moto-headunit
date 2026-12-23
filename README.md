@@ -25,7 +25,7 @@ Build the Moto debug APK and run its flavour-specific unit tests with:
 ./gradlew :app:testMotoDebugUnitTest
 ```
 
-The standard upstream-derived builds remain available through `assembleGithubDebug` and `assemblePlaystoreDebug`. A branch-specific **Moto prototype APK** is built from `moto-integration` by [Build Moto prototype APK](.github/workflows/build-moto-prototype.yml); the latest APK is published under [prototype/](prototype/) and as a GitHub Actions artifact. For importing this branch into Google AI Studio and its Gradle setup, see [Moto + Google AI Studio](docs/MOTO_AI_STUDIO.md). See [the Moto architecture and roadmap](docs/MOTO_ROADMAP.md) for the branch model and implementation phases.
+The standard upstream-derived builds remain available through `assembleGithubDebug` and `assemblePlaystoreDebug`. The repository default branch `moto-integration` is reserved for Google AI Studio two-way synchronization; the current implementation and canonical installable prototype APK live on `moto-development`. Start [Build Moto prototype APK](.github/workflows/build-moto-prototype.yml) manually from **Actions → Build Moto prototype APK** on `moto-development` when you need a fresh APK; routine pushes do not consume CI minutes. The latest APK and build metadata are published under [prototype/](prototype/) and as a GitHub Actions artifact. For the branch roles and AI Studio workflow, see [Moto + Google AI Studio](docs/MOTO_AI_STUDIO.md) and [the Moto architecture and roadmap](docs/MOTO_ROADMAP.md).
 
 **Contents:** [How to use](#how-to-use) · [Apple CarPlay (Experimental)](#apple-carplay-experimental) · [Known Issues](#known-issues) · [Planned](#planned) · [Changelog](#changelog) · [Contributing](#contributing)
 
