@@ -157,6 +157,12 @@ class MotoTripTrackingService : Service(), LocationListener {
 
     private fun startTracking() {
         if (!hasLocationPermission()) {
+            // Permission may be revoked after ACTION_START's first check but before this method.
+            // Reconcile the persisted timer here as well; otherwise it can remain falsely running.
+            MotoTripStore.pause(this)
+            checkpointHandler.removeCallbacks(checkpointRunnable)
+            previousAcceptedLocation = null
+            stopLocationUpdates()
             stopForeground(true)
             stopSelf()
             return
