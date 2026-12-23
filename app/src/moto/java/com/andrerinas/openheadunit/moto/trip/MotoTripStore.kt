@@ -157,6 +157,14 @@ internal object MotoTripStore {
     }
 
     @Synchronized
+    fun clearSpeed(context: Context) {
+        // An explicitly rejected fix invalidates the last live reading immediately.
+        preferences(context).edit()
+            .putLong(KEY_SPEED_UPDATED_ELAPSED_MS, 0L)
+            .apply()
+    }
+
+    @Synchronized
     fun recordLocation(context: Context, location: Location, previous: Location?) {
         val prefs = preferences(context)
         val speedAccuracy = if (
