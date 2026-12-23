@@ -63,13 +63,20 @@ internal object MotoTripTimerMath {
         startedElapsedMillis: Long,
         nowElapsedMillis: Long
     ): Bases {
-        if (startedElapsedMillis < 0L || nowElapsedMillis < 0L ||
-            nowElapsedMillis < startedElapsedMillis
-        ) {
+        if (nowElapsedMillis < 0L || nowElapsedMillis < startedElapsedMillis) {
             return Bases(
                 tripBaseMillis.coerceAtLeast(0L),
                 totalBaseMillis.coerceAtLeast(0L),
                 startedElapsedMillis
+            )
+        }
+        if (startedElapsedMillis < 0L) {
+            // A corrupted persisted start must not leave a running trip frozen forever.
+            // Re-anchor it now without inventing elapsed time for the invalid interval.
+            return Bases(
+                tripBaseMillis.coerceAtLeast(0L),
+                totalBaseMillis.coerceAtLeast(0L),
+                nowElapsedMillis
             )
         }
         val interval = nowElapsedMillis - startedElapsedMillis
