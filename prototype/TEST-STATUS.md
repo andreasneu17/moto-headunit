@@ -230,3 +230,5 @@ This APK is a debug prototype, not a production or Play Store release.
 - `becc4c0a3af8e67995ff8b147169ce2663c0f2f0`: Added Moto timer regression coverage for future/corrupted monotonic start markers during pause and reset, plus a negative current monotonic timestamp during checkpoint. These are test-only additions; tests not run and no APK produced.
 
 - `93676ba0e0c91e3ecfb93601fccd3edb6308be3c`: Added GPS distance-policy boundary tests at exactly 20 seconds / just beyond 20 seconds and exactly 100 m/s / just beyond 100 m/s. Test-only; not executed and not included in APK #77.
+
+- `e2481b27864abc97e6f2eeb0814c88160ffab25c` and `c16b06b10e382d455093933e7a9bfa0beb941650`: Cached GPS speed is now scoped to the current device boot using boot count with boot-epoch fallback. A speed value persisted by the previous boot can no longer appear briefly as fresh after restart; pre-upgrade cached speed without a boot marker is conservatively hidden until a new GPS fix. Added boot-marker policy tests. Tests/build not run; not included in APK #77.
