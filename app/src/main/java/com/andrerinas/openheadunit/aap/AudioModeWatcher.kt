@@ -42,9 +42,18 @@ object AudioModeWatcher {
         private var listener: AudioManager.OnModeChangedListener? = null
         private var stopAttempts = 0
         private var stopRetryScheduled = false
+        private var stopRetry: Runnable? = null
 
         fun start() {
-            if (listener != null) return
+            if (listener != null) {
+                // A screen can resume while a transient stop retry is queued. Cancel it so
+                // the retry cannot unregister the listener we are about to keep using.
+                stopRetry?.let(mainHandler::removeCallbacks)
+                stopRetry = null
+                stopRetryScheduled = false
+                stopAttempts = 0
+                return
+            }
             try {
                 val manager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
                 val registered = AudioManager.OnModeChangedListener { mode -> onMode(mode) }
@@ -71,10 +80,13 @@ object AudioModeWatcher {
                 if (stopAttempts < MAX_STOP_RETRIES) {
                     stopAttempts++
                     stopRetryScheduled = true
-                    mainHandler.postDelayed({
+                    val retry = Runnable {
+                        stopRetry = null
                         stopRetryScheduled = false
                         stop()
-                    }, STOP_RETRY_DELAY_MS)
+                    }
+                    stopRetry = retry
+                    mainHandler.postDelayed(retry, STOP_RETRY_DELAY_MS)
                 }
             }
         }
