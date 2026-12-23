@@ -211,13 +211,12 @@ class MicrophoneForegroundClaimTest {
                 Mockito.withSettings().defaultAnswer(Mockito.RETURNS_SELF)) { builder, _ ->
                 whenever(builder.build()).thenReturn(notification)
             })
-            val baseMask = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
             val promote = AapService::class.java.getDeclaredMethod("promoteForMicrophone").apply { isAccessible = true }
             val demote = AapService::class.java.getDeclaredMethod("demoteAfterMicrophone").apply { isAccessible = true }
 
             for (sdkInt in listOf(28, 29, 34, 35, 36)) {
                 setSdk(sdkInt)
+                val baseMask = ForegroundServiceTypePolicy.baseTypeMask(sdkInt)
                 AapService.destroyIsUserStop = false
                 val scheduler = TestCoroutineScheduler()
                 val scopeJob = SupervisorJob()
