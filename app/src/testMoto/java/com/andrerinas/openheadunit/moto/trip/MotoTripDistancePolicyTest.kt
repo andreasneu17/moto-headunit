@@ -121,6 +121,14 @@ class MotoTripDistancePolicyTest {
         assertNull(MotoTripDistancePolicy.acceptedSegmentMeters(previous, current))
     }
 
+    @Test
+    fun rejectsNearlyAntipodalCoordinatesWithoutNumericalInstability() {
+        val previous = fix(latitude = 89.999999, longitude = 0.0, elapsedSeconds = 10)
+        val current = fix(latitude = -89.999999, longitude = 179.999999, elapsedSeconds = 12)
+
+        assertNull(MotoTripDistancePolicy.acceptedSegmentMeters(previous, current))
+    }
+
     private fun fix(
         latitude: Double,
         longitude: Double = 7.0,
