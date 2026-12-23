@@ -23,8 +23,8 @@ internal object MotoTripTimerMath {
     ): Snapshot {
         val interval = elapsedInterval(startedElapsedMillis, nowElapsedMillis, isRunning)
         return Snapshot(
-            tripElapsedMillis = nonNegative(tripBaseMillis) + interval,
-            totalElapsedMillis = nonNegative(totalBaseMillis) + interval
+            tripElapsedMillis = saturatingAdd(tripBaseMillis, interval),
+            totalElapsedMillis = saturatingAdd(totalBaseMillis, interval)
         )
     }
 
@@ -36,8 +36,8 @@ internal object MotoTripTimerMath {
     ): Bases {
         val interval = elapsedInterval(startedElapsedMillis, nowElapsedMillis, isRunning = true)
         return Bases(
-            tripBaseMillis = nonNegative(tripBaseMillis) + interval,
-            totalBaseMillis = nonNegative(totalBaseMillis) + interval,
+            tripBaseMillis = saturatingAdd(tripBaseMillis, interval),
+            totalBaseMillis = saturatingAdd(totalBaseMillis, interval),
             startedElapsedMillis = 0L
         )
     }
@@ -52,7 +52,7 @@ internal object MotoTripTimerMath {
         val interval = elapsedInterval(startedElapsedMillis, nowElapsedMillis, wasRunning)
         return Bases(
             tripBaseMillis = 0L,
-            totalBaseMillis = nonNegative(totalBaseMillis) + interval,
+            totalBaseMillis = saturatingAdd(totalBaseMillis, interval),
             startedElapsedMillis = if (wasRunning) nowElapsedMillis else 0L
         )
     }
@@ -72,10 +72,17 @@ internal object MotoTripTimerMath {
         }
         val interval = nowElapsedMillis - startedElapsedMillis
         return Bases(
-            tripBaseMillis = nonNegative(tripBaseMillis) + interval,
-            totalBaseMillis = nonNegative(totalBaseMillis) + interval,
+            tripBaseMillis = saturatingAdd(tripBaseMillis, interval),
+            totalBaseMillis = saturatingAdd(totalBaseMillis, interval),
             startedElapsedMillis = nowElapsedMillis
         )
+    }
+
+    private fun saturatingAdd(base: Long, increment: Long): Long {
+        val safeBase = nonNegative(base)
+        val safeIncrement = nonNegative(increment)
+        return if (Long.MAX_VALUE - safeBase < safeIncrement) Long.MAX_VALUE
+        else safeBase + safeIncrement
     }
 
     private fun elapsedInterval(started: Long, now: Long, isRunning: Boolean): Long =
