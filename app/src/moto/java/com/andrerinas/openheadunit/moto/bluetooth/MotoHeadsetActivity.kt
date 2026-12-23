@@ -114,13 +114,14 @@ class MotoHeadsetActivity : AppCompatActivity() {
     }
 
     @Suppress("DEPRECATION")
-    private fun isPreferredHeadsetEvent(intent: Intent): Boolean {
+    private fun isPreferredHeadsetEvent(intent: Intent?): Boolean {
+        val eventIntent = intent ?: return false
         if (!hasConnectPermission()) return false
         val eventDevice = try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+                eventIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
             } else {
-                intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
+                eventIntent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
             }
         } catch (_: Exception) {
             null
