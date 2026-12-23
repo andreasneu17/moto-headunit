@@ -2546,7 +2546,9 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
     private fun registerAudioModeListener() {
         val existing = audioModeWatcher
         if (existing != null) {
-            AudioModeWatcher.resume(existing)
+            AudioModeWatcher.resume(existing) { mode ->
+                callRaise.onAudioModeChanged(mode)
+            }
             return
         }
         audioModeWatcher = AudioModeWatcher.start(this) { mode ->
