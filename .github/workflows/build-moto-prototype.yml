@@ -20,7 +20,7 @@ concurrency:
 jobs:
   build:
     name: Build, test and publish Moto debug APK
-    if: contains(fromJSON('["refs/heads/moto-development","refs/heads/moto-integration"]'), github.ref) || (github.event_name == 'pull_request' && github.head_ref == 'moto-integration')
+    if: contains(fromJSON('["refs/heads/moto-development","refs/heads/moto-integration"]'), github.ref) || (github.event_name == 'pull_request' && startsWith(github.head_ref, 'moto-'))
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
