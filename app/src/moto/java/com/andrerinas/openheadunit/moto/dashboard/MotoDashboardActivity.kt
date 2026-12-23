@@ -663,6 +663,13 @@ class MotoDashboardActivity : AppCompatActivity() {
     }
 
     private fun sendTripServiceAction(action: String) {
+        // Persist a pause before contacting the service. If Android refuses startService()
+        // (or the service process is already gone), the dashboard must not leave a phantom
+        // running timer behind.
+        if (action == MotoTripTrackingService.ACTION_PAUSE) {
+            MotoTripStore.pause(this)
+            refreshTripSummary()
+        }
         val intent = Intent(this, MotoTripTrackingService::class.java).setAction(action)
         try {
             // Only actions that will immediately promote to a location FGS use
@@ -676,8 +683,16 @@ class MotoDashboardActivity : AppCompatActivity() {
                 startService(intent)
             }
         } catch (_: SecurityException) {
+            if (action == MotoTripTrackingService.ACTION_RESTORE) {
+                MotoTripStore.pause(this)
+                refreshTripSummary()
+            }
             gpsStatus.text = "GPS-Fahrtmessung darf nicht gestartet werden"
         } catch (_: IllegalStateException) {
+            if (action == MotoTripTrackingService.ACTION_RESTORE) {
+                MotoTripStore.pause(this)
+                refreshTripSummary()
+            }
             gpsStatus.text = "Fahrtmessung kann gerade nicht gestartet werden"
         }
     }
