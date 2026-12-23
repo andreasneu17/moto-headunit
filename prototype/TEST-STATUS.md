@@ -37,7 +37,7 @@ The Bluetooth and radio fixes below are included in APK #77.
 
 These source/documentation changes are newer than APK #77 and are not included in that binary:
 - `3015dbd77e57e787cb7c58e817e5ad8905bbf558` and `506289e579d1362a3c208a90a26931ca7f3c458d`: Radio Browser station parsing now validates absolute HTTP(S) URLs with a syntactically valid host. Scheme matching is case-insensitive, while unsupported schemes, hostless URLs and malformed whitespace-containing URLs are rejected.
-- `484b1b28411060d4e10a31d1ead7413d94bb9625` and `99c336293aa75cf13e45962c8d2472a3011a47b1`: Added regression cases for accepted HTTP(S) URL variants and malformed/unsupported values. These tests have **not** been run yet; the change is not included in APK #77.
+- `484b1b28411060d4e10a31d1ead7413d94bb9625`, `99c336293aa75cf13e45962c8d2472a3011a47b1` and `f882172cd969be4fd098be8f17209c86a770d13c`: Added regression cases for accepted HTTP(S) URL variants, malformed/unsupported values and actual station JSON parsing (including the resolved-URL preference). These tests have **not** been run yet; the change is not included in APK #77.
 
 
 - `bca007ad84e897bfa9534013c6e1614b5f9a1bb9`: Routine pushes no longer launch the full APK/unit/emulator workflow. Start `Build Moto prototype APK` manually on `moto-development` when a new installable APK or release validation is needed; manual runs still publish the canonical APK and build metadata.
