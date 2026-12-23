@@ -95,4 +95,30 @@ class MotoTripTimerMathTest {
         assertEquals(125_000L, bases.totalBaseMillis)
         assertEquals(40_000L, bases.startedElapsedMillis)
     }
+
+    @Test
+    fun snapshotSaturatesInsteadOfWrappingLongRunningCounters() {
+        val snapshot = MotoTripTimerMath.snapshot(
+            tripBaseMillis = Long.MAX_VALUE - 500L,
+            totalBaseMillis = Long.MAX_VALUE - 500L,
+            startedElapsedMillis = 1_000L,
+            nowElapsedMillis = 2_000L,
+            isRunning = true
+        )
+        assertEquals(Long.MAX_VALUE, snapshot.tripElapsedMillis)
+        assertEquals(Long.MAX_VALUE, snapshot.totalElapsedMillis)
+    }
+
+    @Test
+    fun checkpointSaturatesInsteadOfWrappingPersistedCounters() {
+        val bases = MotoTripTimerMath.checkpoint(
+            tripBaseMillis = Long.MAX_VALUE - 100L,
+            totalBaseMillis = Long.MAX_VALUE - 100L,
+            startedElapsedMillis = 10L,
+            nowElapsedMillis = 1_000L
+        )
+        assertEquals(Long.MAX_VALUE, bases.tripBaseMillis)
+        assertEquals(Long.MAX_VALUE, bases.totalBaseMillis)
+        assertEquals(1_000L, bases.startedElapsedMillis)
+    }
 }
