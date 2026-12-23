@@ -208,3 +208,5 @@ This APK is a debug prototype, not a production or Play Store release.
 - `c064be4e8135738934964a8d4c6fe1705c3e314f`: Presence-observer startup now clears stale local observation/BLE state when the companion feature or manager is unavailable; generic startup failures use the same cleanup helper. This complements the earlier stop-failure recovery. No tests/build run; not included in APK #77.
 
 - `29c2905189be517cc4db31bfdafeea9e33fcd8cc`: Presence-observer shutdown now also clears local markers if the platform feature/API is unavailable or neither an observed nor preferred address remains. This closes the remaining early-return paths that could preserve stale observation state. No tests/build run; not included in APK #77.
+
+- `6cbb7bea429bd7c8966dbb2f5112cb8d330281f6`: `AudioModeWatcher.Session.stop()` now retains its listener handle until `AudioManager.removeOnModeChangedListener()` succeeds and retries transient cleanup failures up to three times at one-second intervals. Previously it cleared the handle before the Binder removal call, so an exception could strand a registered listener with no retry path. No tests/build run; not included in APK #77.
