@@ -1593,6 +1593,10 @@ class AapProjectionActivity : SurfaceActivity(), IProjectionView.Callbacks, Vide
 
     override fun onResume() {
         super.onResume()
+        // The listener intentionally stays registered while covered so calls can raise the
+        // projection. Re-arm idempotently here as well: if its initial registration failed,
+        // returning to the foreground gets another chance without creating a second session.
+        registerAudioModeListener()
         ProjectionRaiseGate.noteOurScreenInFront()
         isForeground = true
         userLeftDeliberately = false
