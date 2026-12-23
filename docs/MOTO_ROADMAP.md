@@ -286,6 +286,7 @@ CI wurde für diese erste Etappe bewusst nicht ausgelöst oder um eine zusätzli
 - [x] Favoriten dauerhaft lokal speichern; Suchergebnisse pro Filterkombination bis zu sieben Tage offline zwischenspeichern (mit begrenzter Cache-Größe).
 - [x] Radio Browser Click-Count nach erfolgreichem Stream-Start melden.
 - [x] Wiedergabe über denselben Media3-Player mit HLS-Erkennung; HTTP-Streams werden vor Wiedergabe als unverschlüsselt gekennzeichnet.
+- [x] Media3-HTTP-Quelle blockiert Protokollwechsel bei Weiterleitungen; ein HTTPS-Sender kann nicht unbemerkt auf unverschlüsseltes HTTP herabgestuft werden. HTTP-only-Sender bleiben nur nach expliziter Bestätigung abspielbar.
 - [x] HTTPS-Sender der aktuellen Treffer-/Favoritenliste bilden eine MediaSession-Warteschlange für Vor/Zurück; HTTP-Sender bleiben isoliert, damit kein unverschlüsselter Stream ohne Bestätigung automatisch gestartet wird.
 - [x] Steuerkreuz links/rechts schaltet im Radio zum vorherigen/nächsten Sender; Suchfeld-Pfeiltasten bleiben für die Cursorbewegung verfügbar.
 - [x] Senderliste bei geöffneter Radio-Ansicht im 30-Minuten-Abstand aktualisieren und bei erneutem `onStart` frisch suchen, sofern kein aktueller Abruf läuft; eine beim kurzzeitigen Verlassen aktive Suche darf fertig werden. Favoriten bleiben bei aktivem Favoritenmodus lokal erhalten.
