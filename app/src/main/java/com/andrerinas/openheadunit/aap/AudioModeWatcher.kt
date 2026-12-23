@@ -29,6 +29,11 @@ object AudioModeWatcher {
         return Session(context.applicationContext, onMode).also { it.start() }
     }
 
+    /** Reuses a paused session so a queued stop retry cannot unregister a resumed screen. */
+    fun resume(handle: Any?) {
+        (handle as? Session)?.start()
+    }
+
     fun stop(handle: Any?) {
         (handle as? Session)?.stop()
     }
