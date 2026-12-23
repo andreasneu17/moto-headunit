@@ -94,17 +94,43 @@ class MotoHeadsetActivity : AppCompatActivity() {
                     }
                 }
                 BluetoothDevice.ACTION_ACL_CONNECTED -> {
-                    connectionRequestInFlight = false
-                    connectionHandler.removeCallbacksAndMessages(null)
+                    if (isPreferredHeadsetEvent(intent)) {
+                        connectionRequestInFlight = false
+                        connectionHandler.removeCallbacksAndMessages(null)
+                    }
                     renderDevices()
                 }
                 BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
-                    connectionRequestInFlight = false
+                    if (isPreferredHeadsetEvent(intent)) {
+                        connectionRequestInFlight = false
+                        connectionHandler.removeCallbacksAndMessages(null)
+                        maybeAutoReconnect()
+                    }
                     renderDevices()
-                    maybeAutoReconnect()
                 }
                 BluetoothDevice.ACTION_BOND_STATE_CHANGED -> renderDevices()
             }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun isPreferredHeadsetEvent(intent: Intent): Boolean {
+        if (!hasConnectPermission()) return false
+        val eventDevice = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+            } else {
+                intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
+            }
+        } catch (_: Exception) {
+            null
+        } ?: return false
+        val preferredAddress = preferences.getString(KEY_PREFERRED_ADDRESS, null)
+            ?: return false
+        return try {
+            eventDevice.address.equals(preferredAddress, ignoreCase = true)
+        } catch (_: SecurityException) {
+            false
         }
     }
 
