@@ -217,15 +217,32 @@ internal object MotoMusicLibrary {
         }
     }
 
-    private fun isSupportedAudio(file: DocumentFile): Boolean {
-        val name = file.name ?: return false
+    private fun isSupportedAudio(file: DocumentFile): Boolean =
+        isSupportedAudioMetadata(file.name, file.type)
+
+    /**
+     * Some document providers label playlist files as audio/* (notably M3U and PLS).
+     * Exclude playlist formats before the broad MIME fallback so they are not offered as tracks.
+     */
+    internal fun isSupportedAudioMetadata(fileName: String?, mimeType: String?): Boolean {
+        val name = fileName?.takeIf { it.isNotBlank() } ?: return false
         val extension = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        if (extension in PLAYLIST_EXTENSIONS) return false
         if (extension in SUPPORTED_EXTENSIONS) return true
-        return file.type?.startsWith("audio/", ignoreCase = true) == true
+        val normalizedMime = mimeType?.substringBefore(';')?.trim()?.lowercase(Locale.ROOT)
+        if (normalizedMime in PLAYLIST_MIME_TYPES) return false
+        return normalizedMime?.startsWith("audio/") == true
     }
 
     private fun preferences(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    private val PLAYLIST_EXTENSIONS = setOf("m3u", "m3u8", "pls", "xspf", "cue")
+    private val PLAYLIST_MIME_TYPES = setOf(
+        "audio/x-mpegurl",
+        "audio/mpegurl",
+        "audio/x-scpls"
+    )
 
     private val SUPPORTED_EXTENSIONS = setOf(
         "mp3", "m4a", "m4b", "aac", "flac", "wav", "ogg", "oga", "opus",
