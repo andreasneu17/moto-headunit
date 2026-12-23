@@ -7,6 +7,34 @@ import org.junit.Test
 class MotoTripStoreTest {
 
     @Test
+    fun bootMarkersPreferAvailableSystemBootCounters() {
+        assertTrue(MotoTripStore.bootMarkersMatch(
+            storedCount = 12L, liveCount = 12L,
+            storedEpoch = 1_700_000_000_000L, currentEpoch = 1_700_000_000_000L
+        ))
+        assertFalse(MotoTripStore.bootMarkersMatch(
+            storedCount = 12L, liveCount = 13L,
+            storedEpoch = 1_700_000_000_000L, currentEpoch = 1_700_000_000_000L
+        ))
+    }
+
+    @Test
+    fun bootMarkersFallBackToEpochWhenCounterIsUnavailable() {
+        assertTrue(MotoTripStore.bootMarkersMatch(
+            storedCount = -1L, liveCount = 12L,
+            storedEpoch = 1_700_000_000_000L, currentEpoch = 1_700_000_000_001L
+        ))
+        assertFalse(MotoTripStore.bootMarkersMatch(
+            storedCount = 12L, liveCount = -1L,
+            storedEpoch = 1_700_000_000_000L, currentEpoch = 1_700_000_120_000L
+        ))
+        assertFalse(MotoTripStore.bootMarkersMatch(
+            storedCount = -1L, liveCount = -1L,
+            storedEpoch = 0L, currentEpoch = 1_700_000_000_000L
+        ))
+    }
+
+    @Test
     fun acceptsBootEpochsWithinTheClockTolerance() {
         val current = 1_700_000_000_000L
         assertTrue(MotoTripStore.bootEpochMatches(current, current))
