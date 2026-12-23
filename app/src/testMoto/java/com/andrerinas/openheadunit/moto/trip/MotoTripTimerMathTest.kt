@@ -183,4 +183,40 @@ class MotoTripTimerMathTest {
         assertEquals(Long.MAX_VALUE, bases.totalBaseMillis)
         assertEquals(1_000L, bases.startedElapsedMillis)
     }
+    @Test
+    fun checkpointedTimerContinuesFromPersistedBaseAfterServiceRecreation() {
+        // The service checkpoints to preferences before process death. A restarted service
+        // reads these values and resumes the live interval from the checkpoint timestamp.
+        val persisted = MotoTripTimerMath.checkpoint(
+            tripBaseMillis = 18_000L,
+            totalBaseMillis = 3_618_000L,
+            startedElapsedMillis = 100_000L,
+            nowElapsedMillis = 125_000L
+        )
+        val restoredSnapshot = MotoTripTimerMath.snapshot(
+            tripBaseMillis = persisted.tripBaseMillis,
+            totalBaseMillis = persisted.totalBaseMillis,
+            startedElapsedMillis = persisted.startedElapsedMillis,
+            nowElapsedMillis = 132_000L,
+            isRunning = true
+        )
+        assertEquals(50_000L, restoredSnapshot.tripElapsedMillis)
+        assertEquals(3_650_000L, restoredSnapshot.totalElapsedMillis)
+    }
+
+    @Test
+    fun rebootRecoveryDoesNotCountTimeAcrossDifferentMonotonicClockEpochs() {
+        // After reboot the store marks the interrupted trip paused; elapsedRealtime from
+        // the previous boot must never be subtracted from the new boot's smaller clock.
+        val restoredSnapshot = MotoTripTimerMath.snapshot(
+            tripBaseMillis = 18_000L,
+            totalBaseMillis = 3_618_000L,
+            startedElapsedMillis = 100_000L,
+            nowElapsedMillis = 7_000L,
+            isRunning = false
+        )
+        assertEquals(18_000L, restoredSnapshot.tripElapsedMillis)
+        assertEquals(3_618_000L, restoredSnapshot.totalElapsedMillis)
+    }
+
 }
