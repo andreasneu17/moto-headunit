@@ -188,3 +188,5 @@ This APK is a debug prototype, not a production or Play Store release.
 
 
 - `a58f1bb2f4c89f1b9916d64536cce5a343510c52`: If fine-location permission is revoked between the dashboard check and `ACTION_START`, the trip service now pauses the persisted timer and clears pending location/checkpoint work before stopping. Previously this branch could stop the service while leaving the stored trip marked as running, which could block foreground GPS updates on the next dashboard visit. This is a narrow service lifecycle change; no automated service-level regression test was added, no tests/build were run, and it is not included in APK #77.
+
+- `db2a3b8a7725138d6a914d800fd68391b6a8a611`: Closed the second permission-revocation window inside `startTracking()` itself. The service rechecks permission after `ACTION_START`; if it disappears between those checks, the stored timer is now paused and pending tracking work is cleared before shutdown. This complements `a58f1bb2f4c89f1b9916d64536cce5a343510c52`. No tests/build run; neither change is included in APK #77.
