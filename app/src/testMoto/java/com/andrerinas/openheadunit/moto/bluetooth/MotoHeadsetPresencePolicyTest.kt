@@ -74,7 +74,9 @@ class MotoHeadsetPresencePolicyTest {
             eventElapsedMillis = 10_000L,
             eventBootCount = 7L,
             nowElapsedMillis = 15_000L,
-            currentBootCount = 8L
+            currentBootCount = 8L,
+            eventBootEpochMillis = 0L,
+            currentBootEpochMillis = 0L
         ))
     }
 
@@ -116,6 +118,6 @@ class MotoHeadsetPresencePolicyTest {
 
     @Test
     fun rejectsFalsePresenceRegardlessOfTimestamp() {
-        assertFalse(MotoHeadsetPresencePolicy.isNearby(false, 10_000L, 8L, 15_000L, 8L))
+        assertFalse(MotoHeadsetPresencePolicy.isNearby(false, 10_000L, 8L, 15_000L, 8L, 0L, 0L))
     }
 }
