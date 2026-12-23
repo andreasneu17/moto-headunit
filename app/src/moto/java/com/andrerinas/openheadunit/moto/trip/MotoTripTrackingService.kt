@@ -224,11 +224,21 @@ class MotoTripTrackingService : Service(), LocationListener {
             stopForeground(true)
             stopSelf()
         } catch (_: IllegalArgumentException) {
+            // A provider that rejects registration cannot produce trip fixes. Do not keep
+            // the elapsed timer running as though GPS tracking were active.
+            MotoTripStore.pause(this)
             previousAcceptedLocation = null
+            checkpointHandler.removeCallbacks(checkpointRunnable)
+            stopLocationUpdates()
+            stopForeground(true)
+            stopSelf()
         }
     }
 
     private fun startCheckpoints() {
+        // Only checkpoint while a location listener is actually registered. This also prevents
+        // a failed start/restore from leaving a timer-only service alive.
+        if (!updatesRegistered || !MotoTripStore.snapshot(this).isRunning) return
         checkpointHandler.removeCallbacks(checkpointRunnable)
         checkpointHandler.postDelayed(checkpointRunnable, CHECKPOINT_INTERVAL_MS)
     }
