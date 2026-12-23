@@ -40,6 +40,10 @@ These source/documentation changes are newer than APK #77 and are not included i
 - `484b1b28411060d4e10a31d1ead7413d94bb9625`, `99c336293aa75cf13e45962c8d2472a3011a47b1` and `f882172cd969be4fd098be8f17209c86a770d13c`: Added regression cases for accepted HTTP(S) URL variants, malformed/unsupported values and actual station JSON parsing (including the resolved-URL preference). These tests have **not** been run yet; the change is not included in APK #77.
 
 
+- `9f84d929bc67171238a1e154d0e8f669f7b37ee8` and `abf02ef92dc33872d16afe1ebc7e588e4cf232a4`: Radio Browser stream URL validation now rejects embedded user-info credentials, port zero, out-of-range ports and an explicitly empty port. This prevents malformed or credential-bearing station authorities from being handed to Media3.
+- `6ede468d7fcddea4308f9d815df66c9a5026edca`: Added regression inputs for credentialed URLs and invalid/empty ports. These changes have **not** been run through unit tests or CI and are not included in APK #77.
+
+
 - `bca007ad84e897bfa9534013c6e1614b5f9a1bb9`: Routine pushes no longer launch the full APK/unit/emulator workflow. Start `Build Moto prototype APK` manually on `moto-development` when a new installable APK or release validation is needed; manual runs still publish the canonical APK and build metadata.
 - `e34166ffb2bc6d45d3bfeb4792ff8c3f84f609e6`: Music-library directory traversal now sorts each directory before applying the 2,000-track cap. Storage providers may return files in arbitrary order; repeated scans now select a stable subset instead of potentially omitting different tracks each time.
 - `27a91aaac159120dca5c01f91acb9887faa85d53`: Music scan ordering now uses exact filename and document-URI tie-breakers as well as case-folded names, so providers returning names that differ only by case cannot change the capped track subset or list order.
