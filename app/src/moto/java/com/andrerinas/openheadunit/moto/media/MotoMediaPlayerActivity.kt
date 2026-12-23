@@ -149,6 +149,10 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 if (selectedTrackIndex != null && selectedTrackIndex in tracks.indices) {
                     // Preserve a glove-friendly row tap made while MediaSession was connecting.
                     // This takes precedence over restoring/replacing the previous shared queue.
+                    // The explicit selection also satisfies any pending library-queue replacement;
+                    // leaving that flag set would reset playback on the next Activity reconnect.
+                    replaceQueueOnConnect = false
+                    clearEmptyQueueOnConnect = false
                     playTrack(selectedTrackIndex)
                 } else if (clearEmptyQueueOnConnect) {
                     connected.clearMediaItems()
