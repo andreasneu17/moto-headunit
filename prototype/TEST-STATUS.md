@@ -163,3 +163,11 @@ This APK is a debug prototype, not a production or Play Store release.
 - `7b3b8c37b6dbf652c6dec24a9a3b29266676404b`: GPS fix validation now uses checked subtraction when a fix timestamp is ahead of the current monotonic clock. An extreme future timestamp that would overflow signed `Long` arithmetic is rejected rather than being misclassified as a small clock skew.
 - `a9ba8c82bd65b7fffae46e82c3561b5596421220`: Added a regression test using `Long.MAX_VALUE` against a minimal positive current timestamp.
 - Tests have not been run and no APK has been rebuilt; this change is not included in APK #77.
+
+
+## Android API 23 compatibility correction (after APK #77)
+
+- Removed three calls to `java.lang.Math.subtractExact`, which is only available from Android API 24, while the Moto flavor supports API 23. The affected timestamp and boot-epoch inputs are validated as strictly positive before subtraction, so their signed `Long` differences cannot overflow.
+- Updated regression-test names to describe the actual extreme-value/tolerance checks rather than claiming an arithmetic overflow that cannot occur for positive operands.
+- Source commits: e01a86c3baf9d4da622f5863e13b5b6ab1338e46, 26543ad750ba8eea19fdb19b2c1440df07056e18, e3ac36a077f0208a0a43d213ae77b8fa25b7abec, ed074353db03cedfce732850e6cf064cdc5fd99d, 41e448a177c2c155bd67fce3a5aeda66b57d58c0, 8c009b12d04e38632bfc2b71afe6d12bdbef5546.
+- Tests have not been run and no APK has been rebuilt; this correction is not included in APK #77.
