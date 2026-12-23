@@ -80,6 +80,12 @@ class MotoTripTrackingService : Service(), LocationListener {
                     startTrackingNotification()
                     startTracking()
                 } else {
+                    // Permission can be revoked between the dashboard check and service start.
+                    // Never leave persisted state marked running without an active location service.
+                    MotoTripStore.pause(this)
+                    checkpointHandler.removeCallbacks(checkpointRunnable)
+                    previousAcceptedLocation = null
+                    stopLocationUpdates()
                     stopForeground(true)
                     stopSelf(startId)
                 }
