@@ -103,6 +103,9 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     private val notificationPermissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            getSharedPreferences("moto_trip_permissions", MODE_PRIVATE).edit()
+                .putBoolean("notification_prompted", true)
+                .apply()
             if (!granted) {
                 // Android still permits a location foreground service without this grant.
                 // Keep the rider's explicit trip-start action working; Android shows the
@@ -657,7 +660,9 @@ class MotoDashboardActivity : AppCompatActivity() {
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED
+                != PackageManager.PERMISSION_GRANTED &&
+            !getSharedPreferences("moto_trip_permissions", MODE_PRIVATE)
+                .getBoolean("notification_prompted", false)
         ) {
             // This permission controls notification-drawer visibility, not whether the location
             // foreground service may run. Ask only after the rider explicitly starts a trip,
