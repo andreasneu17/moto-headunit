@@ -3,7 +3,10 @@ package com.andrerinas.openheadunit.moto.media
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 
@@ -18,7 +21,15 @@ class MotoMediaPlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        // Do not allow an HTTPS station or local media request to silently downgrade
+        // through an HTTP redirect. HTTP-only stations are already gated by the radio UI's
+        // explicit warning; cross-protocol redirects remain blocked for every stream.
+        val httpDataSourceFactory = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(false)
+        val dataSourceFactory = DefaultDataSource.Factory(this, httpDataSourceFactory)
+        val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
         val player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(mediaSourceFactory)
             .setHandleAudioBecomingNoisy(true)
             .build()
         player.setAudioAttributes(
