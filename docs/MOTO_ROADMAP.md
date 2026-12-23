@@ -440,3 +440,5 @@ Bluetooth-Helm-Präsenz: Falls Android keinen System-Bootzähler bereitstellt, w
 - [x] Fahrtzeit-Grenzfalltests ergänzt: beschädigte zukünftige Startzeit beim Pausieren und Zurücksetzen sowie negativer aktueller Monotonic-Zeitwert beim Checkpoint. Commit `becc4c0a3af8e67995ff8b147169ce2663c0f2f0`; Tests noch nicht ausgeführt.
 
 - [x] GPS-Distanzfilter-Grenztests ergänzt: maximal erlaubte GPS-Lücke (20 s), knapp darüber sowie maximal plausible Geschwindigkeit (100 m/s), jeweils inklusive direkter Grenzwertprüfung. Commit `93676ba0e0c91e3ecfb93601fccd3edb6308be3c`; Tests noch nicht ausgeführt.
+
+- [x] GPS-Geschwindigkeit boot-sicher gemacht: Der gespeicherte Live-Speed wird jetzt zusätzlich mit Boot-Zähler bzw. Boot-Epoch verknüpft. Messwerte des vorherigen Geräteboots können nach einem Neustart nicht mehr fälschlich als aktuell erscheinen. Alte Installationen ohne diesen Marker zeigen bis zum nächsten GPS-Fix keinen zwischengespeicherten Speed an. Commits `e2481b27864abc97e6f2eeb0814c88160ffab25c`, `c16b06b10e382d455093933e7a9bfa0beb941650`; Tests noch nicht ausgeführt.
