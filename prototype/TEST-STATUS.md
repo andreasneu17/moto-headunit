@@ -204,3 +204,5 @@ This APK is a debug prototype, not a production or Play Store release.
 - `0297dad324fdb3b942e49ce19fb48a2598dd3367`: Dashboard GPS listener registration now queries provider state before registering and treats a failed provider-state query as disabled. This avoids leaving `gpsListenerRegistered=true` when a permission race makes the post-registration query fail, which could block a later retry. No tests/build run; not included in APK #77.
 
 - `daef7afa0e00f34b45303a6b0f3c671584991f15`: Failed Companion Device presence-observer shutdown now clears the local observing marker and cached BLE state (also when the manager is unavailable). Re-enabling reconnect can therefore retry registration instead of trusting a stale local flag. No tests/build run; not included in APK #77.
+
+- `c064be4e8135738934964a8d4c6fe1705c3e314f`: Presence-observer startup now clears stale local observation/BLE state when the companion feature or manager is unavailable; generic startup failures use the same cleanup helper. This complements the earlier stop-failure recovery. No tests/build run; not included in APK #77.
