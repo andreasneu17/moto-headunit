@@ -21,7 +21,7 @@ Source commit: `610236fc7f946a3fbd89e8683266eb83c976de8c`.
 - All Moto unit tests passed.
 - APK package, launcher and persisted signing-certificate verification passed.
 - APK artifact upload and publication to `moto-development` succeeded.
-- Android API 23 and API 36 emulator startup jobs were still running at the last status check; do not mark them passed until their jobs complete.
+- Android API 23 and API 36 emulator startup smoke tests both completed successfully using the same APK.
 - CI and emulator tests do not replace physical-device testing.
 
 ## GPS distance counter overflow hardening
