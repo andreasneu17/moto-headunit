@@ -30,7 +30,7 @@ class MotoTripStoreTest {
     }
 
     @Test
-    fun rejectsSubtractionOverflowInsteadOfTreatingItAsSameBoot() {
+    fun rejectsExtremePositiveBootEpochDifferences() {
         assertFalse(MotoTripStore.bootEpochMatches(Long.MIN_VALUE, 1L))
         assertFalse(MotoTripStore.bootEpochMatches(1L, Long.MAX_VALUE))
     }
