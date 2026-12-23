@@ -130,7 +130,7 @@ Vorteile:
 
 Die Audio-Fokus- und Lautstärkeübergabe muss mit der bestehenden Open-Headunit-Audioverarbeitung getestet werden. Naviansagen und Systemtöne sollen den Player sinnvoll absenken können; das Starten des Moto-Players darf nicht ungewollt die vorhandene Android-Auto-Audioausgabe stummschalten oder übernehmen.
 
-Die Media3-Abhängigkeiten werden nur in der Moto-Edition eingebunden, damit die bisherige Mindestversion des Standard-Builds nicht angehoben werden muss.
+Die Media3-Abhängigkeiten werden nur in der Moto-Edition eingebunden, damit die bisherige Mindestversion des Standard-Builds nicht angehoben werden muss. Die Moto-Abhängigkeiten für ExoPlayer, HLS und Session sind auf Media3 1.11.2 angehoben; diese Patchversion behebt unter anderem einen Audio-Offload-Zeitstempelfehler bei aufeinanderfolgenden Titeln. Die Aktualisierung ist noch nicht kompiliert oder auf Zielhardware geprüft.
 
 ## 6. Internetradio: Radio Browser
 
