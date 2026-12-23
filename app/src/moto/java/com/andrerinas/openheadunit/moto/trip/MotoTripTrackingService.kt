@@ -109,8 +109,10 @@ class MotoTripTrackingService : Service(), LocationListener {
                 nowElapsedRealtimeNanos = nowElapsedRealtimeNanos
             )
         ) {
-            // Do not connect a later point to a stale or malformed fix across a GPS outage.
+            // Do not connect a later point to a stale or malformed fix across a GPS outage,
+            // and do not keep presenting the previous speed as if it were still current.
             previousAcceptedLocation = null
+            MotoTripStore.clearSpeed(this)
             return
         }
 
