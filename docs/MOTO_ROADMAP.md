@@ -416,3 +416,5 @@ Bluetooth-Helm-Präsenz: Falls Android keinen System-Bootzähler bereitstellt, w
 - [x] Bluetooth-Präsenz: Schlägt das Beenden der Companion-Device-Beobachtung fehl oder ist der Manager nicht verfügbar, werden lokaler Beobachtungsmarker und BLE-Status bereinigt. Beim erneuten Aktivieren wird die Registrierung wieder versucht, statt einem möglicherweise veralteten Status zu vertrauen. Commit `daef7afa0e00f34b45303a6b0f3c671584991f15`; noch nicht gebaut/getestet.
 
 - [x] Bluetooth-Präsenz: Auch beim Start der Beobachtung werden veraltete lokale Statusdaten bereinigt, wenn Companion-Device-Funktion oder Manager fehlen bzw. die Registrierung fehlschlägt. Der Fehler wird angezeigt; spätere Aktivierungsversuche starten ohne falschen Beobachtungsmarker. Commit `c064be4e8135738934964a8d4c6fe1705c3e314f`; noch nicht gebaut/getestet.
+
+- [x] Bluetooth-Präsenz: Auch wenn Android die Beobachtungs-API/Funktion nicht mehr anbietet oder keine Geräteadresse mehr gespeichert ist, werden lokale Beobachtungsmarker zuverlässig gelöscht. Damit bleiben keine scheinbar aktiven BLE-Beobachtungen zurück. Commit `29c2905189be517cc4db31bfdafeea9e33fcd8cc`; noch nicht gebaut/getestet.
