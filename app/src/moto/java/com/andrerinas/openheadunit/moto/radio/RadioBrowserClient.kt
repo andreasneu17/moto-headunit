@@ -5,12 +5,12 @@ import android.net.Uri
 import com.andrerinas.openheadunit.R
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.net.HttpURLConnection
 import java.net.InetAddress
-import java.net.URL
 import java.net.URI
+import java.net.URL
 import java.util.Collections
 import java.util.Locale
 
@@ -77,7 +77,7 @@ internal object RadioBrowserClient {
                 val uuid = json.optString("stationuuid").trim()
                 val name = json.optString("name").trim()
                 val url = json.optString("url_resolved").ifBlank { json.optString("url") }.trim()
-                if (uuid.isBlank() || name.isBlank() || !isSupportedStreamUrl(url)) return null
+                if (uuid.isBlank() || name.isBlank() || !RadioBrowserClient.isSupportedStreamUrl(url)) return null
                 return Station(
                     uuid = uuid,
                     name = name,
