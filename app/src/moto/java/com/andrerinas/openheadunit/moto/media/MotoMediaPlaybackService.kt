@@ -29,9 +29,10 @@ class MotoMediaPlaybackService : MediaSessionService() {
         val mediaSourceFactory = DefaultMediaSourceFactory(dataSourceFactory)
         val player = ExoPlayer.Builder(this)
             .setMediaSourceFactory(mediaSourceFactory)
-            // Keep the CPU available while audio is playing with the display off. ExoPlayer
-            // acquires/releases the partial wake lock with playback state; WAKE_LOCK is declared
-            // in the base manifest.
+            // Pin Media3's background-audio policy explicitly. Media3 1.9+ defaults to this
+            // mode, but keeping it visible protects screen-off playback across future upgrades.
+            // ExoPlayer manages the partial wake lock with playback state; WAKE_LOCK is declared
+            // in the base manifest and this player runs inside a foreground MediaSessionService.
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .setHandleAudioBecomingNoisy(true)
             .build()
