@@ -10,6 +10,7 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.InetAddress
 import java.net.URL
+import java.net.URI
 import java.util.Collections
 import java.util.Locale
 
@@ -76,9 +77,7 @@ internal object RadioBrowserClient {
                 val uuid = json.optString("stationuuid").trim()
                 val name = json.optString("name").trim()
                 val url = json.optString("url_resolved").ifBlank { json.optString("url") }.trim()
-                if (uuid.isBlank() || name.isBlank() ||
-                    !(url.startsWith("http://") || url.startsWith("https://"))
-                ) return null
+                if (uuid.isBlank() || name.isBlank() || !isSupportedStreamUrl(url)) return null
                 return Station(
                     uuid = uuid,
                     name = name,
@@ -101,6 +100,23 @@ internal object RadioBrowserClient {
         val server: String?,
         val error: String? = null
     )
+
+    /**
+     * Accept only absolute HTTP(S) stream URLs with a syntactically valid host.
+     * URI parsing also makes scheme matching case-insensitive without accepting malformed
+     * values such as hostless URLs or strings containing unescaped whitespace.
+     */
+    internal fun isSupportedStreamUrl(value: String): Boolean {
+        if (value.isBlank()) return false
+        return try {
+            val uri = URI(value)
+            (uri.scheme.equals("http", ignoreCase = true) ||
+                uri.scheme.equals("https", ignoreCase = true)) &&
+                !uri.host.isNullOrBlank()
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     fun search(context: Context, search: Search): SearchResult {
         val cancellation = RadioBrowserSearchCancellation()
