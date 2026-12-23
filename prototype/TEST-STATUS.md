@@ -44,7 +44,7 @@ These source/documentation changes are newer than APK #77 and are not included i
 - `6ede468d7fcddea4308f9d815df66c9a5026edca`: Added regression inputs for credentialed URLs and invalid/empty ports. These changes have **not** been run through unit tests or CI and are not included in APK #77.
 
 
-- `03fa8b7c4acbb74c7aca9578651e844418329e7e`: The Moto Media3 player explicitly selects `C.WAKE_MODE_LOCAL`, so ExoPlayer manages a partial CPU wake lock while playback is ready/buffering with play requested. This is intended for uninterrupted audio with the display off and relies on the existing `WAKE_LOCK` permission and foreground `MediaSessionService`. Not built or device-verified; not included in APK #77.
+- `03fa8b7c4acbb74c7aca9578651e844418329e7e`: The Moto Media3 player explicitly selects `C.WAKE_MODE_LOCAL`, so ExoPlayer manages a partial CPU wake lock while playback is ready/buffering with play requested. Media3 1.9+ already uses this as its default; this commit pins the policy visibly rather than claiming to fix a confirmed missing wake lock. It relies on the existing `WAKE_LOCK` permission and foreground `MediaSessionService`. Not built or device-verified; not included in APK #77.
 
 
 - `bca007ad84e897bfa9534013c6e1614b5f9a1bb9`: Routine pushes no longer launch the full APK/unit/emulator workflow. Start `Build Moto prototype APK` manually on `moto-development` when a new installable APK or release validation is needed; manual runs still publish the canonical APK and build metadata.
