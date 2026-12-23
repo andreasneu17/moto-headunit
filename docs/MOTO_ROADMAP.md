@@ -414,3 +414,5 @@ Bluetooth-Helm-Präsenz: Falls Android keinen System-Bootzähler bereitstellt, w
 - [x] Dashboard-GPS: Providerstatus wird vor der Listener-Registrierung abgefragt. Schlägt die Abfrage während eines Berechtigungswechsels fehl, bleibt kein fälschlich aktives Registrierungsflag zurück; ein späterer Neustart kann GPS erneut anmelden. Commit `0297dad324fdb3b942e49ce19fb48a2598dd3367`; noch nicht gebaut/getestet.
 
 - [x] Bluetooth-Präsenz: Schlägt das Beenden der Companion-Device-Beobachtung fehl oder ist der Manager nicht verfügbar, werden lokaler Beobachtungsmarker und BLE-Status bereinigt. Beim erneuten Aktivieren wird die Registrierung wieder versucht, statt einem möglicherweise veralteten Status zu vertrauen. Commit `daef7afa0e00f34b45303a6b0f3c671584991f15`; noch nicht gebaut/getestet.
+
+- [x] Bluetooth-Präsenz: Auch beim Start der Beobachtung werden veraltete lokale Statusdaten bereinigt, wenn Companion-Device-Funktion oder Manager fehlen bzw. die Registrierung fehlschlägt. Der Fehler wird angezeigt; spätere Aktivierungsversuche starten ohne falschen Beobachtungsmarker. Commit `c064be4e8135738934964a8d4c6fe1705c3e314f`; noch nicht gebaut/getestet.
