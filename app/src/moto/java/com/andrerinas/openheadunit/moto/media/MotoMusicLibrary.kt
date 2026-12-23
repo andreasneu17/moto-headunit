@@ -221,7 +221,7 @@ internal object MotoMusicLibrary {
         isSupportedAudioMetadata(file.name, file.type)
 
     /**
-     * Some document providers label playlist files as audio/* (notably M3U and PLS).
+     * Some document providers label playlist files with a broad audio MIME type (notably M3U and PLS).
      * Exclude playlist formats before the broad MIME fallback so they are not offered as tracks.
      */
     internal fun isSupportedAudioMetadata(fileName: String?, mimeType: String?): Boolean {

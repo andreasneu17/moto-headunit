@@ -6,8 +6,25 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Test
 import org.json.JSONObject
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
 
 class RadioBrowserClientTest {
+
+    private fun stationJson(uuid: String, name: String, resolvedUrl: String, fallbackUrl: String): JSONObject =
+        mock<JSONObject>().apply {
+            whenever(optString("stationuuid")).thenReturn(uuid)
+            whenever(optString("name")).thenReturn(name)
+            whenever(optString("url_resolved")).thenReturn(resolvedUrl)
+            whenever(optString("url")).thenReturn(fallbackUrl)
+            whenever(optString("country")).thenReturn("")
+            whenever(optString("countrycode")).thenReturn("")
+            whenever(optString("language")).thenReturn("")
+            whenever(optString("tags")).thenReturn("")
+            whenever(optString("codec")).thenReturn("")
+            whenever(optInt("bitrate", 0)).thenReturn(0)
+            whenever(optInt("hls", 0)).thenReturn(0)
+        }
 
     @Test
     fun readsResponseAtExactByteLimit() {
@@ -88,11 +105,7 @@ class RadioBrowserClientTest {
     @Test
     fun stationParserAcceptsUppercaseHttpsSchemeAndKeepsResolvedUrl() {
         val station = RadioBrowserClient.Station.fromJson(
-            JSONObject()
-                .put("stationuuid", "station-1")
-                .put("name", "Test Radio")
-                .put("url_resolved", "HTTPS://radio.example/live")
-                .put("url", "http://fallback.example/live")
+            stationJson("station-1", "Test Radio", "HTTPS://radio.example/live", "http://fallback.example/live")
         )
 
         assertEquals("HTTPS://radio.example/live", station?.streamUrl)
@@ -101,11 +114,7 @@ class RadioBrowserClientTest {
     @Test
     fun stationParserRejectsMalformedResolvedUrlInsteadOfPlayingIt() {
         val station = RadioBrowserClient.Station.fromJson(
-            JSONObject()
-                .put("stationuuid", "station-2")
-                .put("name", "Broken Radio")
-                .put("url_resolved", "https:///missing-host")
-                .put("url", "https://valid.example/live")
+            stationJson("station-2", "Broken Radio", "https:///missing-host", "https://valid.example/live")
         )
 
         assertEquals(null, station)

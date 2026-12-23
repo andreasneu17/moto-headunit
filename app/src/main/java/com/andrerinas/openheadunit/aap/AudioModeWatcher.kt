@@ -1,5 +1,6 @@
 package com.andrerinas.openheadunit.aap
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioManager
 import android.os.Build
@@ -38,6 +39,7 @@ object AudioModeWatcher {
         (handle as? Session)?.stop()
     }
 
+    @SuppressLint("NewApi")
     @RequiresApi(Build.VERSION_CODES.S)
     private class Session(
         private val context: Context,
