@@ -53,7 +53,7 @@ internal object MotoTripTimerMath {
         return Bases(
             tripBaseMillis = 0L,
             totalBaseMillis = saturatingAdd(totalBaseMillis, interval),
-            startedElapsedMillis = if (wasRunning) nowElapsedMillis else 0L
+            startedElapsedMillis = if (wasRunning) nowElapsedMillis.coerceAtLeast(0L) else 0L
         )
     }
 
@@ -63,7 +63,9 @@ internal object MotoTripTimerMath {
         startedElapsedMillis: Long,
         nowElapsedMillis: Long
     ): Bases {
-        if (nowElapsedMillis < startedElapsedMillis) {
+        if (startedElapsedMillis < 0L || nowElapsedMillis < 0L ||
+            nowElapsedMillis < startedElapsedMillis
+        ) {
             return Bases(
                 nonNegative(tripBaseMillis),
                 nonNegative(totalBaseMillis),
@@ -86,7 +88,7 @@ internal object MotoTripTimerMath {
     }
 
     private fun elapsedInterval(started: Long, now: Long, isRunning: Boolean): Long =
-        if (isRunning && now >= started) now - started else 0L
+        if (isRunning && started >= 0L && now >= started) now - started else 0L
 
     private fun nonNegative(value: Long) = value.coerceAtLeast(0L)
 }
