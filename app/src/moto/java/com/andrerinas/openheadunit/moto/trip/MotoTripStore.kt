@@ -240,7 +240,16 @@ internal object MotoTripStore {
         val liveCount = currentBootCount(context)
         if (storedCount >= 0L && liveCount >= 0L) return storedCount == liveCount
         val storedEpoch = prefs.getLong(KEY_BOOT_EPOCH_MS, 0L)
-        return storedEpoch > 0L && kotlin.math.abs(storedEpoch - currentBootEpoch()) < BOOT_EPOCH_TOLERANCE_MS
+        val currentEpoch = currentBootEpoch()
+        if (storedEpoch <= 0L || currentEpoch <= 0L) return false
+        // Both values are positive epoch timestamps, so subtract the smaller from the larger.
+        // This avoids abs(Long.MIN_VALUE) and signed-overflow edge cases with corrupted prefs.
+        val epochDifference = if (storedEpoch >= currentEpoch) {
+            storedEpoch - currentEpoch
+        } else {
+            currentEpoch - storedEpoch
+        }
+        return epochDifference < BOOT_EPOCH_TOLERANCE_MS
     }
 
     private fun currentBootCount(context: Context): Long {
