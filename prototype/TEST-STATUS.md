@@ -13,6 +13,16 @@ Last checked: 2026-12-23
 - APK SHA-256: `1eac4d0244eec2717033afa56e64782bf81fb15bd1e5d47f3e6e8e4f24d53248`
 - Build info: [BUILD-INFO.md](BUILD-INFO.md)
 
+## Development changes after published build #74
+
+The following source changes are committed to `moto-development` after the APK above was built. They are source-only updates and are not yet included in the published prototype APK; no routine CI run was started for these small changes, in line with the development workflow.
+
+- `04f603c564c397efed877e9bce35322282952094`: Bluetooth ACL connect/disconnect events now clear an in-flight reconnect only when the event belongs to the selected preferred headset. Events from unrelated paired devices no longer interfere with the selected headset's connection state.
+- `72b2a093e5aaaa98f28b1b2ded7988c2896c78e7`: Radio Browser click accounting now waits until the selected station's own Media3 media ID is current and READY, rather than potentially counting a stale READY state from the previous shared-session item.
+- `ed0e89f987a260d4dcfffc239233c82bb5d993ce`: The headset broadcast helper safely handles a missing device intent extra.
+
+The next installable APK must be built from the current `moto-development` head, not reused from build #74.
+
 ## Workflow #74 validation
 
 Source commit: `def630c39a56e23c020474e69ee5c778f0bdee65`.
