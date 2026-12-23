@@ -186,11 +186,22 @@ internal object MotoTripStore {
                 val tripCurrent = prefs.getLong(KEY_DISTANCE_MM, 0L).coerceAtLeast(0L)
                 val totalCurrent = prefs.getLong(KEY_TOTAL_DISTANCE_MM, 0L).coerceAtLeast(0L)
                 editor
-                    .putLong(KEY_DISTANCE_MM, (tripCurrent + increment).coerceAtLeast(tripCurrent))
-                    .putLong(KEY_TOTAL_DISTANCE_MM, (totalCurrent + increment).coerceAtLeast(totalCurrent))
+                    .putLong(KEY_DISTANCE_MM, saturatingAdd(tripCurrent, increment))
+                    .putLong(KEY_TOTAL_DISTANCE_MM, saturatingAdd(totalCurrent, increment))
             }
         }
         editor.apply()
+    }
+
+    /** Prevent a theoretical lifetime-counter overflow from wrapping distance backwards. */
+    private fun saturatingAdd(current: Long, increment: Long): Long {
+        val safeCurrent = current.coerceAtLeast(0L)
+        val safeIncrement = increment.coerceAtLeast(0L)
+        return if (Long.MAX_VALUE - safeCurrent < safeIncrement) {
+            Long.MAX_VALUE
+        } else {
+            safeCurrent + safeIncrement
+        }
     }
 
     private fun Location.toTripFix() = MotoTripDistancePolicy.Fix(
