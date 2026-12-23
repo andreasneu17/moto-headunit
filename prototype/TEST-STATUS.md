@@ -156,3 +156,10 @@ This APK is a debug prototype, not a production or Play Store release.
 - `86663e9a6b0b8f1d5d1951670ddec5c31e60b101`: The dashboard supplies both stored and current boot epochs when it evaluates the cached BLE state.
 - `37779c1bae66b88b24b6d3fe51b5f036d092f457` and `eb387e4b7f354a82fd1d756dcaee2359d6009963`: Added tests for unavailable system boot counts, previous-boot rejection, missing markers and subtraction overflow.
 - Tests have not been run and no APK has been rebuilt; these changes are not included in APK #77.
+
+
+## GPS future-timestamp overflow guard (after APK #77)
+
+- `7b3b8c37b6dbf652c6dec24a9a3b29266676404b`: GPS fix validation now uses checked subtraction when a fix timestamp is ahead of the current monotonic clock. An extreme future timestamp that would overflow signed `Long` arithmetic is rejected rather than being misclassified as a small clock skew.
+- `a9ba8c82bd65b7fffae46e82c3561b5596421220`: Added a regression test using `Long.MAX_VALUE` against a minimal positive current timestamp.
+- Tests have not been run and no APK has been rebuilt; this change is not included in APK #77.
