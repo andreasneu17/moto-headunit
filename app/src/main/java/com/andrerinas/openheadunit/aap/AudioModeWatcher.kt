@@ -3,6 +3,8 @@ package com.andrerinas.openheadunit.aap
 import android.content.Context
 import android.media.AudioManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.utils.AppLog
@@ -36,7 +38,10 @@ object AudioModeWatcher {
         private val context: Context,
         private val onMode: (Int) -> Unit
     ) {
+        private val mainHandler = Handler(Looper.getMainLooper())
         private var listener: AudioManager.OnModeChangedListener? = null
+        private var stopAttempts = 0
+        private var stopRetryScheduled = false
 
         fun start() {
             if (listener != null) return
@@ -52,13 +57,31 @@ object AudioModeWatcher {
 
         fun stop() {
             val registered = listener ?: return
-            listener = null
+            if (stopRetryScheduled) return
             try {
-                val manager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+                val manager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                    ?: throw IllegalStateException("AudioManager is unavailable")
                 manager.removeOnModeChangedListener(registered)
+                // Keep the handle until the platform confirms removal. Clearing it before the
+                // Binder call succeeds would make a later stop attempt unable to retry.
+                listener = null
+                stopAttempts = 0
             } catch (e: Exception) {
                 AppLog.w(TAG, "watching the audio mode could not be stopped: ${e.message}")
+                if (stopAttempts < MAX_STOP_RETRIES) {
+                    stopAttempts++
+                    stopRetryScheduled = true
+                    mainHandler.postDelayed({
+                        stopRetryScheduled = false
+                        stop()
+                    }, STOP_RETRY_DELAY_MS)
+                }
             }
+        }
+
+        private companion object {
+            const val MAX_STOP_RETRIES = 3
+            const val STOP_RETRY_DELAY_MS = 1_000L
         }
     }
 }
