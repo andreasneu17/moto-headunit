@@ -178,6 +178,29 @@ class MotoTripDistancePolicyTest {
         assertNull(MotoTripDistancePolicy.acceptedSegmentMeters(previous, current))
     }
 
+
+    @Test
+    fun rejectsMovementBelowAccuracyDerivedNoiseThreshold() {
+        // With 20 m accuracy on both fixes, the adaptive threshold is capped at 4 m.
+        // A 3 m apparent movement is more likely GPS jitter than reliable travel.
+        val previous = fix(latitude = 0.0, longitude = 0.0, accuracy = 20f, elapsedSeconds = 10)
+        val current = fix(latitude = 0.0, longitude = 0.00002698, accuracy = 20f, elapsedSeconds = 12)
+
+        assertNull(MotoTripDistancePolicy.acceptedSegmentMeters(previous, current))
+    }
+
+    @Test
+    fun acceptsMovementAboveAccuracyDerivedNoiseThreshold() {
+        // The same fix accuracy permits a segment clearly above the capped 4 m noise threshold.
+        val previous = fix(latitude = 0.0, longitude = 0.0, accuracy = 20f, elapsedSeconds = 10)
+        val current = fix(latitude = 0.0, longitude = 0.000037, accuracy = 20f, elapsedSeconds = 12)
+
+        val distance = MotoTripDistancePolicy.acceptedSegmentMeters(previous, current)
+
+        org.junit.Assert.assertNotNull(distance)
+        assertEquals(4.1, distance!!, 0.2)
+    }
+
     private fun fix(
         latitude: Double,
         longitude: Double = 7.0,
