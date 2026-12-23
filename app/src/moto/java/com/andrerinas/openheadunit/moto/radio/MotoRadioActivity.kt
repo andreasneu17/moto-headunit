@@ -74,8 +74,8 @@ class MotoRadioActivity : AppCompatActivity() {
 
     private val playerListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            val stationId = mediaItem?.mediaId?.removePrefix("radiobrowser:")
-            pendingClickStation = stationId?.let { queuedStations[it] }
+            // Only explicit station selection counts as a Radio Browser click. Automatic
+            // next/previous transitions must not overwrite the pending user-selected station.
             updateNowPlaying()
         }
 
