@@ -630,7 +630,10 @@ class MotoHeadsetActivity : AppCompatActivity() {
     private fun stopPresenceObservation() {
         val observedAddress = preferences.getString(KEY_PRESENCE_OBSERVED_ADDRESS, null)
             ?: preferences.getString(KEY_PREFERRED_ADDRESS, null)
-            ?: return
+            ?: run {
+                clearPresenceObservationMarker()
+                return
+            }
         stopPresenceObservationForAddress(observedAddress)
     }
 
@@ -638,7 +641,12 @@ class MotoHeadsetActivity : AppCompatActivity() {
     private fun stopPresenceObservationForAddress(address: String) {
         if (!MotoHeadsetConnectionPolicy.supportsPresenceObservation(Build.VERSION.SDK_INT) ||
             !packageManager.hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)
-        ) return
+        ) {
+            // The platform may no longer expose the observer API/feature (e.g. after a device
+            // capability change). Do not retain a local marker that claims observation exists.
+            clearPresenceObservationMarker()
+            return
+        }
         val manager = getSystemService(CompanionDeviceManager::class.java) ?: run {
             clearPresenceObservationMarker()
             return
