@@ -232,3 +232,12 @@ This APK is a debug prototype, not a production or Play Store release.
 - `93676ba0e0c91e3ecfb93601fccd3edb6308be3c`: Added GPS distance-policy boundary tests at exactly 20 seconds / just beyond 20 seconds and exactly 100 m/s / just beyond 100 m/s. Test-only; not executed and not included in APK #77.
 
 - `e2481b27864abc97e6f2eeb0814c88160ffab25c` and `c16b06b10e382d455093933e7a9bfa0beb941650`: Cached GPS speed is now scoped to the current device boot using boot count with boot-epoch fallback. A speed value persisted by the previous boot can no longer appear briefly as fresh after restart; pre-upgrade cached speed without a boot marker is conservatively hidden until a new GPS fix. Added boot-marker policy tests. Tests/build not run; not included in APK #77.
+
+## CI-Fehleranalyse und Branch-Abgrenzung (23.12.2026)
+
+- Der geprüfte Head von `moto-development` ist `5aaa83550933e7a35cfa67ed1729bd4a46619ed9`. Für diesen Commit wurden über die Push-Workflow-Abfrage keine Actions-Läufe gefunden. Die zuletzt dokumentierte APK bleibt daher Build #77; die neueren GPS-/Timer-Änderungen sind nicht Bestandteil dieser APK.
+- Workflow [#84](https://github.com/andreasneu17/moto-headunit/actions/runs/51427174237) gehört zu einem anderen Commit (`80d3b16509b5151c83e9dc7a8677a51912d3f658`) und wird nicht als Validierung von `moto-development` gewertet.
+- In dessen Job-Logs endeten 7.275 Tests mit 34 fehlgeschlagenen Testklassen. Die gemeldeten Fehler verweisen auf `MavenArtifactFetcher.java:129`; der Workflow meldet ausdrücklich, dass das APK-Artefakt trotz fehlgeschlagener Unit-Tests veröffentlicht wurde.
+- Die Logs belegen einen Fehler im Maven-Artefakt-Fetcher-Pfad, aber nicht abschließend, ob ausschließlich ein externer Repository-/Netzwerkfehler oder zusätzlich ein Projektproblem vorliegt. Deshalb keine pauschale Entwarnung und keine Übernahme dieser Ergebnisse als Moto-Regression.
+- Nächster Schritt: den manuellen Workflow **Build Moto prototype APK** gezielt auf `moto-development` starten, sobald GitHub Actions verfügbar ist; danach zuerst den konkreten Fehler bei `MavenArtifactFetcher.java:129` samt vollständigem Stacktrace/Fetch-URL untersuchen. Erst bei grünen Moto-Unit-Tests und APK-Prüfungen die neue APK-Metadatei aktualisieren.
+- `moto-integration` bleibt AI-Studio-Synchronisationsbranch; `moto-development` bleibt Produkt-/APK-Branch; `main` bleibt unangetastet.
