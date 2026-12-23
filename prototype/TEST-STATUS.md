@@ -275,3 +275,13 @@ This APK is a debug prototype, not a production or Play Store release.
 - Korrektur: Der angeforderte Track-Index wird während des Verbindungsaufbaus zwischengespeichert, beim erfolgreichen Controller-Aufbau konsumiert und vor einer Wiederherstellung der vorherigen gemeinsamen Musik-/Radio-Warteschlange abgespielt. Ungültige Indizes werden verworfen.
 - Verifikation: GitHub-Commit-Diff geprüft. Kein Android-Build und keine Unit-/Instrumentierungstests ausgeführt; das Verhalten ist deshalb noch nicht zur Laufzeit bestätigt. APK-Metadaten wurden nicht verändert.
 - Offen: Auf Gerät/Emulator prüfen, dass ein schneller Titel-Tap direkt nach Öffnen des Players den richtigen lokalen Titel startet und die bestehende Radio-Warteschlange ersetzt.
+
+
+## Musikplayer: explizite Titelauswahl erledigt ausstehende Queue-Aktualisierung (23.12.2026)
+
+- Produktionsänderung: Commit `5a4e549be63c1159b06ed98416305d626143e3cf` ([Commit ansehen](https://github.com/andreasneu17/moto-headunit/commit/5a4e549be63c1159b06ed98416305d626143e3cf)).
+- Datei: `app/src/moto/java/com/andrerinas/openheadunit/moto/media/MotoMediaPlayerActivity.kt`.
+- Fehlerbild: Wenn nach einem Ordnerwechsel bereits Titel angezeigt wurden, der MediaController aber noch verband, konnte ein währenddessen gewählter Titel zwar starten, jedoch blieb `replaceQueueOnConnect` gesetzt. Bei einer späteren Controller-Neuverbindung konnte die Queue dadurch erneut geladen und die laufende Auswahl zurückgesetzt werden.
+- Korrektur: Eine gültige zwischengespeicherte Titelauswahl konsumiert jetzt sowohl `replaceQueueOnConnect` als auch `clearEmptyQueueOnConnect`, bevor der gewählte Titel gestartet wird. Die explizite Auswahl gilt damit als maßgebliche Queue-Aktion.
+- Verifikation: GitHub-Dateiänderung wurde über die Contents-API geschrieben. Kein Android-Build und keine Unit-/Instrumentierungstests ausgeführt; Laufzeitverhalten nicht bestätigt. APK-Metadaten bleiben unverändert.
+- Offen: Auf Gerät/Emulator den Ablauf Ordner wechseln → sofort Titel wählen → Player verlassen und erneut öffnen prüfen; die Auswahl darf nicht unerwartet auf den ersten Titel springen.
