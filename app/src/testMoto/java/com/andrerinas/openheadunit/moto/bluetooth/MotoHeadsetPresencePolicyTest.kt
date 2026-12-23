@@ -61,7 +61,9 @@ class MotoHeadsetPresencePolicyTest {
             eventElapsedMillis = 10_000L,
             eventBootCount = 8L,
             nowElapsedMillis = 15_000L,
-            currentBootCount = 8L
+            currentBootCount = 8L,
+            eventBootEpochMillis = 0L,
+            currentBootEpochMillis = 0L
         ))
     }
 
@@ -78,14 +80,38 @@ class MotoHeadsetPresencePolicyTest {
 
     @Test
     fun rejectsMissingOrFutureTimestamps() {
-        assertFalse(MotoHeadsetPresencePolicy.isNearby(true, 0L, 8L, 15_000L, 8L))
-        assertFalse(MotoHeadsetPresencePolicy.isNearby(true, 20_000L, 8L, 15_000L, 8L))
-        assertFalse(MotoHeadsetPresencePolicy.isNearby(true, 10_000L, 8L, 0L, 8L))
+        assertFalse(MotoHeadsetPresencePolicy.isNearby(true, 0L, 8L, 15_000L, 8L, 0L, 0L))
+        assertFalse(MotoHeadsetPresencePolicy.isNearby(true, 20_000L, 8L, 15_000L, 8L, 0L, 0L))
+        assertFalse(MotoHeadsetPresencePolicy.isNearby(true, 10_000L, 8L, 0L, 8L, 0L, 0L))
     }
 
     @Test
-    fun canUseMonotonicTimestampWhenBootCountIsUnavailable() {
-        assertTrue(MotoHeadsetPresencePolicy.isNearby(true, 10_000L, -1L, 15_000L, -1L))
+    fun usesBootEpochWhenSystemBootCountIsUnavailable() {
+        assertTrue(MotoHeadsetPresencePolicy.isNearby(
+            blePresent = true,
+            eventElapsedMillis = 10_000L,
+            eventBootCount = -1L,
+            nowElapsedMillis = 15_000L,
+            currentBootCount = -1L,
+            eventBootEpochMillis = 1_700_000_000_000L,
+            currentBootEpochMillis = 1_700_000_000_001L
+        ))
+        assertFalse(MotoHeadsetPresencePolicy.isNearby(
+            blePresent = true,
+            eventElapsedMillis = 10_000L,
+            eventBootCount = -1L,
+            nowElapsedMillis = 15_000L,
+            currentBootCount = -1L,
+            eventBootEpochMillis = 1_699_999_000_000L,
+            currentBootEpochMillis = 1_700_000_000_000L
+        ))
+    }
+
+    @Test
+    fun rejectsMissingOrOverflowingFallbackBootEpochs() {
+        assertFalse(MotoHeadsetPresencePolicy.bootEpochMatches(0L, 1_700_000_000_000L))
+        assertFalse(MotoHeadsetPresencePolicy.bootEpochMatches(Long.MIN_VALUE, 1L))
+        assertFalse(MotoHeadsetPresencePolicy.bootEpochMatches(1L, Long.MAX_VALUE))
     }
 
     @Test
