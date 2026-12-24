@@ -206,8 +206,12 @@ class MotoRadioActivity : AppCompatActivity() {
                 }
                 updateNowPlaying()
             } catch (_: ExecutionException) {
+                MediaController.releaseFuture(future)
+                if (controllerFuture === future) controllerFuture = null
                 statusText.text = getString(R.string.moto_radio_player_error)
             } catch (_: Exception) {
+                MediaController.releaseFuture(future)
+                if (controllerFuture === future) controllerFuture = null
                 statusText.text = getString(R.string.moto_radio_connection_error)
             }
         }, ContextCompat.getMainExecutor(this))
