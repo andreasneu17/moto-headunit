@@ -98,9 +98,13 @@ class MotoWeatherActivity : AppCompatActivity() {
                     finally { connection.disconnect() }
                 prefs.edit().putString("payload", payload).putString("coords", "$lat,$lon")
                     .putLong("saved_at", System.currentTimeMillis()).apply()
-                runOnUiThread { renderForecast(payload, "Gerade aktualisiert · Standortgenauigkeit abhängig vom GPS") }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    renderForecast(payload, "Gerade aktualisiert · Standortgenauigkeit abhängig vom GPS")
+                }
             } catch (_: Exception) {
                 runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
                     if (!cacheMatchesLocation) status.text = "Wetter momentan nicht erreichbar. Bitte Verbindung prüfen."
                     else {
                         status.text = "Offline · zeige gespeicherte Prognose."
