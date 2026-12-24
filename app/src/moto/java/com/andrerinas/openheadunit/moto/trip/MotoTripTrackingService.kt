@@ -253,8 +253,13 @@ class MotoTripTrackingService : Service(), LocationListener {
             stopForeground(true)
             stopSelf(latestStartId)
         } catch (_: IllegalArgumentException) {
+            // The provider may have disappeared or become invalid between the availability
+            // check and registration. Do not leave a stale "GPS enabled" state or speed
+            // visible; the checkpoint loop will retry registration on its next pass.
             previousAcceptedLocation = null
             fixOrderingPolicy.reset()
+            MotoTripStore.invalidateGpsSpeed(this)
+            MotoTripStore.setGpsProviderEnabled(this, false)
         }
     }
 
