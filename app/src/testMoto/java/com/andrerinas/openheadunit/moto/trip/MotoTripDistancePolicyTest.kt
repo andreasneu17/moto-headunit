@@ -82,6 +82,28 @@ class MotoTripDistancePolicyTest {
     }
 
     @Test
+    fun classifiesOnlyNoiseRejectionsAsAccumulationCandidates() {
+        val valid = fix(latitude = 51.0, elapsedSeconds = 10)
+        val poorAccuracy = fix(latitude = 51.0001, accuracy = 40f, elapsedSeconds = 12)
+        val longGap = fix(latitude = 51.0001, elapsedSeconds = 40)
+        val impossibleJump = fix(latitude = 51.01, elapsedSeconds = 12)
+        val smallNoise = fix(latitude = 51.000009, elapsedSeconds = 12)
+
+        org.junit.Assert.assertFalse(
+            MotoTripDistancePolicy.isNoiseOnlyRejection(valid, poorAccuracy)
+        )
+        org.junit.Assert.assertFalse(
+            MotoTripDistancePolicy.isNoiseOnlyRejection(valid, longGap)
+        )
+        org.junit.Assert.assertFalse(
+            MotoTripDistancePolicy.isNoiseOnlyRejection(valid, impossibleJump)
+        )
+        org.junit.Assert.assertTrue(
+            MotoTripDistancePolicy.isNoiseOnlyRejection(valid, smallNoise)
+        )
+    }
+
+    @Test
     fun rejectsOutOfRangeCoordinates() {
         val previous = fix(latitude = 91.0, elapsedSeconds = 10)
         val current = fix(latitude = 51.0001, elapsedSeconds = 12)
