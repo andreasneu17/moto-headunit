@@ -12,6 +12,9 @@ import java.net.InetAddress
 import java.net.URL
 import java.util.Collections
 import java.util.Locale
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /**
  * Radio Browser client.
@@ -23,6 +26,15 @@ import java.util.Locale
 internal object RadioBrowserClient {
     private val searchLock = Any()
     private var activeSearchCancellation: RadioBrowserSearchCancellation? = null
+
+    // Radio Browser click analytics must never create an unbounded number of threads
+    // when a rider rapidly switches stations. Old queued clicks are disposable.
+    private val analyticsExecutor = ThreadPoolExecutor(
+        1, 1, 0L, TimeUnit.MILLISECONDS,
+        ArrayBlockingQueue(8),
+        { runnable -> Thread(runnable, "MotoRadioAnalytics").apply { isDaemon = true } },
+        ThreadPoolExecutor.DiscardOldestPolicy()
+    )
 
     private const val PREFS = "moto_radio_browser"
     private const val KEY_SERVERS = "servers"
@@ -233,17 +245,17 @@ internal object RadioBrowserClient {
 
     fun countClick(context: Context, station: Station) {
         // This is a best-effort analytics call required by Radio Browser; it never blocks playback.
-        Thread {
+        analyticsExecutor.execute {
             val path = "/json/url/${Uri.encode(station.uuid)}"
             for (server in serverUrls(context)) {
                 try {
                     getBody("$server$path")
-                    return@Thread
+                    return@execute
                 } catch (_: Exception) {
                     // Try the next mirror.
                 }
             }
-        }.start()
+        }
     }
 
     private fun parseStations(array: JSONArray): List<Station> {
