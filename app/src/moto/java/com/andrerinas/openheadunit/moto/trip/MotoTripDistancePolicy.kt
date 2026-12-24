@@ -40,8 +40,11 @@ internal object MotoTripDistancePolicy {
     /** Shared validation keeps distance acceptance and noise-only classification in lockstep. */
     private fun validatedSegmentDistanceMeters(previous: Fix, current: Fix): Double? {
         if (!isValid(previous) || !isValid(current)) return null
+        // Compare first: subtracting arbitrary positive monotonic timestamps before
+        // ordering them can overflow and turn a backwards interval into a huge positive one.
+        if (current.elapsedRealtimeNanos <= previous.elapsedRealtimeNanos) return null
         val elapsedNanos = current.elapsedRealtimeNanos - previous.elapsedRealtimeNanos
-        if (elapsedNanos <= 0L || elapsedNanos > MAX_GAP_NANOS) return null
+        if (elapsedNanos > MAX_GAP_NANOS) return null
         if (previous.accuracyMeters > MAX_ACCURACY_METERS ||
             current.accuracyMeters > MAX_ACCURACY_METERS
         ) return null
