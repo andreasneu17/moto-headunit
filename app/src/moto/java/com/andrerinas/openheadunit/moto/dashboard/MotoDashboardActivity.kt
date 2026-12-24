@@ -163,6 +163,10 @@ class MotoDashboardActivity : AppCompatActivity() {
             // The foreground tracking service owns GPS while recording. A callback already queued
             // when this Activity removed its listener must not overwrite service-owned cockpit state.
             if (MotoTripStore.snapshot(this@MotoDashboardActivity).isRunning) return
+            // Starting the foreground service transfers GPS ownership away from this Activity.
+            // Ignore callbacks already queued by the old registration during that handoff;
+            // otherwise they can trigger duplicate auto-start requests or repaint stale speed.
+            if (tripStartRequestPending) return
             // Check callback ordering before fix quality: even a stale/invalid delayed callback
             // must not erase a newer valid dashboard reading or reset its policy timeline.
             if (!MotoTripLocationPolicy.isNewerThan(
