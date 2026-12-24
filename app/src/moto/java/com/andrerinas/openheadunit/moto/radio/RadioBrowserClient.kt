@@ -84,8 +84,7 @@ internal object RadioBrowserClient {
                 // URI schemes are case-insensitive; do not reject valid HTTP(S) URLs
                 // merely because a provider returns an uppercase or mixed-case scheme.
                 if (uuid.isBlank() || name.isBlank() ||
-                    !(url.startsWith("http://", ignoreCase = true) ||
-                        url.startsWith("https://", ignoreCase = true))
+                    !RadioBrowserStreamPolicy.isHttpUrl(url)
                 ) return null
                 return Station(
                     uuid = uuid,
