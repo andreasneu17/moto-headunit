@@ -50,6 +50,18 @@ class MotoTripDistancePolicyTest {
     }
 
     @Test
+    fun rejectsSmallGpsDriftButKeepsSlowRollingMovement() {
+        val previous = fix(latitude = 51.0, elapsedSeconds = 10)
+        val smallDrift = fix(latitude = 51.000018, elapsedSeconds = 12)
+        val slowMovement = fix(latitude = 51.000025, elapsedSeconds = 12)
+
+        assertNull(MotoTripDistancePolicy.acceptedSegmentMeters(previous, smallDrift))
+        org.junit.Assert.assertNotNull(
+            MotoTripDistancePolicy.acceptedSegmentMeters(previous, slowMovement)
+        )
+    }
+
+    @Test
     fun rejectsOutOfRangeCoordinates() {
         val previous = fix(latitude = 91.0, elapsedSeconds = 10)
         val current = fix(latitude = 51.0001, elapsedSeconds = 12)
