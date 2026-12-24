@@ -72,10 +72,10 @@ class MotoWeatherActivity : AppCompatActivity() {
         val lon = String.format(Locale.US, "%.2f", location.longitude)
         val cached = prefs.getString("payload", null)
         val cachedAt = prefs.getLong("saved_at", 0L)
-        if (cached != null && prefs.getString("coords", "") == "$lat,$lon" &&
-            System.currentTimeMillis() - cachedAt < CACHE_TTL_MS
-        ) renderForecast(cached, "Aktualisiert: " + android.text.format.DateFormat.format("HH:mm", cachedAt))
-        else status.text = "Prognose für deine aktuelle Position wird abgerufen …"
+        val cacheMatchesLocation = cached != null && prefs.getString("coords", "") == "$lat,$lon"
+        if (cacheMatchesLocation && System.currentTimeMillis() - cachedAt < CACHE_TTL_MS) {
+            renderForecast(cached!!, "Aktualisiert: " + android.text.format.DateFormat.format("HH:mm", cachedAt))
+        } else status.text = "Prognose für deine aktuelle Position wird abgerufen …"
         worker.execute {
             try {
                 val url = URL("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m&forecast_days=2&timezone=auto")
@@ -89,8 +89,11 @@ class MotoWeatherActivity : AppCompatActivity() {
                 runOnUiThread { renderForecast(payload, "Gerade aktualisiert · Standortgenauigkeit abhängig vom GPS") }
             } catch (_: Exception) {
                 runOnUiThread {
-                    if (cached == null) status.text = "Wetter momentan nicht erreichbar. Bitte Verbindung prüfen."
-                    else status.text = "Offline · zeige gespeicherte Prognose."
+                    if (!cacheMatchesLocation) status.text = "Wetter momentan nicht erreichbar. Bitte Verbindung prüfen."
+                    else {
+                        status.text = "Offline · zeige gespeicherte Prognose."
+                        if (cached != null) renderForecast(cached, "Offline · zuletzt gespeicherte Prognose")
+                    }
                 }
             }
         }
