@@ -40,5 +40,6 @@ internal object MotoHeadsetPresencePolicy {
         // Companion presence callbacks describe state transitions, not periodic heartbeats.
         // Keep APPEARED valid until DISAPPEARED or a reboot marker invalidates it; an age
         // timeout would incorrectly mark a headset absent during a long ride.
+        return true
     }
 }
