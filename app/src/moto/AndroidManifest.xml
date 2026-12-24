@@ -65,8 +65,7 @@
         <activity
             android:name=".moto.media.MotoMediaPlayerActivity"
             android:exported="false"
-            android:theme="@style/AppTheme"
-            android:configChanges="orientation|screenSize|keyboardHidden" />
+            android:theme="@style/AppTheme" />
 
         <activity
             android:name=".moto.weather.MotoWeatherActivity"
@@ -77,8 +76,7 @@
         <activity
             android:name=".moto.radio.MotoRadioActivity"
             android:exported="false"
-            android:theme="@style/AppTheme"
-            android:configChanges="orientation|screenSize|keyboardHidden" />
+            android:theme="@style/AppTheme" />
 
         <service
             android:name=".moto.bluetooth.MotoHeadsetPresenceService"
