@@ -371,8 +371,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
         clearEmptyQueueOnConnect = false // A newer scan supersedes a pending empty-folder result.
         statusText.text = getString(R.string.moto_player_folder_searching)
 
-        lateinit var future: Future<*>
-        future = scanExecutor.submit {
+        val future = scanExecutor.submit {
             val result = try {
                 MotoMusicLibrary.scan(this)
             } catch (_: InterruptedException) {
@@ -391,7 +390,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 )
             }
             runOnUiThread {
-                if (scanFuture === future) scanFuture = null
+                if (requestGeneration == scanGeneration) scanFuture = null
                 if (isFinishing || isDestroyed ||
                     requestGeneration != scanGeneration
                 ) return@runOnUiThread
