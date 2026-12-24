@@ -90,9 +90,23 @@ class MotoWeatherActivity : AppCompatActivity() {
         val cached = prefs.getString("payload", null)
         val cachedAt = prefs.getLong("saved_at", 0L)
         val cacheMatchesLocation = cached != null && prefs.getString("coords", "") == "$lat,$lon"
-        if (cacheMatchesLocation && MotoWeatherCachePolicy.isFresh(cachedAt, System.currentTimeMillis(), CACHE_TTL_MS)) {
-            renderForecast(cached!!, "Aktualisiert: " + android.text.format.DateFormat.format("HH:mm", cachedAt))
-        } else status.text = "Prognose für deine aktuelle Position wird abgerufen …"
+        val cacheIsFresh = cacheMatchesLocation &&
+            MotoWeatherCachePolicy.isFresh(cachedAt, System.currentTimeMillis(), CACHE_TTL_MS)
+        val usableCachedForecast = if (cacheIsFresh && cached != null) {
+            try {
+                // Revalidate legacy cache entries too; older app versions may have stored
+                // incomplete server responses before payload validation was introduced.
+                validateForecastPayload(cached)
+                renderForecast(cached, "Aktualisiert: " + android.text.format.DateFormat.format("HH:mm", cachedAt))
+                cached
+            } catch (_: Exception) {
+                prefs.edit().remove("payload").remove("coords").remove("saved_at").apply()
+                null
+            }
+        } else null
+        if (usableCachedForecast == null) {
+            status.text = "Prognose für deine aktuelle Position wird abgerufen …"
+        }
         worker.execute {
             try {
                 val url = URL("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m&forecast_days=2&timezone=auto&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm")
@@ -125,10 +139,11 @@ class MotoWeatherActivity : AppCompatActivity() {
             } catch (_: Exception) {
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
-                    if (!cacheMatchesLocation) status.text = "Wetter momentan nicht erreichbar. Bitte Verbindung prüfen."
-                    else {
+                    if (usableCachedForecast == null) {
+                        status.text = "Wetter momentan nicht erreichbar. Bitte Verbindung prüfen."
+                    } else {
                         status.text = "Offline · zeige gespeicherte Prognose."
-                        if (cached != null) renderForecast(cached, "Offline · zuletzt gespeicherte Prognose")
+                        renderForecast(usableCachedForecast, "Offline · zuletzt gespeicherte Prognose")
                     }
                 }
             }
