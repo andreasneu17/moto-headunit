@@ -37,6 +37,22 @@ class RadioBrowserSearchTest {
     }
 
     @Test
+    fun cacheKeyCannotCollideWhenFiltersContainSeparators() {
+        val first = RadioBrowserClient.Search(name = "a|b", countryCode = "c")
+        val second = RadioBrowserClient.Search(name = "a", countryCode = "b|c")
+
+        assertNotEquals(first.cacheKey(), second.cacheKey())
+    }
+
+    @Test
+    fun cacheKeyUsesTheEffectiveClampedLimit() {
+        val maximum = RadioBrowserClient.Search(limit = 200)
+        val aboveMaximum = RadioBrowserClient.Search(limit = 500)
+
+        assertEquals(maximum.cacheKey(), aboveMaximum.cacheKey())
+    }
+
+    @Test
     fun cacheKeySeparatesEachSearchField() {
         val byName = RadioBrowserClient.Search(name = "Jazz")
         val byTag = RadioBrowserClient.Search(tag = "Jazz")
