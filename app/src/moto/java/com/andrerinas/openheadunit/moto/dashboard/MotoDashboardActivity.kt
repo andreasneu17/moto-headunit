@@ -694,13 +694,15 @@ class MotoDashboardActivity : AppCompatActivity() {
     }
 
     private fun resetTripTracking() {
-        tripAutoStartPreferences.edit().putBoolean(KEY_AUTO_START_SUPPRESSED, false).apply()
-        tripAutoStartPolicy.reset()
         AlertDialog.Builder(this)
             .setTitle("Fahrtzähler zurücksetzen?")
             .setMessage(com.andrerinas.openheadunit.R.string.moto_trip_reset_message)
             .setNegativeButton("Abbrechen", null)
             .setPositiveButton("Zurücksetzen") { _, _ ->
+                // Reset is an explicit override only after confirmation. Cancelling the dialog
+                // must not silently clear a rider's manual-pause protection against auto-start.
+                tripAutoStartPreferences.edit().putBoolean(KEY_AUTO_START_SUPPRESSED, false).apply()
+                tripAutoStartPolicy.reset()
                 if (MotoTripStore.snapshot(this).isRunning) {
                     sendTripServiceAction(MotoTripTrackingService.ACTION_RESET)
                 } else {
