@@ -19,6 +19,11 @@ internal object MotoTripSpeedPolicy {
                 speedAccuracyMetersPerSecond < 0f ||
                 speedAccuracyMetersPerSecond > MAX_SPEED_ACCURACY_MPS)
         ) return null
+        // Near a standstill, GPS speed often jitters around 1-3 km/h. If the measured
+        // speed is no greater than its own uncertainty, report zero rather than flicker.
+        if (speedAccuracyMetersPerSecond != null &&
+            speedMetersPerSecond <= speedAccuracyMetersPerSecond
+        ) return 0
         // Round to the nearest whole km/h instead of systematically under-reporting
         // every fractional value by truncating it.
         return (speedMetersPerSecond * 3.6f).roundToInt().coerceAtLeast(0)
