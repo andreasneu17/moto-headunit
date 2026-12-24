@@ -62,6 +62,26 @@ class MotoTripDistancePolicyTest {
     }
 
     @Test
+    fun identifiesNoiseOnlySegmentsSoMovementCanAccumulateFromStableAnchor() {
+        val anchor = fix(latitude = 51.0, elapsedSeconds = 10)
+        val smallStep = fix(latitude = 51.000009, elapsedSeconds = 12)
+        val cumulativeMovement = fix(latitude = 51.000030, elapsedSeconds = 16)
+
+        assertNull(MotoTripDistancePolicy.acceptedSegmentMeters(anchor, smallStep))
+        org.junit.Assert.assertEquals(
+            true,
+            MotoTripDistancePolicy.isNoiseOnlyRejection(anchor, smallStep)
+        )
+        org.junit.Assert.assertNotNull(
+            MotoTripDistancePolicy.acceptedSegmentMeters(anchor, cumulativeMovement)
+        )
+        org.junit.Assert.assertEquals(
+            false,
+            MotoTripDistancePolicy.isNoiseOnlyRejection(anchor, cumulativeMovement)
+        )
+    }
+
+    @Test
     fun rejectsOutOfRangeCoordinates() {
         val previous = fix(latitude = 91.0, elapsedSeconds = 10)
         val current = fix(latitude = 51.0001, elapsedSeconds = 12)
