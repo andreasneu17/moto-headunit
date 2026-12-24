@@ -60,7 +60,11 @@ internal class MotoTripFixOrderingPolicy {
         return true
     }
 
-    fun reset() {
-        lastSeenElapsedRealtimeNanos = 0L
+    /**
+     * Starts a new callback epoch. A positive barrier rejects already-queued fixes created
+     * before an explicit trip reset, while the default keeps provider-recovery behavior.
+     */
+    fun reset(minimumElapsedRealtimeNanos: Long = 0L) {
+        lastSeenElapsedRealtimeNanos = minimumElapsedRealtimeNanos.coerceAtLeast(0L)
     }
 }
