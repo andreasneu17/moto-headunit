@@ -13,6 +13,7 @@ class RadioBrowserStreamPolicyTest {
         assertTrue(RadioBrowserStreamPolicy.isHttpUrl("HTTPS://stream.example/radio"))
         assertTrue(RadioBrowserStreamPolicy.isHttpUrl("HtTpS://stream.example/radio"))
         assertTrue(RadioBrowserStreamPolicy.isHttpUrl("https://192.0.2.10:8443/live?token=abc"))
+        assertTrue(RadioBrowserStreamPolicy.isHttpUrl("https://[2001:db8::1]:8443/live"))
     }
 
     @Test
@@ -26,5 +27,12 @@ class RadioBrowserStreamPolicyTest {
         assertFalse(RadioBrowserStreamPolicy.isHttpUrl("http:///missing-host"))
         assertFalse(RadioBrowserStreamPolicy.isHttpUrl("https://stream.example/invalid path"))
         assertFalse(RadioBrowserStreamPolicy.isHttpUrl("//stream.example/radio"))
+    }
+
+    @Test
+    fun rejectsEmbeddedCredentialsAndInvalidPorts() {
+        assertFalse(RadioBrowserStreamPolicy.isHttpUrl("https://user:secret@stream.example/live"))
+        assertFalse(RadioBrowserStreamPolicy.isHttpUrl("https://stream.example:0/live"))
+        assertFalse(RadioBrowserStreamPolicy.isHttpUrl("https://stream.example:65536/live"))
     }
 }
