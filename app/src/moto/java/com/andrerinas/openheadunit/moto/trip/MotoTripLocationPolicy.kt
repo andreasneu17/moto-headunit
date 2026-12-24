@@ -22,7 +22,9 @@ internal object MotoTripLocationPolicy {
         if (fixElapsedRealtimeNanos <= 0L || nowElapsedRealtimeNanos <= 0L) return false
 
         return if (fixElapsedRealtimeNanos > nowElapsedRealtimeNanos) {
-            fixElapsedRealtimeNanos - nowElapsedRealtimeNanos <= MAX_FUTURE_OFFSET_NANOS
+            // Compare after subtracting the small allowance from the positive fix timestamp.
+            // This avoids overflow if a malformed timestamp is close to Long.MAX_VALUE.
+            fixElapsedRealtimeNanos - MAX_FUTURE_OFFSET_NANOS <= nowElapsedRealtimeNanos
         } else {
             nowElapsedRealtimeNanos - fixElapsedRealtimeNanos <= MAX_FIX_AGE_NANOS
         }
