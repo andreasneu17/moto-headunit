@@ -251,17 +251,17 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
         val note = text(getString(R.string.moto_headset_system_note), 12f, MUTED)
         note.gravity = Gravity.CENTER_VERTICAL
+        note.minimumHeight = dp(72)
         note.setPadding(dp(4), dp(8), dp(4), dp(8))
         root.addView(note, LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-            minHeight = dp(72)
             topMargin = dp(8)
         })
         return ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            addView(root, ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT,
-                ScrollView.LayoutParams.WRAP_CONTENT
+            addView(root, android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
             ))
         }
     }
