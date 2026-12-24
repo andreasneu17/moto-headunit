@@ -63,10 +63,10 @@ open_dashboard_button() {
   echo "Moto $screen screen opened through the dashboard button." | tee -a smoke/progress.txt
 }
 
-open_dashboard_button "MUSIKPLAYER" "MotoMediaPlayerActivity" music 90 432
+open_dashboard_button "MUSIKPLAYER" "MotoMediaPlayerActivity" music 90 518
 timeout 30s adb shell input keyevent 4
 sleep 2
-open_dashboard_button "INTERNET RADIO" "MotoRadioActivity" radio 160 432
+open_dashboard_button "INTERNET RADIO" "MotoRadioActivity" radio 160 518
 
 echo "Collecting process list" | tee -a smoke/progress.txt
 timeout 30s adb shell ps > smoke/processes.txt
