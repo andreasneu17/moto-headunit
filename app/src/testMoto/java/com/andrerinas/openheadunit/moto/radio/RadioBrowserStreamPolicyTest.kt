@@ -30,6 +30,12 @@ class RadioBrowserStreamPolicyTest {
     }
 
     @Test
+    fun rejectsExcessivelyLongStreamUrls() {
+        val oversizedUrl = "https://stream.example/" + "a".repeat(2_048)
+        assertFalse(RadioBrowserStreamPolicy.isHttpUrl(oversizedUrl))
+    }
+
+    @Test
     fun rejectsEmbeddedCredentialsAndInvalidPorts() {
         assertFalse(RadioBrowserStreamPolicy.isHttpUrl("https://user:secret@stream.example/live"))
         assertFalse(RadioBrowserStreamPolicy.isHttpUrl("https://stream.example:0/live"))
