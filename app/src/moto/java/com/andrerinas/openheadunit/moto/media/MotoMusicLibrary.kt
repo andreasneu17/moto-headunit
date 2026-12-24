@@ -236,11 +236,18 @@ internal object MotoMusicLibrary {
     private fun preferences(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    private val PLAYLIST_EXTENSIONS = setOf("m3u", "m3u8", "pls", "xspf", "cue")
+    private val PLAYLIST_EXTENSIONS = setOf(
+        "m3u", "m3u8", "pls", "xspf", "cue", "asx", "wax", "wvx", "wpl", "ram"
+    )
     private val PLAYLIST_MIME_TYPES = setOf(
         "audio/x-mpegurl",
         "audio/mpegurl",
-        "audio/x-scpls"
+        "audio/x-scpls",
+        "application/vnd.apple.mpegurl",
+        "application/x-mpegurl",
+        "application/vnd.ms-wpl",
+        "application/xspf+xml",
+        "application/pls+xml"
     )
 
     private val SUPPORTED_EXTENSIONS = setOf(
