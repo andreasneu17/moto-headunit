@@ -128,6 +128,8 @@ internal object MotoMusicLibrary {
                     val uriForFile = file.uri
                     val fileName = file.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                     val titleFallback = fileName.substringBeforeLast('.', fileName)
+                        .ifBlank { fileName }
+                        .take(MAX_TITLE_LENGTH)
                     val tags = readTags(context, uriForFile, titleFallback)
                     MediaItem.Builder()
                         .setMediaId(uriForFile.toString())
