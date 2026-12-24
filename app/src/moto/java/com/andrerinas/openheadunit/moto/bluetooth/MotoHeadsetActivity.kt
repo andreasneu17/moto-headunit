@@ -24,6 +24,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
+import java.util.Locale
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -309,7 +310,11 @@ class MotoHeadsetActivity : AppCompatActivity() {
         }
 
         val devices = BluetoothHelper.pairedDevicesOrEmpty(this)
-            .sortedBy { safeName(it).lowercase() }
+            .sortedWith(
+                compareBy<BluetoothDevice> { safeName(it).lowercase(Locale.ROOT) }
+                    .thenBy { safeName(it) }
+                    .thenBy { it.address }
+            )
         val preferredAddress = preferences.getString(KEY_PREFERRED_ADDRESS, null)
         val preferred = devices.firstOrNull { it.address == preferredAddress }
 
