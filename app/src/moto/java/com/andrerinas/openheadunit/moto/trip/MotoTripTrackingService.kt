@@ -84,6 +84,7 @@ class MotoTripTrackingService : Service(), LocationListener {
                 if (wasRunning && hasLocationPermission()) {
                     startTrackingNotification()
                     ensureLocationUpdates()
+                    updateTrackingNotification()
                     startCheckpoints()
                 } else {
                     if (wasRunning) MotoTripStore.pause(this)
@@ -226,6 +227,7 @@ class MotoTripTrackingService : Service(), LocationListener {
         previousAcceptedLocation = null
         fixOrderingPolicy.reset()
         ensureLocationUpdates()
+        updateTrackingNotification()
         startCheckpoints()
     }
 
