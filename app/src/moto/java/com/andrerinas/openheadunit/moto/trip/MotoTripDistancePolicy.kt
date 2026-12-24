@@ -51,6 +51,35 @@ internal object MotoTripDistancePolicy {
         return distance
     }
 
+    /**
+     * True only when a segment is otherwise valid but is below the GPS-noise threshold.
+     * The caller may keep its previous anchor in this case so small real movements can
+     * accumulate across successive fixes instead of being discarded one sample at a time.
+     */
+    fun isNoiseOnlyRejection(previous: Fix, current: Fix): Boolean {
+        if (!isValid(previous) || !isValid(current)) return false
+        val elapsedNanos = current.elapsedRealtimeNanos - previous.elapsedRealtimeNanos
+        if (elapsedNanos <= 0L || elapsedNanos > MAX_GAP_NANOS) return false
+        if (previous.accuracyMeters > MAX_ACCURACY_METERS ||
+            current.accuracyMeters > MAX_ACCURACY_METERS
+        ) return false
+        val distance = haversineMeters(
+            previous.latitude, previous.longitude,
+            current.latitude, current.longitude
+        )
+        if (!distance.isFinite() || distance > MAX_SEGMENT_METERS) return false
+        val elapsedSeconds = elapsedNanos / NANOS_PER_SECOND
+        if (elapsedSeconds <= 0.0 || distance / elapsedSeconds > MAX_PLAUSIBLE_SPEED_MPS) {
+            return false
+        }
+        val noiseThreshold = max(
+            MIN_MOVEMENT_METERS,
+            min(MAX_NOISE_THRESHOLD_METERS,
+                (previous.accuracyMeters + current.accuracyMeters) * ACCURACY_NOISE_FACTOR)
+        )
+        return distance < noiseThreshold
+    }
+
     private fun isValid(fix: Fix): Boolean =
         fix.latitude.isFinite() && fix.longitude.isFinite() &&
             fix.latitude in -90.0..90.0 && fix.longitude in -180.0..180.0 &&
