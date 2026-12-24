@@ -102,6 +102,22 @@ class MotoRadioActivity : AppCompatActivity() {
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         setContentView(buildUi())
+        if (savedInstanceState != null) {
+            queryInput.setText(savedInstanceState.getString(STATE_QUERY, ""))
+            filterCountryCode = savedInstanceState.getString(STATE_COUNTRY, "").orEmpty()
+            filterLanguage = savedInstanceState.getString(STATE_LANGUAGE, "").orEmpty()
+            filterTag = savedInstanceState.getString(STATE_TAG, "").orEmpty()
+            showingFavorites = savedInstanceState.getBoolean(STATE_FAVORITES, false)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(STATE_QUERY, queryInput.text?.toString().orEmpty())
+        outState.putString(STATE_COUNTRY, filterCountryCode)
+        outState.putString(STATE_LANGUAGE, filterLanguage)
+        outState.putString(STATE_TAG, filterTag)
+        outState.putBoolean(STATE_FAVORITES, showingFavorites)
+        super.onSaveInstanceState(outState)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -129,7 +145,9 @@ class MotoRadioActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         connectController()
-        if (!showingFavorites && !stationLoadInProgress) {
+        if (showingFavorites) {
+            showFavorites()
+        } else if (!stationLoadInProgress) {
             // Refresh whenever the radio screen becomes visible again, but let an in-flight
             // request finish if the Activity was only temporarily covered.
             showAllStations()
@@ -586,5 +604,10 @@ class MotoRadioActivity : AppCompatActivity() {
 
     companion object {
         private const val AUTO_REFRESH_INTERVAL_MS = 30 * 60 * 1_000L
+        private const val STATE_QUERY = "moto_radio_query"
+        private const val STATE_COUNTRY = "moto_radio_country"
+        private const val STATE_LANGUAGE = "moto_radio_language"
+        private const val STATE_TAG = "moto_radio_tag"
+        private const val STATE_FAVORITES = "moto_radio_favorites"
     }
 }
