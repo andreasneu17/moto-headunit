@@ -205,7 +205,7 @@ class MotoWeatherActivity : AppCompatActivity() {
                     // The renderer converts every epoch value to java.time.Instant. Keep
                     // provider/cache data inside a realistic calendar range so corrupt values
                     // cannot trigger DateTimeException while building the forecast rows.
-                    if (timestamp !in MIN_FORECAST_EPOCH_SECONDS..MAX_FORECAST_EPOCH_SECONDS ||
+                    if (!MotoWeatherCachePolicy.isValidForecastTimestamp(timestamp) ||
                         (previousTime != null && timestamp <= previousTime)
                     ) {
                         throw IOException("Weather response contains invalid or unordered forecast timestamps")
@@ -353,8 +353,6 @@ class MotoWeatherActivity : AppCompatActivity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     companion object {
-        private const val MIN_FORECAST_EPOCH_SECONDS = 946_684_800L // 2000-01-01 UTC
-        private const val MAX_FORECAST_EPOCH_SECONDS = 4_102_444_800L // 2100-01-01 UTC
         private const val MAX_RESPONSE_BYTES = 1_048_576
         private const val CACHE_TTL_MS = 30L * 60L * 1000L
         private const val OFFLINE_CACHE_MAX_AGE_MS = 6L * 60L * 60L * 1000L
