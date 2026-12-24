@@ -13,6 +13,8 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.moto.units.MotoUnitConversion
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -279,6 +281,8 @@ class MotoWeatherActivity : AppCompatActivity() {
                 times.optLong(it, Long.MIN_VALUE) >= nowEpochSeconds
             } ?: forecastCount
             val hourFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
+            val speedUnit = App.provide(this).settings.motoSpeedUnit
+            val speedLabel = MotoUnitConversion.speedLabel(speedUnit)
             if (forecastCount == 0) {
                 status.text = "Keine vollständigen Vorhersagedaten verfügbar."
             } else if (start >= forecastCount) {
@@ -298,9 +302,22 @@ class MotoWeatherActivity : AppCompatActivity() {
                 }
                 row.addView(label(time, 16f, Color.WHITE, true), LinearLayout.LayoutParams(dp(54), dp(48)))
                 val rainMm = String.format(Locale.getDefault(), "%.1f", rain.optDouble(i))
+                val windSpeed = MotoUnitConversion.speedFromKmh(
+                    wind.optDouble(i).toInt(), speedUnit
+                )
+                val windGust = MotoUnitConversion.speedFromKmh(
+                    gusts.optDouble(i).toInt(), speedUnit
+                )
+                val windText = String.format(
+                    Locale.getDefault(),
+                    "%.0f %s · Böen %.0f %s",
+                    windSpeed,
+                    speedLabel,
+                    windGust,
+                    speedLabel
+                )
                 val details = "🌡 " + temperatures.optDouble(i).toInt() + "°   ☔ " +
-                    probabilities.optInt(i) + "% (" + rainMm + " mm)\n💨 " +
-                    wind.optDouble(i).toInt() + " km/h · Böen " + gusts.optDouble(i).toInt() + " km/h"
+                    probabilities.optInt(i) + "% (" + rainMm + " mm)\\n💨 " + windText
                 row.addView(label(details, 14f, Color.rgb(220, 229, 239)),
                     LinearLayout.LayoutParams(0, -2, 1f))
                 content.addView(row, LinearLayout.LayoutParams(-1, dp(66)).apply { bottomMargin = dp(7) })
