@@ -54,6 +54,15 @@ class RadioBrowserClientTest {
     }
 
     @Test
+    fun normalizesCountryCodesWithoutDependingOnDeviceLocale() {
+        val lowercase = RadioBrowserClient.Search(countryCode = "in")
+        val uppercase = RadioBrowserClient.Search(countryCode = "IN")
+
+        assertEquals("IN", lowercase.normalizedCountryCode())
+        assertEquals(uppercase.cacheKey(), lowercase.cacheKey())
+    }
+
+    @Test
     fun rejectsStationWithOversizedIdentifier() {
         val station = RadioBrowserClient.Station.fromJson(
             JSONObject()
