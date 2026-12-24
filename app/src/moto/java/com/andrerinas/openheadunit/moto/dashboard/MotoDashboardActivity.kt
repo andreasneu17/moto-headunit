@@ -64,6 +64,8 @@ class MotoDashboardActivity : AppCompatActivity() {
         getSharedPreferences("moto_helmet_settings", MODE_PRIVATE)
     }
     private var pendingTripStart = false
+    private var locationPermissionRequestInFlight = false
+    private var locationPermissionDenied = false
     private var tripStartRequestPending = false
     private var tripStartRequestElapsedMs = 0L
     private val tripAutoStartPolicy = MotoTripAutoStartPolicy()
@@ -94,7 +96,9 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     private val locationPermissionRequest =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            locationPermissionRequestInFlight = false
             if (granted) {
+                locationPermissionDenied = false
                 if (pendingTripStart) {
                     pendingTripStart = false
                     startTripTracking()
@@ -102,6 +106,7 @@ class MotoDashboardActivity : AppCompatActivity() {
                     startGpsUpdates()
                 }
             } else {
+                locationPermissionDenied = true
                 pendingTripStart = false
                 gpsStatus.text = "GPS-Berechtigung nicht erteilt"
                 speedValue.text = "—"
@@ -222,6 +227,10 @@ class MotoDashboardActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pendingTripStart = savedInstanceState?.getBoolean(STATE_PENDING_TRIP_START) ?: false
+        locationPermissionRequestInFlight =
+            savedInstanceState?.getBoolean(STATE_PERMISSION_REQUEST_IN_FLIGHT) ?: false
+        locationPermissionDenied =
+            savedInstanceState?.getBoolean(STATE_PERMISSION_DENIED) ?: false
         window.statusBarColor = BACKGROUND
         window.navigationBarColor = BACKGROUND
         @Suppress("DEPRECATION")
@@ -234,6 +243,8 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean(STATE_PENDING_TRIP_START, pendingTripStart)
+        outState.putBoolean(STATE_PERMISSION_REQUEST_IN_FLIGHT, locationPermissionRequestInFlight)
+        outState.putBoolean(STATE_PERMISSION_DENIED, locationPermissionDenied)
         super.onSaveInstanceState(outState)
     }
 
@@ -693,7 +704,8 @@ class MotoDashboardActivity : AppCompatActivity() {
             != PackageManager.PERMISSION_GRANTED
         ) {
             pendingTripStart = true
-            locationPermissionRequest.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            locationPermissionDenied = false
+            requestLocationPermission()
             return
         }
         startTripTracking()
@@ -827,8 +839,14 @@ class MotoDashboardActivity : AppCompatActivity() {
             }
         } else {
             gpsStatus.text = "GPS-Berechtigung wird benötigt"
-            locationPermissionRequest.launch(permission)
+            if (!locationPermissionDenied) requestLocationPermission()
         }
+    }
+
+    private fun requestLocationPermission() {
+        if (locationPermissionRequestInFlight) return
+        locationPermissionRequestInFlight = true
+        locationPermissionRequest.launch(Manifest.permission.ACCESS_FINE_LOCATION)
     }
 
     @SuppressLint("MissingPermission")
@@ -881,6 +899,8 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     companion object {
         private const val STATE_PENDING_TRIP_START = "moto_pending_trip_start"
+        private const val STATE_PERMISSION_REQUEST_IN_FLIGHT = "moto_permission_request_in_flight"
+        private const val STATE_PERMISSION_DENIED = "moto_permission_denied"
         private const val GPS_STALE_AFTER_MS = 10_000L
         private const val TRIP_START_REQUEST_TIMEOUT_MS = 10_000L
         private const val KEY_AUTO_START_SUPPRESSED = "manual_pause_until_next_stop"
