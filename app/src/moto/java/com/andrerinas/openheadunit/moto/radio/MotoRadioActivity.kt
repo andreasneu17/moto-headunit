@@ -377,9 +377,11 @@ class MotoRadioActivity : AppCompatActivity() {
                 )
             }
             runOnUiThread {
+                // A configuration change can destroy this Activity without setting isFinishing.
+                // Drop late callbacks before touching the old view tree or request state.
+                if (isFinishing || isDestroyed) return@runOnUiThread
                 if (requestGeneration != stationLoadGeneration) return@runOnUiThread
                 stationLoadInProgress = false
-                if (isFinishing || isDestroyed) return@runOnUiThread
                 stations = result.stations
                 renderStations()
                 statusText.text = when {
