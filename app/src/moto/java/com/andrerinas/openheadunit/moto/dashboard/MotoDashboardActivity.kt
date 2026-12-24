@@ -73,6 +73,7 @@ class MotoDashboardActivity : AppCompatActivity() {
     private var locationManager: LocationManager? = null
     private var gpsListenerRegistered = false
     private var lastGpsUpdateElapsedRealtime = 0L
+    private var lastAcceptedGpsFixElapsedRealtimeNanos = 0L
     private val clockHandler = Handler(Looper.getMainLooper())
     private val clockTick = object : Runnable {
         override fun run() {
@@ -133,6 +134,7 @@ class MotoDashboardActivity : AppCompatActivity() {
         override fun onProviderEnabled(provider: String) {
             if (provider != LocationManager.GPS_PROVIDER) return
             lastGpsUpdateElapsedRealtime = 0L
+            lastAcceptedGpsFixElapsedRealtimeNanos = 0L
             tripAutoStartPolicy.reset()
             speedValue.text = "—"
             gpsStatus.text = "GPS · warte auf Fix"
@@ -141,6 +143,7 @@ class MotoDashboardActivity : AppCompatActivity() {
         override fun onProviderDisabled(provider: String) {
             if (provider != LocationManager.GPS_PROVIDER) return
             lastGpsUpdateElapsedRealtime = 0L
+            lastAcceptedGpsFixElapsedRealtimeNanos = 0L
             tripAutoStartPolicy.reset()
             speedValue.text = "—"
             gpsStatus.text = "GPS am Gerät deaktiviert"
@@ -162,6 +165,16 @@ class MotoDashboardActivity : AppCompatActivity() {
                 return
             }
 
+            if (!MotoTripLocationPolicy.isNewerThan(
+                    location.elapsedRealtimeNanos,
+                    lastAcceptedGpsFixElapsedRealtimeNanos
+                )
+            ) {
+                // Ignore delayed duplicate callbacks without clearing a newer, valid dashboard
+                // reading or rewinding the auto-start policy's monotonic timeline.
+                return
+            }
+            lastAcceptedGpsFixElapsedRealtimeNanos = location.elapsedRealtimeNanos
             lastGpsUpdateElapsedRealtime = SystemClock.elapsedRealtime()
             val speedAccuracy = if (
                 android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
@@ -826,6 +839,7 @@ class MotoDashboardActivity : AppCompatActivity() {
             // below can then refresh the cockpit as soon as the rider enables GPS again.
             speedValue.text = "—"
             lastGpsUpdateElapsedRealtime = 0L
+            lastAcceptedGpsFixElapsedRealtimeNanos = 0L
             manager.requestLocationUpdates(
                 LocationManager.GPS_PROVIDER, 1_000L, 0f, gpsListener, Looper.getMainLooper()
             )
