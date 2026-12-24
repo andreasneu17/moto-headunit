@@ -31,6 +31,7 @@ object AudioModeWatcher {
     }
 
     /** Reuses a paused session so a queued stop retry cannot unregister a resumed screen. */
+    @SuppressLint("NewApi")
     fun resume(handle: Any?, onMode: (Int) -> Unit) {
         (handle as? Session)?.start(onMode)
     }
