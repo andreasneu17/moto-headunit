@@ -91,7 +91,7 @@ internal object MotoTripStore {
             totalElapsedMillis = timers.totalElapsedMillis,
             isRunning = running,
             speedKmh = speed,
-            gpsProviderEnabled = prefs.getBoolean(KEY_GPS_PROVIDER_ENABLED, true)
+            gpsProviderEnabled = prefs.getBoolean(KEY_GPS_PROVIDER_ENABLED, false)
         )
     }
 
