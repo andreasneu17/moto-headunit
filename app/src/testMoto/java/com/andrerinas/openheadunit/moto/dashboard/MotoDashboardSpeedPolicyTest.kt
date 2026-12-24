@@ -25,6 +25,15 @@ class MotoDashboardSpeedPolicyTest {
     }
 
     @Test
+    fun acceptsExactPositionAccuracyLimitAndRejectsValuesBeyondIt() {
+        assertEquals(36, MotoDashboardSpeedPolicy.displayableSpeedKmh(10f, 35f))
+        assertNull(MotoDashboardSpeedPolicy.displayableSpeedKmh(10f, 35.01f))
+        assertNull(MotoDashboardSpeedPolicy.displayableSpeedKmh(10f, -0.1f))
+        assertNull(MotoDashboardSpeedPolicy.displayableSpeedKmh(10f, Float.NaN))
+        assertNull(MotoDashboardSpeedPolicy.displayableSpeedKmh(10f, Float.POSITIVE_INFINITY))
+    }
+
+    @Test
     fun rejectsInvalidOrImplausibleSpeed() {
         assertNull(MotoDashboardSpeedPolicy.displayableSpeedKmh(Float.NaN, 5f))
         assertNull(MotoDashboardSpeedPolicy.displayableSpeedKmh(Float.POSITIVE_INFINITY, 5f))
