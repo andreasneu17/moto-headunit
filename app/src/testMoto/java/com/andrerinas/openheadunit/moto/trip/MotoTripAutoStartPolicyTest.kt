@@ -147,6 +147,37 @@ class MotoTripAutoStartPolicyTest {
     }
 
     @Test
+    fun acceptsExactMaximumFixGapAndRestartsAfterOneMillisecondBeyondIt() {
+        val exactGapPolicy = MotoTripAutoStartPolicy()
+        for (elapsedMillis in listOf(1_000L, 3_500L, 6_000L, 8_500L)) {
+            assertEquals(
+                MotoTripAutoStartPolicy.Event.NONE,
+                exactGapPolicy.observe(18f, 5f, 0.5f, elapsedMillis * 1_000_000L)
+            )
+        }
+        assertEquals(
+            MotoTripAutoStartPolicy.Event.START,
+            exactGapPolicy.observe(18f, 5f, 0.5f, 11_000_000_000L)
+        )
+
+        val excessiveGapPolicy = MotoTripAutoStartPolicy()
+        assertEquals(
+            MotoTripAutoStartPolicy.Event.NONE,
+            excessiveGapPolicy.observe(18f, 5f, 0.5f, 1_000_000_000L)
+        )
+        for (elapsedMillis in listOf(3_501L, 6_001L, 8_501L, 11_001L)) {
+            assertEquals(
+                MotoTripAutoStartPolicy.Event.NONE,
+                excessiveGapPolicy.observe(18f, 5f, 0.5f, elapsedMillis * 1_000_000L)
+            )
+        }
+        assertEquals(
+            MotoTripAutoStartPolicy.Event.START,
+            excessiveGapPolicy.observe(18f, 5f, 0.5f, 13_501_000_000L)
+        )
+    }
+
+    @Test
     fun acceptsMaximumPlausibleSpeedAndRejectsAnythingHigher() {
         val maximumSpeedPolicy = MotoTripAutoStartPolicy()
         for (second in 1L..4L) {
