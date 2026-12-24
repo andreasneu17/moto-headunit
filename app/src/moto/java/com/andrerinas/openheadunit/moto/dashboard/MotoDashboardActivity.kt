@@ -900,11 +900,21 @@ class MotoDashboardActivity : AppCompatActivity() {
             manager.requestLocationUpdates(
                 LocationManager.GPS_PROVIDER, 1_000L, 0f, gpsListener, Looper.getMainLooper()
             )
+            // Mark the registration immediately. A provider-state query can fail independently
+            // after Android has already accepted the listener; treating that as registration
+            // failure would allow duplicate listeners on the next dashboard refresh.
             gpsListenerRegistered = true
-            gpsStatus.text = if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                "GPS · warte auf Fix"
-            } else {
-                "GPS am Gerät deaktiviert"
+            val providerEnabled = try {
+                manager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+            } catch (_: SecurityException) {
+                null
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+            gpsStatus.text = when (providerEnabled) {
+                true -> "GPS · warte auf Fix"
+                false -> "GPS am Gerät deaktiviert"
+                null -> "GPS · Providerstatus nicht verfügbar"
             }
         } catch (_: SecurityException) {
             gpsStatus.text = "GPS-Zugriff nicht verfügbar"
