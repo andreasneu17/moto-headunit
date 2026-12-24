@@ -74,6 +74,31 @@ class MotoTripLocationPolicyTest {
     }
 
     @Test
+    fun rejectsExtremeMalformedMonotonicTimestampsWithoutOverflow() {
+        assertFalse(
+            MotoTripLocationPolicy.isUsableFix(
+                accuracyMeters = 5f,
+                fixElapsedRealtimeNanos = Long.MIN_VALUE,
+                nowElapsedRealtimeNanos = 100_000_000_000L
+            )
+        )
+        assertFalse(
+            MotoTripLocationPolicy.isUsableFix(
+                accuracyMeters = 5f,
+                fixElapsedRealtimeNanos = Long.MAX_VALUE,
+                nowElapsedRealtimeNanos = 100_000_000_000L
+            )
+        )
+        assertFalse(
+            MotoTripLocationPolicy.isUsableFix(
+                accuracyMeters = 5f,
+                fixElapsedRealtimeNanos = 1L,
+                nowElapsedRealtimeNanos = Long.MAX_VALUE
+            )
+        )
+    }
+
+    @Test
     fun rejectsInvalidAccuracyAndMissingTimestamps() {
         val now = 100_000_000_000L
         assertFalse(MotoTripLocationPolicy.isUsableFix(Float.NaN, 99_000_000_000L, now))
