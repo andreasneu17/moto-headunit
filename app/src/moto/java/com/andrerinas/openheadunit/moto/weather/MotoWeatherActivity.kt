@@ -317,7 +317,7 @@ class MotoWeatherActivity : AppCompatActivity() {
                     speedLabel
                 )
                 val details = "🌡 " + temperatures.optDouble(i).toInt() + "°   ☔ " +
-                    probabilities.optInt(i) + "% (" + rainMm + " mm)\\n💨 " + windText
+                    probabilities.optInt(i) + "% (" + rainMm + " mm)\n💨 " + windText
                 row.addView(label(details, 14f, Color.rgb(220, 229, 239)),
                     LinearLayout.LayoutParams(0, -2, 1f))
                 content.addView(row, LinearLayout.LayoutParams(-1, dp(66)).apply { bottomMargin = dp(7) })
