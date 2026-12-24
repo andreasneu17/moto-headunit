@@ -6,4 +6,16 @@ internal object MotoWeatherCachePolicy {
         if (savedAtMillis <= 0L || nowMillis < savedAtMillis || ttlMillis <= 0L) return false
         return nowMillis - savedAtMillis < ttlMillis
     }
+
+    /** Validates monotonic location timestamps without allowing subtraction overflow. */
+    fun isRecentLocationFix(
+        fixElapsedNanos: Long,
+        nowElapsedNanos: Long,
+        maxAgeNanos: Long
+    ): Boolean {
+        if (fixElapsedNanos <= 0L || nowElapsedNanos <= 0L ||
+            maxAgeNanos <= 0L || fixElapsedNanos > nowElapsedNanos
+        ) return false
+        return nowElapsedNanos - fixElapsedNanos <= maxAgeNanos
+    }
 }
