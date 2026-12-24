@@ -96,6 +96,11 @@ class MotoWeatherActivity : AppCompatActivity() {
                 }
                 val payload = try { connection.inputStream.bufferedReader().use { it.readText() } }
                     finally { connection.disconnect() }
+                // A request may outlive Activity teardown when blocking network I/O ignores
+                // interruption. Do not let that stale response overwrite the location cache.
+                if (isFinishing || isDestroyed || Thread.currentThread().isInterrupted) {
+                    return@execute
+                }
                 prefs.edit().putString("payload", payload).putString("coords", "$lat,$lon")
                     .putLong("saved_at", System.currentTimeMillis()).apply()
                 runOnUiThread {
