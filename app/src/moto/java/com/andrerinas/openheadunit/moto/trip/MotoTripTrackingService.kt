@@ -47,6 +47,7 @@ class MotoTripTrackingService : Service(), LocationListener {
                     return
                 }
                 MotoTripStore.checkpoint(this@MotoTripTrackingService)
+                updateTrackingNotification()
                 if (!updatesRegistered) ensureLocationUpdates()
                 if (MotoTripStore.snapshot(this@MotoTripTrackingService).isRunning) {
                     checkpointHandler.postDelayed(this, CHECKPOINT_INTERVAL_MS)
@@ -316,16 +317,7 @@ class MotoTripTrackingService : Service(), LocationListener {
     }
 
     private fun startTrackingNotification() {
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_moto_trip_notification)
-            .setContentTitle("Moto headUnit · Fahrtaufzeichnung")
-            .setContentText("GPS-Fahrtmessung läuft")
-            .setCategory(NotificationCompat.CATEGORY_SERVICE)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .build()
-
+        val notification = buildTrackingNotification()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 NOTIFICATION_ID,
@@ -335,6 +327,36 @@ class MotoTripTrackingService : Service(), LocationListener {
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
+    }
+
+    /** Refresh the persistent notification with the latest persisted trip counters. */
+    private fun updateTrackingNotification() {
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        manager.notify(NOTIFICATION_ID, buildTrackingNotification())
+    }
+
+    private fun buildTrackingNotification(): android.app.Notification {
+        val snapshot = MotoTripStore.snapshot(this)
+        val distanceKm = snapshot.distanceMeters / 1_000.0
+        val totalSeconds = (snapshot.elapsedMillis / 1_000L).coerceAtLeast(0L)
+        val hours = totalSeconds / 3_600L
+        val minutes = (totalSeconds % 3_600L) / 60L
+        val content = String.format(
+            java.util.Locale.getDefault(),
+            "%.1f km · %02d:%02d",
+            distanceKm,
+            hours,
+            minutes
+        )
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_moto_trip_notification)
+            .setContentTitle("Moto headUnit · Fahrtaufzeichnung")
+            .setContentText(content)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
     }
 
     private fun createNotificationChannel() {
