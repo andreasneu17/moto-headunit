@@ -66,7 +66,7 @@ open_dashboard_button() {
 open_dashboard_button "MUSIKPLAYER" "MotoMediaPlayerActivity" music 90 432
 timeout 30s adb shell input keyevent 4
 sleep 2
-open_dashboard_button "INTERNET RADIO" "MotoRadioActivity" radio 230 432
+open_dashboard_button "INTERNET RADIO" "MotoRadioActivity" radio 160 432
 
 echo "Collecting process list" | tee -a smoke/progress.txt
 timeout 30s adb shell ps > smoke/processes.txt
