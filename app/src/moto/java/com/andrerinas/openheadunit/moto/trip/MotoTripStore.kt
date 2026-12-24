@@ -79,11 +79,13 @@ internal object MotoTripStore {
             nowElapsedMillis = now,
             isRunning = running
         )
-        val gpsProviderEnabled = prefs.getBoolean(KEY_GPS_PROVIDER_ENABLED, false)
+        // GPS cannot be considered active while the trip itself is paused, even if a stale
+        // persisted provider flag survived an interrupted service teardown.
+        val gpsProviderEnabled = running && prefs.getBoolean(KEY_GPS_PROVIDER_ENABLED, false)
         val speedTime = prefs.getLong(KEY_SPEED_UPDATED_ELAPSED_MS, 0L)
         // A live speed is meaningful only during an active recording with GPS enabled.
         // Fail closed if persisted state is inconsistent (for example after interrupted teardown).
-        val speed = if (running && gpsProviderEnabled && speedTime > 0L &&
+        val speed = if (gpsProviderEnabled && speedTime > 0L &&
             now >= speedTime && now - speedTime <= SPEED_STALE_AFTER_MS
         ) {
             prefs.getInt(KEY_SPEED_KMH, -1).takeIf { it >= 0 }
