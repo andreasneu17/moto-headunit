@@ -426,7 +426,10 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 tracks = result.tracks
                 trackList.removeAllViews()
                 if (tracks.isEmpty()) {
-                    pendingTrackMediaId = null
+                    // A successful empty scan proves the requested track is no longer present.
+                    // Keep the pending ID after provider/permission errors so a later retry can
+                    // still resolve the rider's selection.
+                    if (result.error == null) pendingTrackMediaId = null
                     // A valid but empty new folder is an intentional new library selection.
                     // Clear the previous queue only after the scan succeeded; a permission or
                     // provider error must not destroy music that is already queued/playing.
