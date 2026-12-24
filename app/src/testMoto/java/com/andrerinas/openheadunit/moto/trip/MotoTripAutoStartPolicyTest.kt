@@ -68,11 +68,14 @@ class MotoTripAutoStartPolicyTest {
         val policy = MotoTripAutoStartPolicy()
         for (second in 1L..4L) observe(policy, 18f, second)
         assertEquals(MotoTripAutoStartPolicy.Event.START, observe(policy, 18f, 5))
-        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 6))
-        assertEquals(
-            MotoTripAutoStartPolicy.Event.STOP_CONFIRMED,
-            observe(policy, 0f, 36)
-        )
+        for (second in 6L..36L) {
+            val event = observe(policy, 0f, second)
+            if (second < 36L) {
+                assertEquals(MotoTripAutoStartPolicy.Event.NONE, event)
+            } else {
+                assertEquals(MotoTripAutoStartPolicy.Event.STOP_CONFIRMED, event)
+            }
+        }
         assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 37))
         for (second in 39L..42L) {
             assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 18f, second))
@@ -87,10 +90,15 @@ class MotoTripAutoStartPolicyTest {
         assertEquals(MotoTripAutoStartPolicy.Event.START, observe(policy, 18f, 5))
         assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 6))
         assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 7))
-        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 40))
-        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 41))
-        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 70))
-        assertEquals(MotoTripAutoStartPolicy.Event.STOP_CONFIRMED, observe(policy, 0f, 71))
+        for (second in 40L..70L) {
+            val event = observe(policy, 0f, second)
+            if (second < 70L) {
+                assertEquals(MotoTripAutoStartPolicy.Event.NONE, event)
+            } else {
+                assertEquals(MotoTripAutoStartPolicy.Event.STOP_CONFIRMED, event)
+            }
+        }
+        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 71))
     }
 
     @Test
