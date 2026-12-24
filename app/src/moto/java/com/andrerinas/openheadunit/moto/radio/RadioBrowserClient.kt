@@ -332,8 +332,12 @@ internal object RadioBrowserClient {
                 discovered.addAll(lookup.get(DNS_LOOKUP_TIMEOUT_MS, TimeUnit.MILLISECONDS))
             } catch (_: java.util.concurrent.TimeoutException) {
                 lookup.cancel(true)
+                // Remove a timed-out lookup that never left the queue; otherwise a stuck DNS
+                // worker could leave a cancelled task occupying the only waiting slot.
+                dnsExecutor.purge()
             } catch (interrupted: InterruptedException) {
                 lookup.cancel(true)
+                dnsExecutor.purge()
                 Thread.currentThread().interrupt()
                 throw InterruptedIOException("Radio Browser mirror discovery interrupted").apply {
                     initCause(interrupted)
