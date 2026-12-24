@@ -68,9 +68,13 @@ class DummyVpnService : VpnService() {
             }
 
             val previous = vpnInterface
+            // establish() may return null when VPN consent is no longer valid. Do not treat that
+            // as an established tunnel or discard the previous descriptor in that case.
+            val established = builder.establish()
+                ?: throw IllegalStateException("VPN interface establishment returned null")
             // establish() replaces the active interface, so build the new one before closing the
             // old descriptor.
-            vpnInterface = builder.establish()
+            vpnInterface = established
             establishedExcludingSelf = excludeSelf
             previous?.close()
             AppLog.i("DummyVpnService: tun established (excludeSelf=$excludeSelf)")
