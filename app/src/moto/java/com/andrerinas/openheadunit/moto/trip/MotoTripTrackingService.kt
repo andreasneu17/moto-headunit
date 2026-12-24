@@ -185,7 +185,8 @@ class MotoTripTrackingService : Service(), LocationListener {
     override fun onProviderEnabled(provider: String) {
         if (provider != LocationManager.GPS_PROVIDER) return
         previousAcceptedLocation = null
-        fixOrderingPolicy.reset()
+        // Discard any queued fix from before the provider became available.
+        fixOrderingPolicy.reset(android.os.SystemClock.elapsedRealtimeNanos())
         MotoTripStore.invalidateGpsSpeed(this)
         // Provider callbacks may already be queued when pause removes location updates.
         // Do not let a late callback resurrect the active GPS indicator for an idle trip.
@@ -200,7 +201,9 @@ class MotoTripTrackingService : Service(), LocationListener {
     override fun onProviderDisabled(provider: String) {
         if (provider != LocationManager.GPS_PROVIDER) return
         previousAcceptedLocation = null
-        fixOrderingPolicy.reset()
+        // A provider transition starts a new fix epoch; queued callbacks from the old state
+        // must not restore a stale speed or become the next distance anchor.
+        fixOrderingPolicy.reset(android.os.SystemClock.elapsedRealtimeNanos())
         // A provider transition invalidates the last fix immediately; do not show a stale
         // speed while the dashboard waits for the GPS receiver to produce a fresh sample.
         MotoTripStore.invalidateGpsSpeed(this)
