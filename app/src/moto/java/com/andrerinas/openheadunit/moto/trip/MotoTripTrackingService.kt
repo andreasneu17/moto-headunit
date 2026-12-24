@@ -45,7 +45,7 @@ class MotoTripTrackingService : Service(), LocationListener {
             } else {
                 stopLocationUpdates()
                 stopForeground(true)
-                stopSelf()
+                stopSelf(latestStartId)
             }
         }
     }
@@ -159,7 +159,7 @@ class MotoTripTrackingService : Service(), LocationListener {
         if (!hasLocationPermission()) {
             MotoTripStore.pause(this)
             stopForeground(true)
-            stopSelf()
+            stopSelf(latestStartId)
             return
         }
         MotoTripStore.start(this)
@@ -186,14 +186,14 @@ class MotoTripTrackingService : Service(), LocationListener {
         ) {
             MotoTripStore.pause(this)
             stopForeground(true)
-            stopSelf()
+            stopSelf(latestStartId)
             return
         }
 
         val manager = getSystemService(LOCATION_SERVICE) as? LocationManager ?: run {
             MotoTripStore.pause(this)
             stopForeground(true)
-            stopSelf()
+            stopSelf(latestStartId)
             return
         }
         locationManager = manager
@@ -218,7 +218,7 @@ class MotoTripTrackingService : Service(), LocationListener {
         } catch (_: SecurityException) {
             MotoTripStore.pause(this)
             stopForeground(true)
-            stopSelf()
+            stopSelf(latestStartId)
         } catch (_: IllegalArgumentException) {
             previousAcceptedLocation = null
         }
