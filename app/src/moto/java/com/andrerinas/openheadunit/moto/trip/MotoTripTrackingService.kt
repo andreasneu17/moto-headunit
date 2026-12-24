@@ -59,7 +59,7 @@ class MotoTripTrackingService : Service(), LocationListener {
         val wasRunning = MotoTripStore.snapshot(this).isRunning
 
         when (action) {
-            ACTION_PAUSE -> pauseTracking()
+            ACTION_PAUSE -> pauseTracking(startId)
             ACTION_RESET -> {
                 MotoTripStore.reset(this)
                 previousAcceptedLocation = null
@@ -166,13 +166,14 @@ class MotoTripTrackingService : Service(), LocationListener {
         startCheckpoints()
     }
 
-    private fun pauseTracking() {
+    private fun pauseTracking(startId: Int) {
         MotoTripStore.pause(this)
         checkpointHandler.removeCallbacks(checkpointRunnable)
         previousAcceptedLocation = null
         stopLocationUpdates()
         stopForeground(true)
-        stopSelf()
+        // Stop only this start request: a newer ACTION_START may already have arrived.
+        stopSelf(startId)
     }
 
     @SuppressLint("MissingPermission")
