@@ -152,10 +152,18 @@ class MotoWeatherActivity : AppCompatActivity() {
                 throw IOException("Weather response has incomplete hourly data: $key")
             }
             if (key == "time") {
+                var previousTime: java.time.LocalDateTime? = null
                 for (index in 0 until values.length()) {
-                    if (values.optString(index).isBlank()) {
-                        throw IOException("Weather response contains an empty forecast time")
+                    val rawTime = values.optString(index)
+                    val parsedTime = try {
+                        java.time.LocalDateTime.parse(rawTime, DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+                    } catch (_: Exception) {
+                        throw IOException("Weather response contains an invalid forecast time")
                     }
+                    if (previousTime != null && !parsedTime.isAfter(previousTime)) {
+                        throw IOException("Weather response forecast times are not strictly increasing")
+                    }
+                    previousTime = parsedTime
                 }
             } else {
                 for (index in 0 until values.length()) {
