@@ -192,8 +192,9 @@ class MotoWeatherActivity : AppCompatActivity() {
                     val inExpectedRange = when (key) {
                         "temperature_2m" -> measurement in -100.0..70.0
                         "precipitation_probability" -> measurement in 0.0..100.0
-                        "precipitation", "wind_speed_10m", "wind_gusts_10m" ->
-                            measurement >= 0.0
+                        "precipitation" -> measurement in 0.0..500.0
+                        "wind_speed_10m" -> measurement in 0.0..400.0
+                        "wind_gusts_10m" -> measurement in 0.0..500.0
                         else -> false
                     }
                     if (!measurement.isFinite() || !inExpectedRange) {
