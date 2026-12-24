@@ -157,6 +157,14 @@ internal object MotoTripStore {
     }
 
     @Synchronized
+    fun invalidateGpsSpeed(context: Context) {
+        // A rejected fix must not leave the previous reading visible as if it were current.
+        preferences(context).edit()
+            .putLong(KEY_SPEED_UPDATED_ELAPSED_MS, 0L)
+            .apply()
+    }
+
+    @Synchronized
     fun recordLocation(context: Context, location: Location, previous: Location?) {
         val prefs = preferences(context)
         val speedAccuracy = if (
