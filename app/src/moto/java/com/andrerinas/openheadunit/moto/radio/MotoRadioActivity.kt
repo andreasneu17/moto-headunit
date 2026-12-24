@@ -64,8 +64,11 @@ class MotoRadioActivity : AppCompatActivity() {
     private val autoRefresh = object : Runnable {
         override fun run() {
             if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED) &&
-                !showingFavorites
+                !showingFavorites && !stationLoadInProgress
             ) {
+                // A slow mobile connection must be allowed to finish the current request.
+                // Starting another refresh would cancel it through RadioBrowserClient's
+                // single-active-search policy and could prevent results from ever arriving.
                 showAllStations()
             }
             refreshHandler.postDelayed(this, AUTO_REFRESH_INTERVAL_MS)
