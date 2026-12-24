@@ -139,7 +139,7 @@ class MotoWeatherActivity : AppCompatActivity() {
         }
         worker.execute {
             try {
-                val url = URL("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m&forecast_days=2&timezone=auto&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm")
+                val url = URL("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m&forecast_days=2&timezone=auto&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm&timeformat=unixtime")
                 val connection = (url.openConnection() as HttpURLConnection).apply {
                     connectTimeout = 10_000; readTimeout = 12_000; requestMethod = "GET"
                 }
@@ -197,18 +197,15 @@ class MotoWeatherActivity : AppCompatActivity() {
                 throw IOException("Weather response has incomplete hourly data: $key")
             }
             if (key == "time") {
-                var previousTime: java.time.LocalDateTime? = null
+                var previousTime: Long? = null
                 for (index in 0 until values.length()) {
-                    val rawTime = values.optString(index)
-                    val parsedTime = try {
-                        java.time.LocalDateTime.parse(rawTime, DateTimeFormatter.ISO_LOCAL_DATE_TIME)
-                    } catch (_: Exception) {
-                        throw IOException("Weather response contains an invalid forecast time")
+                    val timestamp = values.optLong(index, Long.MIN_VALUE)
+                    if (timestamp <= 0L ||
+                        (previousTime != null && timestamp <= previousTime)
+                    ) {
+                        throw IOException("Weather response contains invalid or unordered forecast timestamps")
                     }
-                    if (previousTime != null && !parsedTime.isAfter(previousTime)) {
-                        throw IOException("Weather response forecast times are not strictly increasing")
-                    }
-                    previousTime = parsedTime
+                    previousTime = timestamp
                 }
             } else {
                 for (index in 0 until values.length()) {
@@ -276,11 +273,13 @@ class MotoWeatherActivity : AppCompatActivity() {
                 times.length(), temperatures.length(), probabilities.length(),
                 rain.length(), wind.length(), gusts.length()
             )
-            val now = ZonedDateTime.now(forecastZone)
-                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm", Locale.US))
+            // Unix timestamps remain unambiguous across daylight-saving transitions.
+            // Convert each one with the forecast's IANA zone for the rider-facing local time.
+            val nowEpochSeconds = java.time.Instant.now().epochSecond
             val start = (0 until forecastCount).firstOrNull {
-                times.optString(it) >= now
+                times.optLong(it, Long.MIN_VALUE) >= nowEpochSeconds
             } ?: forecastCount
+            val hourFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
             if (forecastCount == 0) {
                 status.text = "Keine vollständigen Vorhersagedaten verfügbar."
             } else if (start >= forecastCount) {
@@ -288,7 +287,9 @@ class MotoWeatherActivity : AppCompatActivity() {
             }
             val end = minOf(forecastCount, start + 18)
             for (i in start until end) {
-                val time = times.optString(i).substringAfter('T')
+                val time = java.time.Instant.ofEpochSecond(times.getLong(i))
+                    .atZone(forecastZone)
+                    .format(hourFormatter)
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                     background = GradientDrawable().apply {
