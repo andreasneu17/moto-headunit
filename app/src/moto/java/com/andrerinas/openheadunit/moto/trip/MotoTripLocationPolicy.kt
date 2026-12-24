@@ -34,3 +34,28 @@ internal object MotoTripLocationPolicy {
         }
     }
 }
+
+
+/**
+ * Maintains the newest GPS callback timestamp independently from fix quality.
+ *
+ * A newer unusable fix still advances the watermark, so a delayed older callback cannot
+ * move the stream backwards after the distance baseline has been invalidated.
+ */
+internal class MotoTripFixOrderingPolicy {
+    private var lastSeenElapsedRealtimeNanos: Long = 0L
+
+    fun accept(candidateElapsedRealtimeNanos: Long): Boolean {
+        if (!MotoTripLocationPolicy.isNewerThan(
+                candidateElapsedRealtimeNanos,
+                lastSeenElapsedRealtimeNanos
+            )
+        ) return false
+        lastSeenElapsedRealtimeNanos = candidateElapsedRealtimeNanos
+        return true
+    }
+
+    fun reset() {
+        lastSeenElapsedRealtimeNanos = 0L
+    }
+}

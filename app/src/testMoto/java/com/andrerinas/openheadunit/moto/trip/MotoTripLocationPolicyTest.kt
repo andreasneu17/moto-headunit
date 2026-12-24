@@ -13,6 +13,26 @@ class MotoTripLocationPolicyTest {
         assertFalse(MotoTripLocationPolicy.isNewerThan(99L, 100L))
     }
 
+
+    @Test
+    fun newerInvalidFixStillAdvancesOrderingWatermark() {
+        val ordering = MotoTripFixOrderingPolicy()
+        assertTrue(ordering.accept(100L))
+        // Quality is checked separately by the service; even an unusable newer fix is ordered.
+        assertTrue(ordering.accept(120L))
+        assertFalse(ordering.accept(110L))
+        assertFalse(ordering.accept(120L))
+        assertTrue(ordering.accept(121L))
+    }
+
+    @Test
+    fun resetAllowsFreshProviderTimestampSequence() {
+        val ordering = MotoTripFixOrderingPolicy()
+        assertTrue(ordering.accept(500L))
+        ordering.reset()
+        assertTrue(ordering.accept(1L))
+    }
+
     @Test
     fun acceptsAccurateFreshFixAtAgeBoundary() {
         assertTrue(
