@@ -1,0 +1,160 @@
+package com.andrerinas.openheadunit.moto.weather
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+import java.util.concurrent.Executors
+
+/** Hourly motorcycle weather view. Open-Meteo attribution is visible in-app. */
+class MotoWeatherActivity : AppCompatActivity() {
+    private val worker = Executors.newSingleThreadExecutor()
+    private lateinit var content: LinearLayout
+    private lateinit var status: TextView
+    private val prefs by lazy { getSharedPreferences("moto_weather_cache", MODE_PRIVATE) }
+
+    private val permissionRequest =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) loadWeather() else status.text = "Standortfreigabe wird für die Wetterprognose benötigt."
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = Color.rgb(10, 15, 23)
+        window.navigationBarColor = Color.rgb(10, 15, 23)
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+            setBackgroundColor(Color.rgb(10, 15, 23))
+        }
+        content.addView(label("WETTER · STUNDENPROGNOSE", 22f, Color.WHITE, true),
+            LinearLayout.LayoutParams(-1, dp(58)))
+        status = label("Wetterdaten werden geladen …", 15f, Color.LTGRAY)
+        content.addView(status, LinearLayout.LayoutParams(-1, dp(54)))
+        val scroll = ScrollView(this).apply { isFillViewport = true; addView(content) }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(10, 15, 23))
+            addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+            addView(button("ZURÜCK ZUM COCKPIT") { finish() },
+                LinearLayout.LayoutParams(-1, dp(76)).apply { topMargin = dp(8) })
+        }
+        setContentView(root)
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        ) loadWeather() else permissionRequest.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+    }
+
+    private fun loadWeather() {
+        val manager = getSystemService(LOCATION_SERVICE) as? android.location.LocationManager
+        val location = try {
+            manager?.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
+                ?: manager?.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
+        } catch (_: SecurityException) { null }
+        if (location == null) {
+            status.text = "Noch keine GPS-Position verfügbar. Bitte im Freien kurz auf GPS-Fix warten und erneut öffnen."
+            return
+        }
+        val lat = String.format(Locale.US, "%.2f", location.latitude)
+        val lon = String.format(Locale.US, "%.2f", location.longitude)
+        val cached = prefs.getString("payload", null)
+        val cachedAt = prefs.getLong("saved_at", 0L)
+        if (cached != null && prefs.getString("coords", "") == "$lat,$lon" &&
+            System.currentTimeMillis() - cachedAt < CACHE_TTL_MS
+        ) renderForecast(cached, "Aktualisiert: " + android.text.format.DateFormat.format("HH:mm", cachedAt))
+        else status.text = "Prognose für deine aktuelle Position wird abgerufen …"
+        worker.execute {
+            try {
+                val url = URL("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m&forecast_days=2&timezone=auto")
+                val connection = (url.openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10_000; readTimeout = 12_000; requestMethod = "GET"
+                }
+                val payload = try { connection.inputStream.bufferedReader().use { it.readText() } }
+                    finally { connection.disconnect() }
+                prefs.edit().putString("payload", payload).putString("coords", "$lat,$lon")
+                    .putLong("saved_at", System.currentTimeMillis()).apply()
+                runOnUiThread { renderForecast(payload, "Gerade aktualisiert · Standortgenauigkeit abhängig vom GPS") }
+            } catch (_: Exception) {
+                runOnUiThread {
+                    if (cached == null) status.text = "Wetter momentan nicht erreichbar. Bitte Verbindung prüfen."
+                    else status.text = "Offline · zeige gespeicherte Prognose."
+                }
+            }
+        }
+    }
+
+    private fun renderForecast(payload: String, message: String) {
+        try {
+            val hourly = JSONObject(payload).getJSONObject("hourly")
+            val times = hourly.getJSONArray("time")
+            val temperatures = hourly.getJSONArray("temperature_2m")
+            val probabilities = hourly.getJSONArray("precipitation_probability")
+            val rain = hourly.getJSONArray("precipitation")
+            val wind = hourly.getJSONArray("wind_speed_10m")
+            val gusts = hourly.getJSONArray("wind_gusts_10m")
+            content.removeViews(2, (content.childCount - 2).coerceAtLeast(0))
+            status.text = message
+            val now = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US).format(java.util.Date())
+            var start = 0
+            for (i in 0 until times.length()) if (times.optString(i) >= now) { start = i; break }
+            val end = minOf(times.length(), start + 18)
+            for (i in start until end) {
+                val time = times.optString(i).substringAfter('T')
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                    background = GradientDrawable().apply {
+                        setColor(Color.rgb(24, 34, 47)); cornerRadius = dp(12).toFloat()
+                    }
+                    setPadding(dp(12), dp(8), dp(12), dp(8))
+                }
+                row.addView(label(time, 16f, Color.WHITE, true), LinearLayout.LayoutParams(dp(54), dp(48)))
+                val rainMm = String.format(Locale.getDefault(), "%.1f", rain.optDouble(i))
+                val details = "🌡 " + temperatures.optDouble(i).toInt() + "°   ☔ " +
+                    probabilities.optInt(i) + "% (" + rainMm + " mm)\n💨 " +
+                    wind.optDouble(i).toInt() + " km/h · Böen " + gusts.optDouble(i).toInt() + " km/h"
+                row.addView(label(details, 14f, Color.rgb(220, 229, 239)),
+                    LinearLayout.LayoutParams(0, -2, 1f))
+                content.addView(row, LinearLayout.LayoutParams(-1, dp(66)).apply { bottomMargin = dp(7) })
+            }
+            content.addView(label("Wetterdaten: Open-Meteo", 13f, Color.LTGRAY), LinearLayout.LayoutParams(-1, dp(36)))
+            content.getChildAt(content.childCount - 1).setOnClickListener {
+                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://open-meteo.com/")))
+            }
+        } catch (_: Exception) { status.text = "Wetterdaten konnten nicht gelesen werden." }
+    }
+
+    private fun button(value: String, action: () -> Unit) = label(value, 18f, Color.WHITE, true).apply {
+        gravity = Gravity.CENTER
+        background = GradientDrawable().apply {
+            setColor(Color.rgb(25, 115, 190)); cornerRadius = dp(16).toFloat()
+        }
+        minHeight = dp(72); isClickable = true; isFocusable = true
+        setOnClickListener { action() }
+    }
+
+    private fun label(value: String, size: Float, color: Int, bold: Boolean = false) =
+        TextView(this).apply {
+            text = value; textSize = size; setTextColor(color); gravity = Gravity.CENTER_VERTICAL
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(5), 0, dp(5), 0)
+        }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+    override fun onDestroy() { worker.shutdownNow(); super.onDestroy() }
+
+    companion object { private const val CACHE_TTL_MS = 30L * 60L * 1000L }
+}
