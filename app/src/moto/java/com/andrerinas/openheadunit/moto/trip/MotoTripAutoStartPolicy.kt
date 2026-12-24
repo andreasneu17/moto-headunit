@@ -14,6 +14,7 @@ internal class MotoTripAutoStartPolicy {
     private var movingSinceMillis = 0L
     private var previousMovingFixMillis = 0L
     private var stationarySinceMillis = 0L
+    private var previousStationaryFixMillis = 0L
     private var stopReported = false
     private var started = false
     private var hasMovedSinceReset = false
@@ -36,6 +37,7 @@ internal class MotoTripAutoStartPolicy {
         if (!valid) {
             resetMovingCandidate()
             stationarySinceMillis = 0L
+            previousStationaryFixMillis = 0L
             stopReported = false
             return Event.NONE
         }
@@ -43,10 +45,15 @@ internal class MotoTripAutoStartPolicy {
         val speed = speedKmh!!
         if (speed <= STOPPED_SPEED_KMH) {
             resetMovingCandidate()
-            if (stationarySinceMillis == 0L || fixMillis < stationarySinceMillis) {
+            if (stationarySinceMillis == 0L ||
+                fixMillis <= previousStationaryFixMillis ||
+                fixMillis - previousStationaryFixMillis > MAX_FIX_GAP_MS
+            ) {
+                // A long gap cannot prove that the rider stayed stopped throughout it.
                 stationarySinceMillis = fixMillis
                 stopReported = false
             }
+            previousStationaryFixMillis = fixMillis
             if (hasMovedSinceReset && !stopReported &&
                 fixMillis - stationarySinceMillis >= STOP_CONFIRMATION_MS
             ) {
@@ -58,6 +65,7 @@ internal class MotoTripAutoStartPolicy {
         }
 
         stationarySinceMillis = 0L
+        previousStationaryFixMillis = 0L
         stopReported = false
         if (speed < START_SPEED_KMH) {
             resetMovingCandidate()
@@ -91,6 +99,7 @@ internal class MotoTripAutoStartPolicy {
         movingSinceMillis = 0L
         previousMovingFixMillis = 0L
         stationarySinceMillis = 0L
+        previousStationaryFixMillis = 0L
         stopReported = false
         started = false
         hasMovedSinceReset = false
