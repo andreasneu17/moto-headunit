@@ -214,9 +214,9 @@ internal object RadioBrowserClient {
                 trimSearchCache(prefs)
                 return SearchResult(stations, false, server)
             } catch (error: Exception) {
-                if (cancellation.isCancelled) {
-                    return SearchResult(emptyList(), false, null, "Radio Browser search cancelled")
-                }
+                // Do not turn executor shutdown/thread interruption into a mirror failure:
+                // that would continue retrying and could even fall back to stale cache.
+                cancellation.throwIfCancelled()
                 lastError = error.message
             }
         }
