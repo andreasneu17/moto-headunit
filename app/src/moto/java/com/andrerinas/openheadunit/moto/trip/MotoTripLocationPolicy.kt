@@ -11,6 +11,10 @@ internal object MotoTripLocationPolicy {
     private const val MAX_FIX_AGE_NANOS = 15_000_000_000L
     private const val MAX_FUTURE_OFFSET_NANOS = 1_000_000_000L
 
+    /** Reject callbacks that arrive older than the last accepted monotonic GPS fix. */
+    fun isNewerThan(candidateElapsedRealtimeNanos: Long, previousElapsedRealtimeNanos: Long): Boolean =
+        candidateElapsedRealtimeNanos > previousElapsedRealtimeNanos
+
     fun isUsableFix(
         accuracyMeters: Float,
         fixElapsedRealtimeNanos: Long,
