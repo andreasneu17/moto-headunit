@@ -53,6 +53,9 @@ internal object MotoTripStore {
                 .putLong(KEY_STARTED_ELAPSED_MS, 0L)
                 .putLong(KEY_SPEED_UPDATED_ELAPSED_MS, 0L)
                 .putBoolean(KEY_GPS_PROVIDER_ENABLED, false)
+                // Rebase the marker so subsequent snapshots do not repeat reboot recovery.
+                .putLong(KEY_BOOT_COUNT, currentBootCount(context))
+                .putLong(KEY_BOOT_EPOCH_MS, currentBootEpoch())
                 .apply()
             running = false
         }
