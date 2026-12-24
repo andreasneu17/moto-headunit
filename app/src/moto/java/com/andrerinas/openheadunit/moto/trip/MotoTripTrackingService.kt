@@ -189,6 +189,7 @@ class MotoTripTrackingService : Service(), LocationListener {
             return
         }
         MotoTripStore.setGpsProviderEnabled(this, true)
+        updateTrackingNotification()
     }
 
     override fun onProviderDisabled(provider: String) {
@@ -199,6 +200,7 @@ class MotoTripTrackingService : Service(), LocationListener {
         // speed while the dashboard waits for the GPS receiver to produce a fresh sample.
         MotoTripStore.invalidateGpsSpeed(this)
         MotoTripStore.setGpsProviderEnabled(this, false)
+        if (MotoTripStore.snapshot(this).isRunning) updateTrackingNotification()
     }
 
     override fun onDestroy() {
@@ -355,7 +357,11 @@ class MotoTripTrackingService : Service(), LocationListener {
         val totalSeconds = (snapshot.elapsedMillis / 1_000L).coerceAtLeast(0L)
         val hours = totalSeconds / 3_600L
         val minutes = (totalSeconds % 3_600L) / 60L
-        val speedText = snapshot.speedKmh?.let { "$it km/h" } ?: "GPS wartet"
+        val speedText = when {
+            !snapshot.gpsProviderEnabled -> "GPS aus"
+            snapshot.speedKmh != null -> "${snapshot.speedKmh} km/h"
+            else -> "GPS wartet"
+        }
         val content = String.format(
             java.util.Locale.getDefault(),
             "%.1f km · %02d:%02d · %s",
