@@ -883,12 +883,14 @@ class MotoHeadsetActivity : AppCompatActivity() {
         if (!MotoHeadsetConnectionPolicy.supportsDirectDeviceConnection(Build.VERSION.SDK_INT) ||
             connectionRequestInFlight
         ) return
-        val connected = try {
+        // Do not interpret an unavailable Bluetooth state as disconnected: automatic
+        // reconnect must fail closed rather than risk a duplicate connect request.
+        val isConnected = try {
             BluetoothHelper.deviceConnectionState(device)
         } catch (_: Exception) {
             null
-        }
-        if (connected == true) return
+        } ?: return
+        if (isConnected) return
         val now = SystemClock.elapsedRealtime()
         val previous = preferences.getLong(KEY_LAST_AUTO_ATTEMPT, lastAutoConnectAttemptAt)
         if (!MotoHeadsetConnectionPolicy.shouldAttemptAutoReconnect(
@@ -896,7 +898,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
                 enabled = preferences.getBoolean(KEY_AUTO_RECONNECT, false),
                 hasConnectPermission = hasConnectPermission(),
                 isAssociated = true,
-                isConnected = connected == true,
+                isConnected = isConnected,
                 nowElapsedMillis = now,
                 lastAttemptElapsedMillis = previous
             )
