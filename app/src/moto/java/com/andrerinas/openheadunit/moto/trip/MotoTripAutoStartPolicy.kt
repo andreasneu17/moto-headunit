@@ -16,6 +16,7 @@ internal class MotoTripAutoStartPolicy {
     private var stationarySinceMillis = 0L
     private var stopReported = false
     private var started = false
+    private var hasMovedSinceReset = false
 
     fun observe(
         speedKmh: Float?,
@@ -45,7 +46,9 @@ internal class MotoTripAutoStartPolicy {
                 stationarySinceMillis = fixMillis
                 stopReported = false
             }
-            if (!stopReported && fixMillis - stationarySinceMillis >= STOP_CONFIRMATION_MS) {
+            if (hasMovedSinceReset && !stopReported &&
+                fixMillis - stationarySinceMillis >= STOP_CONFIRMATION_MS
+            ) {
                 stopReported = true
                 started = false
                 return Event.STOP_CONFIRMED
@@ -60,6 +63,7 @@ internal class MotoTripAutoStartPolicy {
             return Event.NONE
         }
 
+        hasMovedSinceReset = true
         if (started) return Event.NONE
         if (previousMovingFixMillis == 0L ||
             fixMillis <= previousMovingFixMillis ||
@@ -88,6 +92,7 @@ internal class MotoTripAutoStartPolicy {
         stationarySinceMillis = 0L
         stopReported = false
         started = false
+        hasMovedSinceReset = false
     }
 
     private fun resetMovingCandidate() {
