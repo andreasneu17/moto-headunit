@@ -34,6 +34,17 @@ class MotoTripLocationPolicyTest {
     }
 
     @Test
+    fun resetBarrierRejectsCallbacksQueuedBeforeTripReset() {
+        val ordering = MotoTripFixOrderingPolicy()
+        ordering.accept(500L)
+        ordering.reset(minimumElapsedRealtimeNanos = 1_000L)
+
+        assertFalse(ordering.accept(999L))
+        assertFalse(ordering.accept(1_000L))
+        assertTrue(ordering.accept(1_001L))
+    }
+
+    @Test
     fun acceptsAccurateFreshFixAtAgeBoundary() {
         assertTrue(
             MotoTripLocationPolicy.isUsableFix(
