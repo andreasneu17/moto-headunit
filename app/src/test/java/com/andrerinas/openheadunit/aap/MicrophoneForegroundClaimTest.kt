@@ -80,8 +80,7 @@ class MicrophoneForegroundClaimTest {
                 assertEquals(android.app.Service.START_STICKY, service.onStartCommand(command, 0, 1))
             }
             val demote = AapService::class.java.getDeclaredMethod("demoteAfterMicrophone").apply { isAccessible = true }
-            val baseMask = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+            val baseMask = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
             val capturing = baseMask or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
 
             setSdk(28)
@@ -216,7 +215,7 @@ class MicrophoneForegroundClaimTest {
 
             for (sdkInt in listOf(28, 29, 34, 35, 36)) {
                 setSdk(sdkInt)
-                val baseMask = ForegroundServiceTypePolicy.baseTypeMask(sdkInt)
+                val baseMask = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
                 AapService.destroyIsUserStop = false
                 val scheduler = TestCoroutineScheduler()
                 val scopeJob = SupervisorJob()
