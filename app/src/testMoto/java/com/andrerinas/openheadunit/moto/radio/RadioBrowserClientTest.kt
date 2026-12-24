@@ -3,6 +3,7 @@ package com.andrerinas.openheadunit.moto.radio
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
 import org.junit.Assert.assertEquals
+import org.junit.Assert.fail
 import org.junit.Test
 
 class RadioBrowserClientTest {
