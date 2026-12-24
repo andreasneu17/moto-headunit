@@ -1,0 +1,25 @@
+package com.andrerinas.openheadunit.moto.radio
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RadioBrowserStreamPolicyTest {
+    @Test
+    fun acceptsHttpAndHttpsSchemesCaseInsensitively() {
+        assertTrue(RadioBrowserStreamPolicy.isHttpUrl("http://stream.example/radio"))
+        assertTrue(RadioBrowserStreamPolicy.isHttpUrl("https://stream.example/radio"))
+        assertTrue(RadioBrowserStreamPolicy.isHttpUrl("HTTP://stream.example/radio"))
+        assertTrue(RadioBrowserStreamPolicy.isHttpUrl("HTTPS://stream.example/radio"))
+        assertTrue(RadioBrowserStreamPolicy.isHttpUrl("HtTpS://stream.example/radio"))
+    }
+
+    @Test
+    fun rejectsNonHttpSchemesAndMalformedPrefixes() {
+        assertFalse(RadioBrowserStreamPolicy.isHttpUrl("javascript:alert(1)"))
+        assertFalse(RadioBrowserStreamPolicy.isHttpUrl("file:///music.mp3"))
+        assertFalse(RadioBrowserStreamPolicy.isHttpUrl("ftp://stream.example/radio"))
+        assertFalse(RadioBrowserStreamPolicy.isHttpUrl(" https://stream.example/radio"))
+        assertFalse(RadioBrowserStreamPolicy.isHttpUrl(""))
+    }
+}
