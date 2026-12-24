@@ -34,6 +34,18 @@ class MotoTripDistancePolicyTest {
     }
 
     @Test
+    fun acceptsExactMaximumGpsGapButRejectsAnythingLonger() {
+        val previous = fix(latitude = 51.0, elapsedSeconds = 10)
+        val withinGap = fix(latitude = 51.0001, elapsedSeconds = 30)
+        val beyondGap = withinGap.copy(elapsedRealtimeNanos = withinGap.elapsedRealtimeNanos + 1L)
+
+        org.junit.Assert.assertNotNull(
+            MotoTripDistancePolicy.acceptedSegmentMeters(previous, withinGap)
+        )
+        assertNull(MotoTripDistancePolicy.acceptedSegmentMeters(previous, beyondGap))
+    }
+
+    @Test
     fun rejectsImpossibleJump() {
         val previous = fix(latitude = 51.0, elapsedSeconds = 10)
         val current = fix(latitude = 51.01, elapsedSeconds = 12)
