@@ -87,6 +87,7 @@ class MotoTripTrackingService : Service(), LocationListener {
                     // Do not leave the persisted trip timer running after location access
                     // has been revoked while the service is being started again.
                     MotoTripStore.pause(this)
+                    markGpsUnavailable()
                     stopForeground(true)
                     stopSelf(startId)
                 }
@@ -98,6 +99,7 @@ class MotoTripTrackingService : Service(), LocationListener {
                     startCheckpoints()
                 } else {
                     MotoTripStore.pause(this)
+                    markGpsUnavailable()
                     stopForeground(true)
                     stopSelf(startId)
                 }
@@ -218,6 +220,7 @@ class MotoTripTrackingService : Service(), LocationListener {
             != PackageManager.PERMISSION_GRANTED
         ) {
             MotoTripStore.pause(this)
+            markGpsUnavailable()
             stopForeground(true)
             stopSelf(latestStartId)
             return
@@ -225,6 +228,7 @@ class MotoTripTrackingService : Service(), LocationListener {
 
         val manager = getSystemService(LOCATION_SERVICE) as? LocationManager ?: run {
             MotoTripStore.pause(this)
+            markGpsUnavailable()
             stopForeground(true)
             stopSelf(latestStartId)
             return
@@ -250,6 +254,7 @@ class MotoTripTrackingService : Service(), LocationListener {
             updatesRegistered = true
         } catch (_: SecurityException) {
             MotoTripStore.pause(this)
+            markGpsUnavailable()
             stopForeground(true)
             stopSelf(latestStartId)
         } catch (_: IllegalArgumentException) {
@@ -261,6 +266,12 @@ class MotoTripTrackingService : Service(), LocationListener {
             MotoTripStore.invalidateGpsSpeed(this)
             MotoTripStore.setGpsProviderEnabled(this, false)
         }
+    }
+
+    private fun markGpsUnavailable() {
+        previousAcceptedLocation = null
+        MotoTripStore.invalidateGpsSpeed(this)
+        MotoTripStore.setGpsProviderEnabled(this, false)
     }
 
     private fun startCheckpoints() {
