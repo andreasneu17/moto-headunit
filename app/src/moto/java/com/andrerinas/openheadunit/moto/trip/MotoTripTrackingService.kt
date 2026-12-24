@@ -161,6 +161,12 @@ class MotoTripTrackingService : Service(), LocationListener {
         previousAcceptedLocation = null
         fixOrderingPolicy.reset()
         MotoTripStore.invalidateGpsSpeed(this)
+        // Provider callbacks may already be queued when pause removes location updates.
+        // Do not let a late callback resurrect the active GPS indicator for an idle trip.
+        if (!MotoTripStore.snapshot(this).isRunning) {
+            markGpsUnavailable()
+            return
+        }
         MotoTripStore.setGpsProviderEnabled(this, true)
     }
 
