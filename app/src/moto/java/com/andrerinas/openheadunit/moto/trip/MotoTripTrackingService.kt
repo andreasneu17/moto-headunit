@@ -132,7 +132,18 @@ class MotoTripTrackingService : Service(), LocationListener {
 
         val previous = previousAcceptedLocation
         MotoTripStore.recordLocation(this, location, previous)
-        previousAcceptedLocation = Location(location)
+
+        if (previous == null) {
+            previousAcceptedLocation = Location(location)
+        } else {
+            val previousFix = previous.toTripFix()
+            val currentFix = location.toTripFix()
+            val isNoiseOnly = MotoTripDistancePolicy.isNoiseOnlyRejection(previousFix, currentFix)
+            // Keep the anchor through small, otherwise-valid movements. Once their cumulative
+            // displacement clears the noise threshold, the full segment is counted. Invalid
+            // gaps/jumps still advance the anchor so they cannot be bridged later.
+            if (!isNoiseOnly) previousAcceptedLocation = Location(location)
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -163,6 +174,13 @@ class MotoTripTrackingService : Service(), LocationListener {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun Location.toTripFix() = MotoTripDistancePolicy.Fix(
+        latitude = latitude,
+        longitude = longitude,
+        accuracyMeters = if (hasAccuracy()) accuracy else Float.MAX_VALUE,
+        elapsedRealtimeNanos = elapsedRealtimeNanos
+    )
 
     private fun hasLocationPermission(): Boolean =
         ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
