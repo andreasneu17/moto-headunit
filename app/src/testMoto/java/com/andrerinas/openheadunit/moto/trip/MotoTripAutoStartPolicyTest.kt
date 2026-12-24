@@ -59,8 +59,8 @@ class MotoTripAutoStartPolicyTest {
         val policy = MotoTripAutoStartPolicy()
         assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 1))
         assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 31))
-        for (second in 32L..36L) observe(policy, 18f, second)
-        assertEquals(MotoTripAutoStartPolicy.Event.START, observe(policy, 18f, 37))
+        for (second in 32L..35L) observe(policy, 18f, second)
+        assertEquals(MotoTripAutoStartPolicy.Event.START, observe(policy, 18f, 36))
         policy.reset() // Simulate the rider manually pausing while still at a traffic light.
         assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 38))
         assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 68))
