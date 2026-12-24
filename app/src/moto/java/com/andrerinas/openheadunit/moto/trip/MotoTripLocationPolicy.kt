@@ -50,13 +50,22 @@ internal object MotoTripLocationPolicy {
 internal class MotoTripFixOrderingPolicy {
     private var lastSeenElapsedRealtimeNanos: Long = 0L
 
-    fun accept(candidateElapsedRealtimeNanos: Long): Boolean {
+    fun accept(
+        candidateElapsedRealtimeNanos: Long,
+        nowElapsedRealtimeNanos: Long = candidateElapsedRealtimeNanos
+    ): Boolean {
         if (!MotoTripLocationPolicy.isNewerThan(
                 candidateElapsedRealtimeNanos,
                 lastSeenElapsedRealtimeNanos
             )
         ) return false
-        lastSeenElapsedRealtimeNanos = candidateElapsedRealtimeNanos
+        // A small future timestamp is tolerated by fix-quality validation, but must not
+        // move the ordering watermark into the future and suppress subsequent real-time fixes.
+        lastSeenElapsedRealtimeNanos = if (nowElapsedRealtimeNanos > 0L) {
+            minOf(candidateElapsedRealtimeNanos, nowElapsedRealtimeNanos)
+        } else {
+            candidateElapsedRealtimeNanos
+        }
         return true
     }
 
