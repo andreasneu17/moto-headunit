@@ -82,6 +82,10 @@ class MotoTripTrackingService : Service(), LocationListener {
                 previousAcceptedLocation = null
                 fixOrderingPolicy.reset()
                 if (wasRunning && hasLocationPermission()) {
+                    // Reset clears the previous live GPS state, but an already-registered
+                    // listener will not receive another provider-enabled callback. Re-read the
+                    // provider immediately so the dashboard does not remain stuck on "GPS wartet".
+                    MotoTripStore.setGpsProviderEnabled(this, isGpsProviderEnabled())
                     startTrackingNotification()
                     ensureLocationUpdates()
                     updateTrackingNotification()
@@ -296,6 +300,13 @@ class MotoTripTrackingService : Service(), LocationListener {
             MotoTripStore.invalidateGpsSpeed(this)
             MotoTripStore.setGpsProviderEnabled(this, false)
         }
+    }
+
+    private fun isGpsProviderEnabled(): Boolean = try {
+        (getSystemService(LOCATION_SERVICE) as? LocationManager)
+            ?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true
+    } catch (_: Exception) {
+        false
     }
 
     private fun markGpsUnavailable() {
