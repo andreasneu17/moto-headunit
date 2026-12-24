@@ -187,6 +187,10 @@ internal object MotoMusicLibrary {
                     ?.takeIf { it.isNotBlank() }
                     ?.take(MAX_ALBUM_LENGTH)
             )
+        } catch (interrupted: InterruptedException) {
+            throw interrupted
+        } catch (denied: SecurityException) {
+            throw denied
         } catch (_: Exception) {
             AudioTags(fallbackTitle, null, null)
         } finally {
