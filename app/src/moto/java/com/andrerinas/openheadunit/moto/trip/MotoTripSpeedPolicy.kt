@@ -4,6 +4,7 @@ import kotlin.math.roundToInt
 
 /** Converts credible instantaneous GPS speeds to the trip computer's km/h representation. */
 internal object MotoTripSpeedPolicy {
+    const val MAX_DISPLAYABLE_SPEED_KMH = 360
     private const val MAX_PLAUSIBLE_SPEED_MPS = 100f
     private const val MAX_SPEED_ACCURACY_MPS = 5f
 
