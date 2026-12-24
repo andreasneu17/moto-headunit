@@ -161,11 +161,9 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
         } ?: return
         if (device.bondState != android.bluetooth.BluetoothDevice.BOND_BONDED) return
 
-        val isConnected = try {
-            BluetoothDeviceState.isConnected(device)
-        } catch (_: Exception) {
-            false
-        }
+        // Unknown connection state is not equivalent to disconnected. Fail closed so a
+        // reflection/API failure cannot trigger a duplicate connection attempt.
+        val isConnected = BluetoothDeviceState.isConnected(device) ?: return
         if (!MotoHeadsetConnectionPolicy.shouldAttemptAutoReconnect(
                 apiLevel = Build.VERSION.SDK_INT,
                 enabled = prefs.getBoolean(KEY_AUTO_RECONNECT, false),
@@ -189,13 +187,13 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
     }
 
     private object BluetoothDeviceState {
-        fun isConnected(device: android.bluetooth.BluetoothDevice): Boolean {
+        fun isConnected(device: android.bluetooth.BluetoothDevice): Boolean? {
             return try {
                 android.bluetooth.BluetoothDevice::class.java
                     .getMethod("isConnected")
-                    .invoke(device) as? Boolean ?: false
+                    .invoke(device) as? Boolean
             } catch (_: Exception) {
-                false
+                null
             }
         }
     }
