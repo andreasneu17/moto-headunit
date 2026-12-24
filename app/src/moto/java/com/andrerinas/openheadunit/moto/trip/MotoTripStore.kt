@@ -189,6 +189,18 @@ internal object MotoTripStore {
         // change distance or live speed after the trip was paused or the device rebooted.
         if (!prefs.getBoolean(KEY_RUNNING, false) || !sameBoot(prefs, context)) return
 
+        // Enforce fix quality again at the persistence boundary. The service validates
+        // callbacks too, but keeping this guard here prevents future callers or delayed
+        // integrations from persisting stale speed or bypassing the distance policy.
+        val nowElapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+        val accuracyMeters = if (location.hasAccuracy()) location.accuracy else Float.NaN
+        if (!MotoTripLocationPolicy.isUsableFix(
+                accuracyMeters = accuracyMeters,
+                fixElapsedRealtimeNanos = location.elapsedRealtimeNanos,
+                nowElapsedRealtimeNanos = nowElapsedRealtimeNanos
+            )
+        ) return
+
         val speedAccuracy = if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && location.hasSpeedAccuracy()
         ) location.speedAccuracyMetersPerSecond else null
