@@ -142,7 +142,7 @@ class MotoDashboardActivity : AppCompatActivity() {
                 MotoTripStore.snapshot(this@MotoDashboardActivity).isRunning
             ) return
             lastGpsUpdateElapsedRealtime = 0L
-            lastAcceptedGpsFixElapsedRealtimeNanos = 0L
+            lastAcceptedGpsFixElapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
             tripAutoStartPolicy.reset()
             speedValue.text = "—"
             gpsStatus.text = "GPS · warte auf Fix"
@@ -153,7 +153,7 @@ class MotoDashboardActivity : AppCompatActivity() {
                 MotoTripStore.snapshot(this@MotoDashboardActivity).isRunning
             ) return
             lastGpsUpdateElapsedRealtime = 0L
-            lastAcceptedGpsFixElapsedRealtimeNanos = 0L
+            lastAcceptedGpsFixElapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
             tripAutoStartPolicy.reset()
             speedValue.text = "—"
             gpsStatus.text = "GPS am Gerät deaktiviert"
@@ -896,7 +896,7 @@ class MotoDashboardActivity : AppCompatActivity() {
             // below can then refresh the cockpit as soon as the rider enables GPS again.
             speedValue.text = "—"
             lastGpsUpdateElapsedRealtime = 0L
-            lastAcceptedGpsFixElapsedRealtimeNanos = 0L
+            lastAcceptedGpsFixElapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
             manager.requestLocationUpdates(
                 LocationManager.GPS_PROVIDER, 1_000L, 0f, gpsListener, Looper.getMainLooper()
             )
