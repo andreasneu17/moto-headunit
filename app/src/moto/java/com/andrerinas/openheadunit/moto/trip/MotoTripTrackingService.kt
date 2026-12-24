@@ -34,6 +34,18 @@ class MotoTripTrackingService : Service(), LocationListener {
     private val checkpointRunnable = object : Runnable {
         override fun run() {
             if (MotoTripStore.snapshot(this@MotoTripTrackingService).isRunning) {
+                // Location permission can be revoked while the foreground service is alive.
+                // Do not keep accumulating trip time without the GPS access required for a
+                // trustworthy recording; stop cleanly instead of waiting for a process restart.
+                if (!hasLocationPermission()) {
+                    MotoTripStore.pause(this@MotoTripTrackingService)
+                    markGpsUnavailable()
+                    checkpointHandler.removeCallbacks(this)
+                    stopLocationUpdates()
+                    stopForeground(true)
+                    stopSelf(latestStartId)
+                    return
+                }
                 MotoTripStore.checkpoint(this@MotoTripTrackingService)
                 if (!updatesRegistered) ensureLocationUpdates()
                 if (MotoTripStore.snapshot(this@MotoTripTrackingService).isRunning) {
