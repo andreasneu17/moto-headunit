@@ -7,7 +7,7 @@ internal object MotoWeatherCachePolicy {
 
     /** Keep Unix forecast timestamps within a range supported by the renderer. */
     fun isValidForecastTimestamp(timestampSeconds: Long): Boolean =
-        timestampSeconds in MIN_FORECAST_EPOCH_SECONDS..MAX_FORECAST_EPOCH_SECONDS
+        timestampSeconds >= MIN_FORECAST_EPOCH_SECONDS && timestampSeconds < MAX_FORECAST_EPOCH_SECONDS
 
     fun isFresh(savedAtMillis: Long, nowMillis: Long, ttlMillis: Long): Boolean {
         if (savedAtMillis <= 0L || nowMillis < savedAtMillis || ttlMillis <= 0L) return false
