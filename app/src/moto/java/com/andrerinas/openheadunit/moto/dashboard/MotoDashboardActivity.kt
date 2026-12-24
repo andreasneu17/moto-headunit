@@ -892,7 +892,10 @@ class MotoDashboardActivity : AppCompatActivity() {
                 sendTripServiceAction(MotoTripTrackingService.ACTION_RESTORE)
                 refreshTripSummary()
             } else {
-                startGpsUpdates()
+                // Refresh the pending-start timeout before reclaiming GPS ownership. A
+                // recreated dashboard must not register its own listener while the foreground
+                // tracking-service start request is still in flight.
+                refreshTripSummary()
             }
         } else {
             gpsStatus.text = "GPS-Berechtigung wird benötigt"
