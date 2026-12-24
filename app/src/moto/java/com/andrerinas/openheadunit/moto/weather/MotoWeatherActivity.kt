@@ -64,15 +64,17 @@ class MotoWeatherActivity : AppCompatActivity() {
     private fun loadWeather() {
         val manager = getSystemService(LOCATION_SERVICE) as? android.location.LocationManager
         val location = try {
-            manager?.getProviders(true)
-                ?.mapNotNull { provider -> manager.getLastKnownLocation(provider) }
-                ?.filter { candidate ->
-                    val ageNanos = android.os.SystemClock.elapsedRealtimeNanos() -
-                        candidate.elapsedRealtimeNanos
-                    ageNanos in 0L..MAX_LOCATION_AGE_NANOS &&
-                        (!candidate.hasAccuracy() || candidate.accuracy <= MAX_LOCATION_ACCURACY_METERS)
-                }
-                ?.maxByOrNull { it.elapsedRealtimeNanos }
+            manager?.let { locationManager ->
+                locationManager.getProviders(true)
+                    .mapNotNull { provider -> locationManager.getLastKnownLocation(provider) }
+                    .filter { candidate ->
+                        val ageNanos = android.os.SystemClock.elapsedRealtimeNanos() -
+                            candidate.elapsedRealtimeNanos
+                        ageNanos in 0L..MAX_LOCATION_AGE_NANOS &&
+                            (!candidate.hasAccuracy() || candidate.accuracy <= MAX_LOCATION_ACCURACY_METERS)
+                    }
+                    .maxByOrNull { it.elapsedRealtimeNanos }
+            }
         } catch (_: SecurityException) { null }
         if (location == null) {
             status.text = "Keine aktuelle, ausreichend genaue Position verfügbar. Bitte GPS-Fix abwarten und Wetter erneut öffnen."
