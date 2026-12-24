@@ -1,5 +1,7 @@
 package com.andrerinas.openheadunit.moto.trip
 
+import kotlin.math.roundToInt
+
 /** Converts credible instantaneous GPS speeds to the trip computer's km/h representation. */
 internal object MotoTripSpeedPolicy {
     private const val MAX_PLAUSIBLE_SPEED_MPS = 100f
@@ -17,6 +19,8 @@ internal object MotoTripSpeedPolicy {
                 speedAccuracyMetersPerSecond < 0f ||
                 speedAccuracyMetersPerSecond > MAX_SPEED_ACCURACY_MPS)
         ) return null
-        return (speedMetersPerSecond * 3.6f).toInt().coerceAtLeast(0)
+        // Round to the nearest whole km/h instead of systematically under-reporting
+        // every fractional value by truncating it.
+        return (speedMetersPerSecond * 3.6f).roundToInt().coerceAtLeast(0)
     }
 }
