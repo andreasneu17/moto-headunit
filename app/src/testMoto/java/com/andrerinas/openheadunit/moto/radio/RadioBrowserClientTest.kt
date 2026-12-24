@@ -24,10 +24,11 @@ class RadioBrowserClientTest {
         )
 
         assertNotNull(station)
-        assertEquals(160, station!!.name.length)
-        assertEquals(100, station.country.length)
-        assertEquals(512, station.tags.length)
-        assertEquals(1_000, station.bitrate)
+        val parsed = station ?: throw AssertionError("Expected a valid station")
+        assertEquals(160, parsed.name.length)
+        assertEquals(100, parsed.country.length)
+        assertEquals(512, parsed.tags.length)
+        assertEquals(1_000, parsed.bitrate)
     }
 
     @Test
