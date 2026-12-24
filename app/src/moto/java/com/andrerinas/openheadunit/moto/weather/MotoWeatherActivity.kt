@@ -308,7 +308,6 @@ class MotoWeatherActivity : AppCompatActivity() {
         }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
-    override fun onDestroy() { worker.shutdownNow(); super.onDestroy() }
 
     companion object {
         private const val MAX_RESPONSE_BYTES = 1_048_576
