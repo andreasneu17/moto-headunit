@@ -68,7 +68,8 @@ internal object RadioBrowserClient {
         // Search fields come from cockpit text inputs and may also be supplied by future
         // callers. Keep both cache keys and encoded request URLs bounded at this boundary.
         internal fun normalizedName(): String = name.trim().take(MAX_SEARCH_NAME_LENGTH)
-        internal fun normalizedCountryCode(): String = countryCode.trim().take(MAX_COUNTRY_CODE_LENGTH)
+        internal fun normalizedCountryCode(): String =
+            countryCode.trim().take(MAX_COUNTRY_CODE_LENGTH).uppercase(Locale.ROOT)
         internal fun normalizedLanguage(): String = language.trim().take(MAX_SEARCH_LANGUAGE_LENGTH)
         internal fun normalizedTag(): String = tag.trim().take(MAX_SEARCH_TAG_LENGTH)
 
