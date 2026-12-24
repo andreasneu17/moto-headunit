@@ -64,6 +64,13 @@ class MotoWeatherActivity : AppCompatActivity() {
         ) loadWeather() else permissionRequest.launch(Manifest.permission.ACCESS_FINE_LOCATION)
     }
 
+    override fun onDestroy() {
+        // Do not keep an Activity-owned worker alive after leaving the weather screen.
+        // Interrupt an in-flight request; its bounded connect/read timeouts remain the fallback.
+        worker.shutdownNow()
+        super.onDestroy()
+    }
+
     private fun loadWeather() {
         val manager = getSystemService(LOCATION_SERVICE) as? android.location.LocationManager
         val location = try {
