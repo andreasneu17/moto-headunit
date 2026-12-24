@@ -88,7 +88,9 @@ internal object MotoTripStore {
         val speed = if (gpsProviderEnabled && speedTime > 0L &&
             now >= speedTime && now - speedTime <= SPEED_STALE_AFTER_MS
         ) {
-            prefs.getInt(KEY_SPEED_KMH, -1).takeIf { it >= 0 }
+            prefs.getInt(KEY_SPEED_KMH, -1).takeIf {
+                it in 0..MotoTripSpeedPolicy.MAX_DISPLAYABLE_SPEED_KMH
+            }
         } else null
 
         return Snapshot(
