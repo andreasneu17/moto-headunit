@@ -82,7 +82,7 @@ internal object MotoTripDistancePolicy {
     private const val MAX_ACCURACY_METERS = 35f
     private const val MAX_SEGMENT_METERS = 2_500.0
     private const val MAX_PLAUSIBLE_SPEED_MPS = 100.0
-    private const val MIN_MOVEMENT_METERS = 1.5
-    private const val MAX_NOISE_THRESHOLD_METERS = 4.0
-    private const val ACCURACY_NOISE_FACTOR = 0.12
+    private const val MIN_MOVEMENT_METERS = 2.5
+    private const val MAX_NOISE_THRESHOLD_METERS = 5.0
+    private const val ACCURACY_NOISE_FACTOR = 0.20
 }
