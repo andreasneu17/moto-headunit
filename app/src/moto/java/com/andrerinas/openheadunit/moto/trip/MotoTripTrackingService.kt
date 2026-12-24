@@ -69,6 +69,10 @@ class MotoTripTrackingService : Service(), LocationListener {
 
     override fun onCreate() {
         super.onCreate()
+        // A newly created service may receive Android's cached last-known fix immediately.
+        // Establish an epoch barrier so only fixes produced after this service instance starts
+        // can seed the restored trip's live speed or distance baseline.
+        fixOrderingPolicy.reset(android.os.SystemClock.elapsedRealtimeNanos())
         createNotificationChannel()
     }
 
