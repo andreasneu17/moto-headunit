@@ -174,7 +174,9 @@ class MotoDashboardActivity : AppCompatActivity() {
             if (!MotoTripLocationPolicy.isUsableFix(
                     accuracyMeters = accuracyMeters,
                     fixElapsedRealtimeNanos = location.elapsedRealtimeNanos,
-                    nowElapsedRealtimeNanos = nowElapsedRealtimeNanos
+                    nowElapsedRealtimeNanos = nowElapsedRealtimeNanos,
+                    latitude = location.latitude,
+                    longitude = location.longitude
                 )
             ) {
                 lastGpsUpdateElapsedRealtime = 0L
