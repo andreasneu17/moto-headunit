@@ -236,7 +236,8 @@ class MotoTripTrackingService : Service(), LocationListener {
         }
         MotoTripStore.start(this)
         previousAcceptedLocation = null
-        fixOrderingPolicy.reset()
+        // A newly started trip must not inherit callbacks queued while recording was idle.
+        fixOrderingPolicy.reset(android.os.SystemClock.elapsedRealtimeNanos())
         ensureLocationUpdates()
         updateTrackingNotification()
         startCheckpoints()
