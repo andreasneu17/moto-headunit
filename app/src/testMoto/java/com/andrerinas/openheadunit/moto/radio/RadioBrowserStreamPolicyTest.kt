@@ -12,6 +12,7 @@ class RadioBrowserStreamPolicyTest {
         assertTrue(RadioBrowserStreamPolicy.isHttpUrl("HTTP://stream.example/radio"))
         assertTrue(RadioBrowserStreamPolicy.isHttpUrl("HTTPS://stream.example/radio"))
         assertTrue(RadioBrowserStreamPolicy.isHttpUrl("HtTpS://stream.example/radio"))
+        assertTrue(RadioBrowserStreamPolicy.isHttpUrl("https://192.0.2.10:8443/live?token=abc"))
     }
 
     @Test
@@ -21,5 +22,9 @@ class RadioBrowserStreamPolicyTest {
         assertFalse(RadioBrowserStreamPolicy.isHttpUrl("ftp://stream.example/radio"))
         assertFalse(RadioBrowserStreamPolicy.isHttpUrl(" https://stream.example/radio"))
         assertFalse(RadioBrowserStreamPolicy.isHttpUrl(""))
+        assertFalse(RadioBrowserStreamPolicy.isHttpUrl("https://"))
+        assertFalse(RadioBrowserStreamPolicy.isHttpUrl("http:///missing-host"))
+        assertFalse(RadioBrowserStreamPolicy.isHttpUrl("https://stream.example/invalid path"))
+        assertFalse(RadioBrowserStreamPolicy.isHttpUrl("//stream.example/radio"))
     }
 }
