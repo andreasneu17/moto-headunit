@@ -5,6 +5,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MotoWeatherCachePolicyTest {
+    @Test
+    fun acceptsForecastTimestampsWithinSupportedCalendarRange() {
+        assertTrue(MotoWeatherCachePolicy.isValidForecastTimestamp(946_684_800L))
+        assertTrue(MotoWeatherCachePolicy.isValidForecastTimestamp(4_102_444_799L))
+    }
+
+    @Test
+    fun rejectsForecastTimestampsOutsideSupportedCalendarRange() {
+        assertFalse(MotoWeatherCachePolicy.isValidForecastTimestamp(0L))
+        assertFalse(MotoWeatherCachePolicy.isValidForecastTimestamp(946_684_799L))
+        assertFalse(MotoWeatherCachePolicy.isValidForecastTimestamp(4_102_444_800L))
+        assertFalse(MotoWeatherCachePolicy.isValidForecastTimestamp(Long.MIN_VALUE))
+        assertFalse(MotoWeatherCachePolicy.isValidForecastTimestamp(Long.MAX_VALUE))
+    }
+
 
     @Test
     fun acceptsCacheYoungerThanTtl() {
