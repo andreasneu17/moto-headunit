@@ -169,6 +169,7 @@ class MotoDashboardActivity : AppCompatActivity() {
             // Ignore callbacks already queued by the old registration during that handoff;
             // otherwise they can trigger duplicate auto-start requests or repaint stale speed.
             if (tripStartRequestPending) return
+            val nowElapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
             // Check callback ordering before fix quality: even a stale/invalid delayed callback
             // must not erase a newer valid dashboard reading or reset its policy timeline.
             if (!MotoTripLocationPolicy.isNewerThan(
@@ -177,12 +178,12 @@ class MotoDashboardActivity : AppCompatActivity() {
                 )
             ) return
 
-            // Advance the ordering watermark for every newer callback, including unusable
-            // fixes. Otherwise an older-but-valid callback arriving afterwards could be
-            // accepted and make the dashboard regress in time.
-            lastAcceptedGpsFixElapsedRealtimeNanos = location.elapsedRealtimeNanos
-
-            val nowElapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+            // Advance the watermark for every newer callback, but never into the future.
+            // A tolerated provider timestamp skew must not suppress the next real-time fix.
+            lastAcceptedGpsFixElapsedRealtimeNanos = minOf(
+                location.elapsedRealtimeNanos,
+                nowElapsedRealtimeNanos
+            )
             val accuracyMeters = if (location.hasAccuracy()) location.accuracy else Float.NaN
             if (!MotoTripLocationPolicy.isUsableFix(
                     accuracyMeters = accuracyMeters,
@@ -221,7 +222,10 @@ class MotoDashboardActivity : AppCompatActivity() {
                     speedKmh = if (location.hasSpeed()) location.speed * 3.6f else null,
                     accuracyMeters = accuracyMeters,
                     speedAccuracyMetersPerSecond = speedAccuracy,
-                    fixElapsedRealtimeNanos = location.elapsedRealtimeNanos
+                    fixElapsedRealtimeNanos = minOf(
+                        location.elapsedRealtimeNanos,
+                        nowElapsedRealtimeNanos
+                    )
                 )) {
                     MotoTripAutoStartPolicy.Event.START -> {
                         if (!tripAutoStartPreferences.getBoolean(KEY_AUTO_START_SUPPRESSED, false)) {
