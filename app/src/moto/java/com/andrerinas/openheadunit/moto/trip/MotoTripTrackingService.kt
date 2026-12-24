@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -350,10 +351,24 @@ class MotoTripTrackingService : Service(), LocationListener {
             minutes,
             speedText
         )
+        val pauseIntent = Intent(this, MotoTripTrackingService::class.java).apply {
+            action = ACTION_PAUSE
+        }
+        val pausePendingIntent = PendingIntent.getService(
+            this,
+            PAUSE_PENDING_INTENT_REQUEST,
+            pauseIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_moto_trip_notification)
             .setContentTitle("Moto headUnit · Fahrtaufzeichnung")
             .setContentText(content)
+            .addAction(
+                android.R.drawable.ic_media_pause,
+                "Pausieren",
+                pausePendingIntent
+            )
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
@@ -381,6 +396,7 @@ class MotoTripTrackingService : Service(), LocationListener {
         const val ACTION_RESTORE = "com.andrerinas.openheadunit.moto.trip.RESTORE"
         private const val CHANNEL_ID = "moto_trip_tracking"
         private const val NOTIFICATION_ID = 7104
+        private const val PAUSE_PENDING_INTENT_REQUEST = 7105
         private const val LOCATION_INTERVAL_MS = 2_000L
         private const val CHECKPOINT_INTERVAL_MS = 5_000L
     }
