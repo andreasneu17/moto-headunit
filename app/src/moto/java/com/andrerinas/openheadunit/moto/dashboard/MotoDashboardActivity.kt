@@ -362,7 +362,7 @@ class MotoDashboardActivity : AppCompatActivity() {
         tripRow.addView(tripMetricPanel("FAHRTSTRECKE") { tripDistanceValue = it }, weightParams(1f, end = dp(5)))
         tripRow.addView(tripMetricPanel("FAHRTZEIT") { tripDurationValue = it }, weightParams(1f, start = dp(5)))
         right.addView(tripRow, LinearLayout.LayoutParams(-1, dp(68)).apply { topMargin = dp(6) })
-        addTripControls(right, heightDp = 56)
+        addTripControls(right, heightDp = 68)
         addTotalSummary(right)
 
         val featureRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -429,7 +429,7 @@ class MotoDashboardActivity : AppCompatActivity() {
         tripRow.addView(tripMetricPanel("FAHRTSTRECKE") { tripDistanceValue = it }, weightParams(1f, end = dp(6)))
         tripRow.addView(tripMetricPanel("FAHRTZEIT") { tripDurationValue = it }, weightParams(1f, start = dp(6)))
         root.addView(tripRow, LinearLayout.LayoutParams(-1, dp(76)))
-        addTripControls(root, heightDp = 60)
+        addTripControls(root, heightDp = 68)
         addTotalSummary(root)
 
         val features = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
