@@ -120,7 +120,19 @@ class MotoTripTrackingService : Service(), LocationListener {
             return
         }
 
-        MotoTripStore.recordLocation(this, location, previousAcceptedLocation)
+        val previous = previousAcceptedLocation
+        if (previous != null && !MotoTripLocationPolicy.isNewerThan(
+                location.elapsedRealtimeNanos,
+                previous.elapsedRealtimeNanos
+            )
+        ) {
+            // LocationManager may deliver delayed callbacks out of order. Keep the newest
+            // baseline instead of moving it backwards and inflating the next distance segment.
+            MotoTripStore.invalidateGpsSpeed(this)
+            return
+        }
+
+        MotoTripStore.recordLocation(this, location, previous)
         previousAcceptedLocation = Location(location)
     }
 
