@@ -213,6 +213,7 @@ class MotoTripTrackingService : Service(), LocationListener {
         previousAcceptedLocation = null
         fixOrderingPolicy.reset()
         stopLocationUpdates()
+        markGpsUnavailable()
         stopForeground(true)
         // Stop only this start request: a newer ACTION_START may already have arrived.
         stopSelf(startId)
