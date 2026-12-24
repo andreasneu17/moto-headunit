@@ -108,6 +108,9 @@ class MotoWeatherActivity : AppCompatActivity() {
                 } finally {
                     connection.disconnect()
                 }
+                // Reject HTTP-200 error documents and incomplete payloads before caching;
+                // otherwise one malformed response could poison the offline cache for 30 minutes.
+                validateForecastPayload(payload)
                 // A request may outlive Activity teardown when blocking network I/O ignores
                 // interruption. Do not let that stale response overwrite the location cache.
                 if (isFinishing || isDestroyed || Thread.currentThread().isInterrupted) {
@@ -128,6 +131,20 @@ class MotoWeatherActivity : AppCompatActivity() {
                         if (cached != null) renderForecast(cached, "Offline · zuletzt gespeicherte Prognose")
                     }
                 }
+            }
+        }
+    }
+
+    /** Ensure the response has the hourly fields required by the renderer before caching it. */
+    private fun validateForecastPayload(payload: String) {
+        val hourly = JSONObject(payload).getJSONObject("hourly")
+        val requiredArrays = arrayOf(
+            "time", "temperature_2m", "precipitation_probability",
+            "precipitation", "wind_speed_10m", "wind_gusts_10m"
+        )
+        for (key in requiredArrays) {
+            if (hourly.getJSONArray(key).length() == 0) {
+                throw IOException("Weather response is missing hourly data: $key")
             }
         }
     }
