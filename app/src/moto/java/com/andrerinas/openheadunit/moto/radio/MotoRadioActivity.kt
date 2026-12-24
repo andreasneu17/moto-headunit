@@ -358,6 +358,10 @@ class MotoRadioActivity : AppCompatActivity() {
 
     private fun loadStations(query: String) {
         val requestGeneration = ++stationLoadGeneration
+        val normalizedQuery = query.trim()
+        val countryCode = filterCountryCode
+        val language = filterLanguage
+        val tag = filterTag
         stationLoadInProgress = true
         statusText.text = getString(R.string.moto_radio_loading)
         // Keep rapid taps/filter changes from creating an unbounded number of search threads.
@@ -368,10 +372,10 @@ class MotoRadioActivity : AppCompatActivity() {
                 RadioBrowserClient.search(
                 this,
                 RadioBrowserClient.Search(
-                    name = query.trim(),
-                    countryCode = filterCountryCode,
-                    language = filterLanguage,
-                    tag = filterTag
+                    name = normalizedQuery,
+                    countryCode = countryCode,
+                    language = language,
+                    tag = tag
                 )
                 )
             } catch (_: Exception) {
