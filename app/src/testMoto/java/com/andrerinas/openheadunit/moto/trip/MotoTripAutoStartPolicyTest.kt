@@ -114,6 +114,51 @@ class MotoTripAutoStartPolicyTest {
         )
     }
 
+    @Test
+    fun acceptsExactMovementAndAccuracyBoundaries() {
+        val policy = MotoTripAutoStartPolicy()
+        for (second in 1L..4L) {
+            assertEquals(
+                MotoTripAutoStartPolicy.Event.NONE,
+                policy.observe(8f, 20f, 2.5f, second * 1_000_000_000L)
+            )
+        }
+        assertEquals(
+            MotoTripAutoStartPolicy.Event.START,
+            policy.observe(8f, 20f, 2.5f, 5_000_000_000L)
+        )
+    }
+
+    @Test
+    fun rejectsValuesJustBeyondMovementAndAccuracyBoundaries() {
+        val policy = MotoTripAutoStartPolicy()
+        assertEquals(
+            MotoTripAutoStartPolicy.Event.NONE,
+            policy.observe(8f, 20.01f, 2.5f, 1_000_000_000L)
+        )
+        assertEquals(
+            MotoTripAutoStartPolicy.Event.NONE,
+            policy.observe(8f, 20f, 2.51f, 2_000_000_000L)
+        )
+        assertEquals(
+            MotoTripAutoStartPolicy.Event.NONE,
+            policy.observe(7.99f, 20f, 2.5f, 3_000_000_000L)
+        )
+    }
+
+    @Test
+    fun acceptsMaximumPlausibleSpeedButRejectsAnythingHigher() {
+        val policy = MotoTripAutoStartPolicy()
+        assertEquals(
+            MotoTripAutoStartPolicy.Event.NONE,
+            policy.observe(360f, 5f, 0.5f, 1_000_000_000L)
+        )
+        assertEquals(
+            MotoTripAutoStartPolicy.Event.NONE,
+            policy.observe(360.01f, 5f, 0.5f, 2_000_000_000L)
+        )
+    }
+
     private fun observe(policy: MotoTripAutoStartPolicy, speedKmh: Float, second: Long) =
         policy.observe(speedKmh, 5f, 0.5f, second * 1_000_000_000L)
 }
