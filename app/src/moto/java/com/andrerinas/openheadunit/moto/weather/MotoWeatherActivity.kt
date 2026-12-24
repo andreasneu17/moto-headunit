@@ -303,10 +303,10 @@ class MotoWeatherActivity : AppCompatActivity() {
                 row.addView(label(time, 16f, Color.WHITE, true), LinearLayout.LayoutParams(dp(54), dp(48)))
                 val rainMm = String.format(Locale.getDefault(), "%.1f", rain.optDouble(i))
                 val windSpeed = MotoUnitConversion.speedFromKmh(
-                    wind.optDouble(i).toInt(), speedUnit
+                    wind.optDouble(i), speedUnit
                 )
                 val windGust = MotoUnitConversion.speedFromKmh(
-                    gusts.optDouble(i).toInt(), speedUnit
+                    gusts.optDouble(i), speedUnit
                 )
                 val windText = String.format(
                     Locale.getDefault(),
