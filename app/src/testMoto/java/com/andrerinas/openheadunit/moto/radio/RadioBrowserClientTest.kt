@@ -2,6 +2,7 @@ package com.andrerinas.openheadunit.moto.radio
 
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotNull
@@ -55,11 +56,17 @@ class RadioBrowserClientTest {
 
     @Test
     fun normalizesCountryCodesWithoutDependingOnDeviceLocale() {
-        val lowercase = RadioBrowserClient.Search(countryCode = "in")
-        val uppercase = RadioBrowserClient.Search(countryCode = "IN")
+        val previousLocale = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale("tr", "TR"))
+            val lowercase = RadioBrowserClient.Search(countryCode = "in")
+            val uppercase = RadioBrowserClient.Search(countryCode = "IN")
 
-        assertEquals("IN", lowercase.normalizedCountryCode())
-        assertEquals(uppercase.cacheKey(), lowercase.cacheKey())
+            assertEquals("IN", lowercase.normalizedCountryCode())
+            assertEquals(uppercase.cacheKey(), lowercase.cacheKey())
+        } finally {
+            Locale.setDefault(previousLocale)
+        }
     }
 
     @Test
