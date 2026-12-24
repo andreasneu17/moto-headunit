@@ -49,6 +49,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     private var tracks: List<MediaItem> = emptyList()
     private var connecting = false
     private var replaceQueueOnConnect = false
+    private var pendingTrackIndex: Int? = null
     private var clearEmptyQueueOnConnect = false
     private var scanGeneration = 0L
     private var scanThread: Thread? = null
@@ -143,7 +144,15 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 }
                 controller = connected
                 connected.addListener(playerListener)
-                if (clearEmptyQueueOnConnect) {
+                val requestedTrackIndex = pendingTrackIndex
+                if (requestedTrackIndex != null && requestedTrackIndex in tracks.indices) {
+                    pendingTrackIndex = null
+                    connected.setMediaItems(tracks, requestedTrackIndex, 0L)
+                    connected.prepare()
+                    connected.play()
+                    replaceQueueOnConnect = false
+                    clearEmptyQueueOnConnect = false
+                } else if (clearEmptyQueueOnConnect) {
                     connected.clearMediaItems()
                     clearEmptyQueueOnConnect = false
                 } else if (tracks.isNotEmpty() &&
@@ -435,12 +444,13 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     }
 
     private fun playTrack(index: Int) {
+        if (index !in tracks.indices) return
         val player = controller ?: run {
+            pendingTrackIndex = index
             statusText.text = getString(R.string.moto_player_service_connecting)
             connectController()
             return
         }
-        if (index !in tracks.indices) return
         // Music and radio share one MediaSession. The current queue may therefore belong to
         // RadioBrowser; seeking to a local track index would start the station at that position.
         // Selecting a local track must first replace the shared queue with the scanned library.
