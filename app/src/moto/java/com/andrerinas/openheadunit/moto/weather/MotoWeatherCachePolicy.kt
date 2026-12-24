@@ -7,6 +7,21 @@ internal object MotoWeatherCachePolicy {
         return nowMillis - savedAtMillis < ttlMillis
     }
 
+    /** Rejects unusable coordinates and fixes whose accuracy is unknown or invalid. */
+    fun isUsableLocation(
+        latitude: Double,
+        longitude: Double,
+        hasAccuracy: Boolean,
+        accuracyMeters: Float,
+        maxAccuracyMeters: Float
+    ): Boolean {
+        return latitude.isFinite() && latitude in -90.0..90.0 &&
+            longitude.isFinite() && longitude in -180.0..180.0 &&
+            hasAccuracy && accuracyMeters.isFinite() &&
+            accuracyMeters >= 0f && maxAccuracyMeters.isFinite() &&
+            maxAccuracyMeters >= 0f && accuracyMeters <= maxAccuracyMeters
+    }
+
     /** Validates monotonic location timestamps without allowing subtraction overflow. */
     fun isRecentLocationFix(
         fixElapsedNanos: Long,
