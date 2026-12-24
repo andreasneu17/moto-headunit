@@ -148,7 +148,6 @@ internal object MotoTripStore {
             .putLong(KEY_STARTED_ELAPSED_MS, timers.startedElapsedMillis)
             .putLong(KEY_BOOT_COUNT, currentBootCount(context))
             .putLong(KEY_BOOT_EPOCH_MS, currentBootEpoch())
-            .putBoolean(KEY_RUNNING, wasRunning)
             // Reset starts a fresh distance segment; discard the previous live GPS sample.
             .putLong(KEY_SPEED_UPDATED_ELAPSED_MS, 0L)
             .putBoolean(KEY_GPS_PROVIDER_ENABLED, false)
