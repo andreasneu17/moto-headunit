@@ -160,7 +160,9 @@ class MotoRadioActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
-        if (isFinishing) {
+        // A configuration change creates a replacement Activity. Cancel the old screen's
+        // network request so it cannot occupy the shared search worker ahead of the new one.
+        if (isFinishing || isChangingConfigurations) {
             RadioBrowserClient.cancelCurrentSearch()
             stationSearchExecutor.queue.clear()
         }
