@@ -51,6 +51,8 @@ internal object RadioBrowserClient {
     private const val KEY_SERVERS_TIME = "servers_time"
     private const val KEY_FAVORITES = "favorites"
     private const val SERVER_CACHE_MS = 6 * 60 * 60 * 1_000L
+    private const val FALLBACK_SERVER_CACHE_MS = 15 * 60 * 1_000L
+    private const val ROUND_ROBIN_SERVER = "https://all.api.radio-browser.info"
     private const val SEARCH_CACHE_MS = 7 * 24 * 60 * 60 * 1_000L
     private const val MAX_RESPONSE_BYTES = 4 * 1024 * 1024
     private const val MAX_MIRROR_ATTEMPTS = 2
@@ -207,7 +209,7 @@ internal object RadioBrowserClient {
 
         var lastError: String? = null
         val servers = serverUrls(context, cancellation)
-        val roundRobin = "https://all.api.radio-browser.info"
+        val roundRobin = ROUND_ROBIN_SERVER
         val attemptServers = (servers.filterNot { it == roundRobin }.take(MAX_MIRROR_ATTEMPTS) +
             roundRobin).distinct()
         for (server in attemptServers) {
@@ -312,7 +314,12 @@ internal object RadioBrowserClient {
             } catch (_: Exception) {
                 emptyList()
             }
-            if (list.isNotEmpty()) return list
+            val cacheLifetime = if (list == listOf(ROUND_ROBIN_SERVER)) {
+                FALLBACK_SERVER_CACHE_MS
+            } else {
+                SERVER_CACHE_MS
+            }
+            if (list.isNotEmpty() && cacheAge <= cacheLifetime) return list
         }
 
         val discovered = linkedSetOf<String>()
@@ -366,7 +373,7 @@ internal object RadioBrowserClient {
         }
 
         cancellation?.throwIfCancelled()
-        discovered.add("https://all.api.radio-browser.info")
+        discovered.add(ROUND_ROBIN_SERVER)
         val list = discovered.toMutableList()
         Collections.shuffle(list)
         val encoded = JSONArray()
