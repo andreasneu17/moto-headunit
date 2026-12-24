@@ -28,6 +28,52 @@ class MotoWeatherCachePolicyTest {
     }
 
     @Test
+    fun acceptsOnlyFiniteCoordinatesWithKnownBoundedAccuracy() {
+        assertTrue(MotoWeatherCachePolicy.isUsableLocation(
+            latitude = 51.45,
+            longitude = 7.01,
+            hasAccuracy = true,
+            accuracyMeters = 25f,
+            maxAccuracyMeters = 1_000f
+        ))
+        assertFalse(MotoWeatherCachePolicy.isUsableLocation(
+            latitude = 51.45,
+            longitude = 7.01,
+            hasAccuracy = false,
+            accuracyMeters = 0f,
+            maxAccuracyMeters = 1_000f
+        ))
+        assertFalse(MotoWeatherCachePolicy.isUsableLocation(
+            latitude = Double.NaN,
+            longitude = 7.01,
+            hasAccuracy = true,
+            accuracyMeters = 25f,
+            maxAccuracyMeters = 1_000f
+        ))
+        assertFalse(MotoWeatherCachePolicy.isUsableLocation(
+            latitude = 91.0,
+            longitude = 7.01,
+            hasAccuracy = true,
+            accuracyMeters = 25f,
+            maxAccuracyMeters = 1_000f
+        ))
+        assertFalse(MotoWeatherCachePolicy.isUsableLocation(
+            latitude = 51.45,
+            longitude = 7.01,
+            hasAccuracy = true,
+            accuracyMeters = Float.NaN,
+            maxAccuracyMeters = 1_000f
+        ))
+        assertFalse(MotoWeatherCachePolicy.isUsableLocation(
+            latitude = 51.45,
+            longitude = 7.01,
+            hasAccuracy = true,
+            accuracyMeters = 1_001f,
+            maxAccuracyMeters = 1_000f
+        ))
+    }
+
+    @Test
     fun acceptsRecentMonotonicLocationFix() {
         assertTrue(MotoWeatherCachePolicy.isRecentLocationFix(
             fixElapsedNanos = 10_000L,
