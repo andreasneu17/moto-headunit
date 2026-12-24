@@ -34,6 +34,7 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import java.util.Locale
 
 /** Radio Browser station discovery and playback using the shared Moto Media3 session. */
 class MotoRadioActivity : AppCompatActivity() {
@@ -454,7 +455,7 @@ class MotoRadioActivity : AppCompatActivity() {
                 showAllStations()
             }
             .setPositiveButton(R.string.moto_radio_apply_filter) { _, _ ->
-                filterCountryCode = country.text?.toString()?.trim()?.uppercase().orEmpty()
+                filterCountryCode = country.text?.toString()?.trim()?.uppercase(Locale.ROOT).orEmpty()
                 filterLanguage = language.text?.toString()?.trim().orEmpty()
                 filterTag = tag.text?.toString()?.trim().orEmpty()
                 showAllStations()
