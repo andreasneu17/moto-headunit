@@ -12,6 +12,28 @@ import org.junit.Test
 class RadioBrowserClientTest {
 
     @Test
+    fun boundsSearchFieldsBeforeBuildingCacheKeysAndRequests() {
+        val oversized = RadioBrowserClient.Search(
+            name = "N".repeat(500),
+            countryCode = "C".repeat(50),
+            language = "L".repeat(500),
+            tag = "T".repeat(500)
+        )
+        val bounded = RadioBrowserClient.Search(
+            name = "N".repeat(160),
+            countryCode = "C".repeat(8),
+            language = "L".repeat(128),
+            tag = "T".repeat(128)
+        )
+
+        assertEquals(160, oversized.normalizedName().length)
+        assertEquals(8, oversized.normalizedCountryCode().length)
+        assertEquals(128, oversized.normalizedLanguage().length)
+        assertEquals(128, oversized.normalizedTag().length)
+        assertEquals(bounded.cacheKey(), oversized.cacheKey())
+    }
+
+    @Test
     fun boundsProviderControlledStationMetadata() {
         val station = RadioBrowserClient.Station.fromJson(
             JSONObject()
