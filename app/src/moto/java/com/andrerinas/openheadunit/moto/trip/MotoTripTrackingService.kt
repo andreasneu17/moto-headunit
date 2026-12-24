@@ -329,6 +329,8 @@ class MotoTripTrackingService : Service(), LocationListener {
             locationManager?.removeUpdates(this)
         } catch (_: SecurityException) {
             // Permission may have been revoked in Android Settings.
+        } catch (_: IllegalArgumentException) {
+            // The provider/listener registration may already have been invalidated by Android.
         }
         updatesRegistered = false
     }
