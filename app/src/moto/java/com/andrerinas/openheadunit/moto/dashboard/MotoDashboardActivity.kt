@@ -915,7 +915,13 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     private fun stopGpsUpdates() {
         if (!gpsListenerRegistered) return
-        try { locationManager?.removeUpdates(gpsListener) } catch (_: SecurityException) { }
+        try {
+            locationManager?.removeUpdates(gpsListener)
+        } catch (_: SecurityException) {
+            // Location permission may have been revoked while the dashboard was visible.
+        } catch (_: IllegalArgumentException) {
+            // Android may already have invalidated the provider registration.
+        }
         gpsListenerRegistered = false
     }
 
