@@ -125,12 +125,16 @@ class MotoTripTrackingService : Service(), LocationListener {
     override fun onProviderEnabled(provider: String) {
         if (provider != LocationManager.GPS_PROVIDER) return
         previousAcceptedLocation = null
+        MotoTripStore.invalidateGpsSpeed(this)
         MotoTripStore.setGpsProviderEnabled(this, true)
     }
 
     override fun onProviderDisabled(provider: String) {
         if (provider != LocationManager.GPS_PROVIDER) return
         previousAcceptedLocation = null
+        // A provider transition invalidates the last fix immediately; do not show a stale
+        // speed while the dashboard waits for the GPS receiver to produce a fresh sample.
+        MotoTripStore.invalidateGpsSpeed(this)
         MotoTripStore.setGpsProviderEnabled(this, false)
     }
 
