@@ -126,6 +126,9 @@ internal object MotoTripStore {
             .putLong(KEY_ELAPSED_BASE_MS, timers.tripBaseMillis)
             .putLong(KEY_TOTAL_ELAPSED_BASE_MS, timers.totalBaseMillis)
             .putLong(KEY_STARTED_ELAPSED_MS, 0L)
+            // Paused trips must not expose a cached live speed or claim the GPS is active.
+            .putLong(KEY_SPEED_UPDATED_ELAPSED_MS, 0L)
+            .putBoolean(KEY_GPS_PROVIDER_ENABLED, false)
             .apply()
     }
 
