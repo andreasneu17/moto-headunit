@@ -158,6 +158,11 @@ class MotoDashboardActivity : AppCompatActivity() {
                 )
             ) return
 
+            // Advance the ordering watermark for every newer callback, including unusable
+            // fixes. Otherwise an older-but-valid callback arriving afterwards could be
+            // accepted and make the dashboard regress in time.
+            lastAcceptedGpsFixElapsedRealtimeNanos = location.elapsedRealtimeNanos
+
             val nowElapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
             val accuracyMeters = if (location.hasAccuracy()) location.accuracy else Float.NaN
             if (!MotoTripLocationPolicy.isUsableFix(
@@ -173,7 +178,6 @@ class MotoDashboardActivity : AppCompatActivity() {
                 return
             }
 
-            lastAcceptedGpsFixElapsedRealtimeNanos = location.elapsedRealtimeNanos
             lastGpsUpdateElapsedRealtime = SystemClock.elapsedRealtime()
             val speedAccuracy = if (
                 android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
