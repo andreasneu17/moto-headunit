@@ -22,32 +22,8 @@ internal object MotoTripDistancePolicy {
     )
 
     fun acceptedSegmentMeters(previous: Fix, current: Fix): Double? {
-        if (!isValid(previous) || !isValid(current)) return null
-
-        val elapsedNanos = current.elapsedRealtimeNanos - previous.elapsedRealtimeNanos
-        if (elapsedNanos <= 0L || elapsedNanos > MAX_GAP_NANOS) return null
-
-        if (previous.accuracyMeters > MAX_ACCURACY_METERS ||
-            current.accuracyMeters > MAX_ACCURACY_METERS
-        ) return null
-
-        val distance = haversineMeters(
-            previous.latitude, previous.longitude,
-            current.latitude, current.longitude
-        )
-        if (!distance.isFinite() || distance > MAX_SEGMENT_METERS) return null
-
-        val elapsedSeconds = elapsedNanos / NANOS_PER_SECOND
-        if (elapsedSeconds <= 0.0) return null
-        if (distance / elapsedSeconds > MAX_PLAUSIBLE_SPEED_MPS) return null
-
-        val noiseThreshold = max(
-            MIN_MOVEMENT_METERS,
-            min(MAX_NOISE_THRESHOLD_METERS,
-                (previous.accuracyMeters + current.accuracyMeters) * ACCURACY_NOISE_FACTOR)
-        )
-        if (distance < noiseThreshold) return null
-
+        val distance = validatedSegmentDistanceMeters(previous, current) ?: return null
+        if (distance < noiseThresholdMeters(previous, current)) return null
         return distance
     }
 
@@ -57,28 +33,39 @@ internal object MotoTripDistancePolicy {
      * accumulate across successive fixes instead of being discarded one sample at a time.
      */
     fun isNoiseOnlyRejection(previous: Fix, current: Fix): Boolean {
-        if (!isValid(previous) || !isValid(current)) return false
+        val distance = validatedSegmentDistanceMeters(previous, current) ?: return false
+        return distance < noiseThresholdMeters(previous, current)
+    }
+
+    /** Shared validation keeps distance acceptance and noise-only classification in lockstep. */
+    private fun validatedSegmentDistanceMeters(previous: Fix, current: Fix): Double? {
+        if (!isValid(previous) || !isValid(current)) return null
         val elapsedNanos = current.elapsedRealtimeNanos - previous.elapsedRealtimeNanos
-        if (elapsedNanos <= 0L || elapsedNanos > MAX_GAP_NANOS) return false
+        if (elapsedNanos <= 0L || elapsedNanos > MAX_GAP_NANOS) return null
         if (previous.accuracyMeters > MAX_ACCURACY_METERS ||
             current.accuracyMeters > MAX_ACCURACY_METERS
-        ) return false
+        ) return null
+
         val distance = haversineMeters(
             previous.latitude, previous.longitude,
             current.latitude, current.longitude
         )
-        if (!distance.isFinite() || distance > MAX_SEGMENT_METERS) return false
+        if (!distance.isFinite() || distance > MAX_SEGMENT_METERS) return null
         val elapsedSeconds = elapsedNanos / NANOS_PER_SECOND
         if (elapsedSeconds <= 0.0 || distance / elapsedSeconds > MAX_PLAUSIBLE_SPEED_MPS) {
-            return false
+            return null
         }
-        val noiseThreshold = max(
-            MIN_MOVEMENT_METERS,
-            min(MAX_NOISE_THRESHOLD_METERS,
-                (previous.accuracyMeters + current.accuracyMeters) * ACCURACY_NOISE_FACTOR)
-        )
-        return distance < noiseThreshold
+        return distance
     }
+
+    private fun noiseThresholdMeters(previous: Fix, current: Fix): Double =
+        max(
+            MIN_MOVEMENT_METERS,
+            min(
+                MAX_NOISE_THRESHOLD_METERS,
+                (previous.accuracyMeters + current.accuracyMeters) * ACCURACY_NOISE_FACTOR
+            )
+        )
 
     private fun isValid(fix: Fix): Boolean =
         fix.latitude.isFinite() && fix.longitude.isFinite() &&
