@@ -120,6 +120,21 @@ class MotoTripDistancePolicyTest {
     }
 
     @Test
+    fun rejectsTimestampMovingBackwardsAcrossLongRange() {
+        val previous = fix(latitude = 51.0, elapsedSeconds = 1).copy(
+            elapsedRealtimeNanos = Long.MAX_VALUE
+        )
+        val current = fix(latitude = 51.0001, elapsedSeconds = 2).copy(
+            elapsedRealtimeNanos = 1L
+        )
+
+        assertNull(MotoTripDistancePolicy.acceptedSegmentMeters(previous, current))
+        org.junit.Assert.assertFalse(
+            MotoTripDistancePolicy.isNoiseOnlyRejection(previous, current)
+        )
+    }
+
+    @Test
     fun acceptsShortSegmentAcrossTheAntimeridian() {
         val previous = fix(latitude = 0.0, longitude = 179.999, elapsedSeconds = 10)
         val current = fix(latitude = 0.0, longitude = -179.999, elapsedSeconds = 15)
