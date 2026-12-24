@@ -261,6 +261,14 @@ class MotoDashboardActivity : AppCompatActivity() {
             savedInstanceState?.getBoolean(STATE_PERMISSION_REQUEST_IN_FLIGHT) ?: false
         locationPermissionDenied =
             savedInstanceState?.getBoolean(STATE_PERMISSION_DENIED) ?: false
+        tripStartRequestPending =
+            savedInstanceState?.getBoolean(STATE_TRIP_START_REQUEST_PENDING) ?: false
+        val nowElapsedRealtime = SystemClock.elapsedRealtime()
+        val savedStartRequestTime =
+            savedInstanceState?.getLong(STATE_TRIP_START_REQUEST_ELAPSED_MS, 0L) ?: 0L
+        tripStartRequestElapsedMs = if (
+            tripStartRequestPending && savedStartRequestTime in 1L..nowElapsedRealtime
+        ) savedStartRequestTime else if (tripStartRequestPending) nowElapsedRealtime else 0L
         window.statusBarColor = BACKGROUND
         window.navigationBarColor = BACKGROUND
         @Suppress("DEPRECATION")
@@ -275,6 +283,10 @@ class MotoDashboardActivity : AppCompatActivity() {
         outState.putBoolean(STATE_PENDING_TRIP_START, pendingTripStart)
         outState.putBoolean(STATE_PERMISSION_REQUEST_IN_FLIGHT, locationPermissionRequestInFlight)
         outState.putBoolean(STATE_PERMISSION_DENIED, locationPermissionDenied)
+        outState.putBoolean(STATE_TRIP_START_REQUEST_PENDING, tripStartRequestPending)
+        if (tripStartRequestPending) {
+            outState.putLong(STATE_TRIP_START_REQUEST_ELAPSED_MS, tripStartRequestElapsedMs)
+        }
         super.onSaveInstanceState(outState)
     }
 
@@ -962,6 +974,8 @@ class MotoDashboardActivity : AppCompatActivity() {
         private const val STATE_PENDING_TRIP_START = "moto_pending_trip_start"
         private const val STATE_PERMISSION_REQUEST_IN_FLIGHT = "moto_permission_request_in_flight"
         private const val STATE_PERMISSION_DENIED = "moto_permission_denied"
+        private const val STATE_TRIP_START_REQUEST_PENDING = "moto_trip_start_request_pending"
+        private const val STATE_TRIP_START_REQUEST_ELAPSED_MS = "moto_trip_start_request_elapsed_ms"
         private const val GPS_STALE_AFTER_MS = 10_000L
         private const val TRIP_START_REQUEST_TIMEOUT_MS = 10_000L
         private const val KEY_AUTO_START_SUPPRESSED = "manual_pause_until_next_stop"
