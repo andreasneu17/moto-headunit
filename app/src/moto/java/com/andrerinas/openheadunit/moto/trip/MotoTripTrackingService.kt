@@ -112,7 +112,7 @@ class MotoTripTrackingService : Service(), LocationListener {
         // invalidate the distance baseline, yet an older callback arriving afterwards must
         // not be allowed to clear or replace that newer state.
         if (!fixOrderingPolicy.accept(location.elapsedRealtimeNanos)) {
-            MotoTripStore.invalidateGpsSpeed(this)
+            // A delayed or duplicate callback must not invalidate speed from a newer fix.
             return
         }
 
