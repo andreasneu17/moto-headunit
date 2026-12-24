@@ -197,7 +197,9 @@ internal object MotoTripStore {
         if (!MotoTripLocationPolicy.isUsableFix(
                 accuracyMeters = accuracyMeters,
                 fixElapsedRealtimeNanos = location.elapsedRealtimeNanos,
-                nowElapsedRealtimeNanos = nowElapsedRealtimeNanos
+                nowElapsedRealtimeNanos = nowElapsedRealtimeNanos,
+                latitude = location.latitude,
+                longitude = location.longitude
             )
         ) return
 
