@@ -71,6 +71,9 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
             if (uri != null) {
                 if (MotoMusicLibrary.saveSelectedTree(this, uri)) {
+                    // A selection queued before this folder switch belongs to the old library.
+                    // Do not let a still-pending MediaController connection start that old track.
+                    pendingTrackMediaId = null
                     statusText.text = getString(R.string.moto_player_folder_loading)
                     replaceQueueOnConnect = true
                     clearEmptyQueueOnConnect = false
