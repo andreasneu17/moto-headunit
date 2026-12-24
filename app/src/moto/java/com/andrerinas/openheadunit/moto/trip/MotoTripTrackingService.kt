@@ -73,6 +73,9 @@ class MotoTripTrackingService : Service(), LocationListener {
         // Establish an epoch barrier so only fixes produced after this service instance starts
         // can seed the restored trip's live speed or distance baseline.
         fixOrderingPolicy.reset(android.os.SystemClock.elapsedRealtimeNanos())
+        // A persisted speed belongs to the previous service instance. Keep the restored
+        // trip running, but hide that reading until this instance receives a fresh GPS fix.
+        MotoTripStore.invalidateGpsSpeed(this)
         createNotificationChannel()
     }
 
