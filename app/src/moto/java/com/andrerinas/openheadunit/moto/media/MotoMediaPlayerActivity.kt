@@ -209,7 +209,15 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
         addNowPlayingPanel(left, heightDp = 104)
         addTransportControls(left, heightDp = 76)
         addPlaybackModeControls(left)
-        root.addView(left, weightParams(1f, end = dp(8)))
+        val leftScroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            addView(left, ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        root.addView(leftScroll, weightParams(1f, end = dp(8)))
 
         val right = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
