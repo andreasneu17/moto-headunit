@@ -94,6 +94,25 @@ class MotoTripAutoStartPolicyTest {
     }
 
     @Test
+    fun doesNotReportTheSameStopAgainAfterGpsGapOrInvalidFix() {
+        val policy = MotoTripAutoStartPolicy()
+        for (second in 1L..4L) observe(policy, 18f, second)
+        assertEquals(MotoTripAutoStartPolicy.Event.START, observe(policy, 18f, 5))
+        for (second in 6L..36L) {
+            val event = observe(policy, 0f, second)
+            if (second < 36L) assertEquals(MotoTripAutoStartPolicy.Event.NONE, event)
+            else assertEquals(MotoTripAutoStartPolicy.Event.STOP_CONFIRMED, event)
+        }
+
+        assertEquals(
+            MotoTripAutoStartPolicy.Event.NONE,
+            policy.observe(null, 5f, null, 70_000_000_000L)
+        )
+        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 71))
+        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 102))
+    }
+
+    @Test
     fun doesNotConfirmStopUntilRiderHasMovedSinceReset() {
         val policy = MotoTripAutoStartPolicy()
         assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 1))
