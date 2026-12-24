@@ -92,10 +92,11 @@ class MotoWeatherActivity : AppCompatActivity() {
         val cacheMatchesLocation = cached != null && prefs.getString("coords", "") == "$lat,$lon"
         val cacheIsFresh = cacheMatchesLocation &&
             MotoWeatherCachePolicy.isFresh(cachedAt, System.currentTimeMillis(), CACHE_TTL_MS)
-        // Validate matching cache entries regardless of age. Fresh entries can be
-        // displayed immediately; older but valid entries remain useful if the network
-        // is unavailable, preserving the previous offline-fallback behavior.
-        val validatedCachedForecast = if (cacheMatchesLocation && cached != null) {
+        // Keep a bounded offline fallback: weather older than six hours can be
+        // misleading even when its JSON is structurally valid.
+        val cacheIsUsableOffline = cacheMatchesLocation &&
+            MotoWeatherCachePolicy.isFresh(cachedAt, System.currentTimeMillis(), OFFLINE_CACHE_MAX_AGE_MS)
+        val validatedCachedForecast = if (cacheIsUsableOffline && cached != null) {
             try {
                 validateForecastPayload(cached)
                 cached
@@ -299,6 +300,7 @@ class MotoWeatherActivity : AppCompatActivity() {
     companion object {
         private const val MAX_RESPONSE_BYTES = 1_048_576
         private const val CACHE_TTL_MS = 30L * 60L * 1000L
+        private const val OFFLINE_CACHE_MAX_AGE_MS = 6L * 60L * 60L * 1000L
         private const val MAX_LOCATION_AGE_NANOS = 15L * 60L * 1_000_000_000L
         private const val MAX_LOCATION_ACCURACY_METERS = 1_000f
     }
