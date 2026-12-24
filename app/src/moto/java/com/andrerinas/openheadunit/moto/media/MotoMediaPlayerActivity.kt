@@ -177,6 +177,11 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                     connected.play()
                     replaceQueueOnConnect = false
                     clearEmptyQueueOnConnect = false
+                } else if (requestedTrackMediaId != null &&
+                    tracks.isEmpty() && scanFuture?.isDone == false
+                ) {
+                    // A restored Activity may reconnect before its folder scan finishes.
+                    // Keep the stable media ID until the scan can resolve it.
                 } else {
                     if (requestedTrackMediaId != null) {
                         // The selected folder may have changed while the MediaSession connected.
@@ -420,6 +425,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 tracks = result.tracks
                 trackList.removeAllViews()
                 if (tracks.isEmpty()) {
+                    pendingTrackMediaId = null
                     // A valid but empty new folder is an intentional new library selection.
                     // Clear the previous queue only after the scan succeeded; a permission or
                     // provider error must not destroy music that is already queued/playing.
@@ -464,8 +470,31 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                     })
                 }
                 val activePlayer = controller
-                if (activePlayer == null) {
+                val requestedTrackIndex = pendingTrackMediaId?.let { mediaId ->
+                    tracks.indexOfFirst { it.mediaId == mediaId }
+                } ?: -1
+                if (requestedTrackIndex >= 0 && activePlayer != null) {
+                    pendingTrackMediaId = null
+                    activePlayer.setMediaItems(tracks, requestedTrackIndex, 0L)
+                    activePlayer.prepare()
+                    activePlayer.play()
+                    replaceQueueOnConnect = false
+                    clearEmptyQueueOnConnect = false
+                } else if (activePlayer == null) {
+                    if (pendingTrackMediaId != null && requestedTrackIndex < 0) {
+                        // A completed scan proves the saved selection no longer exists.
+                        pendingTrackMediaId = null
+                    }
                     replaceQueueOnConnect = replaceQueueOnConnect || replaceQueue
+                } else if (pendingTrackMediaId != null) {
+                    // Keep the saved ID until the controller can resolve it, or discard it
+                    // below if the completed library no longer contains that track.
+                    pendingTrackMediaId = null
+                    if (activePlayer.mediaItemCount == 0 || replaceQueue || replaceQueueOnConnect) {
+                        activePlayer.setMediaItems(tracks)
+                        activePlayer.prepare()
+                        replaceQueueOnConnect = false
+                    }
                 } else if (
                     activePlayer.mediaItemCount == 0 || replaceQueue || replaceQueueOnConnect
                 ) {
