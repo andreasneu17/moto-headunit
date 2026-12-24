@@ -26,6 +26,17 @@ class MotoTripLocationPolicyTest {
     }
 
     @Test
+    fun toleratedFutureFixDoesNotPushOrderingWatermarkAhead() {
+        val ordering = MotoTripFixOrderingPolicy()
+
+        assertTrue(ordering.accept(1_010L, nowElapsedRealtimeNanos = 1_000L))
+        // A genuine fix from the current monotonic timeline must not be rejected just
+        // because the preceding provider timestamp was slightly ahead of the clock.
+        assertTrue(ordering.accept(1_005L, nowElapsedRealtimeNanos = 1_005L))
+        assertFalse(ordering.accept(1_004L, nowElapsedRealtimeNanos = 1_006L))
+    }
+
+    @Test
     fun resetAllowsFreshProviderTimestampSequence() {
         val ordering = MotoTripFixOrderingPolicy()
         assertTrue(ordering.accept(500L))
