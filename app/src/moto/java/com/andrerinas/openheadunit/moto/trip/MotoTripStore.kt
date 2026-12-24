@@ -105,8 +105,9 @@ internal object MotoTripStore {
             .putLong(KEY_STARTED_ELAPSED_MS, now)
             .putLong(KEY_BOOT_COUNT, currentBootCount(context))
             .putLong(KEY_BOOT_EPOCH_MS, currentBootEpoch())
-            // A new recording session must never inherit the previous trip's live speed.
+            // A new recording session must never inherit the previous trip's live GPS state.
             .putLong(KEY_SPEED_UPDATED_ELAPSED_MS, 0L)
+            .putBoolean(KEY_GPS_PROVIDER_ENABLED, false)
             .apply()
     }
 
