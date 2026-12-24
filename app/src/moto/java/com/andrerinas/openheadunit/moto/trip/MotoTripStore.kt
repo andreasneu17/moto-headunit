@@ -185,6 +185,10 @@ internal object MotoTripStore {
     @Synchronized
     fun recordLocation(context: Context, location: Location, previous: Location?) {
         val prefs = preferences(context)
+        // Keep the persistence boundary authoritative: a delayed callback must never
+        // change distance or live speed after the trip was paused or the device rebooted.
+        if (!prefs.getBoolean(KEY_RUNNING, false) || !sameBoot(prefs, context)) return
+
         val speedAccuracy = if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && location.hasSpeedAccuracy()
         ) location.speedAccuracyMetersPerSecond else null
