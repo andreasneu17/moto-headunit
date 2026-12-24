@@ -116,6 +116,7 @@ class MotoTripTrackingService : Service(), LocationListener {
                     if (hasLocationPermission()) {
                         startTrackingNotification()
                         ensureLocationUpdates()
+                        updateTrackingNotification()
                         startCheckpoints()
                     } else {
                         MotoTripStore.pause(this)
