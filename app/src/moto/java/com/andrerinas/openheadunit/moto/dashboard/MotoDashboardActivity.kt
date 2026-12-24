@@ -138,7 +138,9 @@ class MotoDashboardActivity : AppCompatActivity() {
         override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) = Unit
 
         override fun onProviderEnabled(provider: String) {
-            if (provider != LocationManager.GPS_PROVIDER) return
+            if (provider != LocationManager.GPS_PROVIDER ||
+                MotoTripStore.snapshot(this@MotoDashboardActivity).isRunning
+            ) return
             lastGpsUpdateElapsedRealtime = 0L
             lastAcceptedGpsFixElapsedRealtimeNanos = 0L
             tripAutoStartPolicy.reset()
@@ -147,7 +149,9 @@ class MotoDashboardActivity : AppCompatActivity() {
         }
 
         override fun onProviderDisabled(provider: String) {
-            if (provider != LocationManager.GPS_PROVIDER) return
+            if (provider != LocationManager.GPS_PROVIDER ||
+                MotoTripStore.snapshot(this@MotoDashboardActivity).isRunning
+            ) return
             lastGpsUpdateElapsedRealtime = 0L
             lastAcceptedGpsFixElapsedRealtimeNanos = 0L
             tripAutoStartPolicy.reset()
@@ -156,6 +160,9 @@ class MotoDashboardActivity : AppCompatActivity() {
         }
 
         override fun onLocationChanged(location: Location) {
+            // The foreground tracking service owns GPS while recording. A callback already queued
+            // when this Activity removed its listener must not overwrite service-owned cockpit state.
+            if (MotoTripStore.snapshot(this@MotoDashboardActivity).isRunning) return
             // Check callback ordering before fix quality: even a stale/invalid delayed callback
             // must not erase a newer valid dashboard reading or reset its policy timeline.
             if (!MotoTripLocationPolicy.isNewerThan(
