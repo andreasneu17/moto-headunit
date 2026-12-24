@@ -25,7 +25,11 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.andrerinas.openheadunit.R
 import com.google.common.util.concurrent.ListenableFuture
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.Future
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /** Full-screen, glove-friendly control surface for the Moto local music player. */
 class MotoMediaPlayerActivity : AppCompatActivity() {
@@ -52,7 +56,16 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     private var pendingTrackIndex: Int? = null
     private var clearEmptyQueueOnConnect = false
     private var scanGeneration = 0L
-    private var scanThread: Thread? = null
+    private var scanFuture: Future<*>? = null
+    private val scanExecutor = ThreadPoolExecutor(
+        1,
+        1,
+        0L,
+        TimeUnit.MILLISECONDS,
+        ArrayBlockingQueue(1),
+        { task -> Thread(task, "MotoMusicLibraryScan").apply { isDaemon = true } },
+        ThreadPoolExecutor.DiscardOldestPolicy()
+    )
 
     private val treePicker =
         registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
@@ -164,7 +177,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 } else if (
                     tracks.isEmpty() &&
                     MotoMusicLibrary.selectedTreeUri(this) != null &&
-                    scanThread?.isAlive != true
+                    scanFuture?.isDone != false
                 ) {
                     scanSelectedFolder()
                 }
@@ -351,16 +364,19 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
 
     private fun scanSelectedFolder(replaceQueue: Boolean = false) {
         val requestGeneration = ++scanGeneration
-        scanThread?.interrupt()
+        // Metadata providers can occasionally ignore interruption. Keep at most one active
+        // scan thread and one newest pending request instead of spawning a thread per tap.
+        scanFuture?.cancel(true)
+        scanExecutor.queue.clear()
         clearEmptyQueueOnConnect = false // A newer scan supersedes a pending empty-folder result.
         statusText.text = getString(R.string.moto_player_folder_searching)
 
-        lateinit var worker: Thread
-        worker = Thread {
+        lateinit var future: Future<*>
+        future = scanExecutor.submit {
             val result = try {
                 MotoMusicLibrary.scan(this)
             } catch (_: InterruptedException) {
-                return@Thread
+                return@submit
             } catch (_: SecurityException) {
                 MotoMusicLibrary.ScanResult(
                     emptyList(),
@@ -375,7 +391,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 )
             }
             runOnUiThread {
-                if (scanThread === worker) scanThread = null
+                if (scanFuture === future) scanFuture = null
                 if (isFinishing || isDestroyed ||
                     requestGeneration != scanGeneration
                 ) return@runOnUiThread
@@ -437,17 +453,16 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 }
                 updatePlaybackState()
             }
-        }.apply {
-            name = "MotoMusicLibraryScan"
         }
-        scanThread = worker
-        worker.start()
+        scanFuture = future
     }
 
     override fun onDestroy() {
         scanGeneration++
-        scanThread?.interrupt()
-        scanThread = null
+        scanFuture?.cancel(true)
+        scanFuture = null
+        scanExecutor.queue.clear()
+        scanExecutor.shutdownNow()
         super.onDestroy()
     }
 
