@@ -68,10 +68,12 @@ class MotoWeatherActivity : AppCompatActivity() {
                 locationManager.getProviders(true)
                     .mapNotNull { provider -> locationManager.getLastKnownLocation(provider) }
                     .filter { candidate ->
-                        val ageNanos = android.os.SystemClock.elapsedRealtimeNanos() -
-                            candidate.elapsedRealtimeNanos
-                        ageNanos in 0L..MAX_LOCATION_AGE_NANOS &&
-                            (!candidate.hasAccuracy() || candidate.accuracy <= MAX_LOCATION_ACCURACY_METERS)
+                        MotoWeatherCachePolicy.isRecentLocationFix(
+                            fixElapsedNanos = candidate.elapsedRealtimeNanos,
+                            nowElapsedNanos = android.os.SystemClock.elapsedRealtimeNanos(),
+                            maxAgeNanos = MAX_LOCATION_AGE_NANOS
+                        ) && (!candidate.hasAccuracy() ||
+                            candidate.accuracy <= MAX_LOCATION_ACCURACY_METERS)
                     }
                     .maxByOrNull { it.elapsedRealtimeNanos }
             }
