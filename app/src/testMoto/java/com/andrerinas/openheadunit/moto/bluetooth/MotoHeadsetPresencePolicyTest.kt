@@ -43,6 +43,7 @@ class MotoHeadsetPresencePolicyTest {
         assertTrue(MotoHeadsetPresencePolicy.matchesPresenceEventAssociation(42, 42))
         assertFalse(MotoHeadsetPresencePolicy.matchesPresenceEventAssociation(43, 42))
         assertTrue(MotoHeadsetPresencePolicy.matchesPresenceEventAssociation(43, -1))
+        assertFalse(MotoHeadsetPresencePolicy.matchesPresenceEventAssociation(-1, -1))
     }
 
     @Test
