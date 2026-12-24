@@ -25,6 +25,7 @@ import java.util.Locale
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 
 /** Hourly motorcycle weather view. Open-Meteo attribution is visible in-app. */
 class MotoWeatherActivity : AppCompatActivity() {
@@ -316,7 +317,7 @@ class MotoWeatherActivity : AppCompatActivity() {
                     windGust,
                     speedLabel
                 )
-                val details = "🌡 " + temperatures.optDouble(i).toInt() + "°   ☔ " +
+                val details = "🌡 " + temperatures.optDouble(i).roundToInt() + "°   ☔ " +
                     probabilities.optInt(i) + "% (" + rainMm + " mm)\n💨 " + windText
                 row.addView(label(details, 14f, Color.rgb(220, 229, 239)),
                     LinearLayout.LayoutParams(0, -2, 1f))
