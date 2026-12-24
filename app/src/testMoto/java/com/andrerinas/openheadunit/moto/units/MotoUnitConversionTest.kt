@@ -19,7 +19,7 @@ class MotoUnitConversionTest {
     fun preservesFractionalSpeedValuesAcrossUnitConversions() {
         assertEquals(12.5, MotoUnitConversion.speedFromKmh(12.5, Settings.MotoSpeedUnit.KMH), 0.0)
         assertEquals(7.7671375, MotoUnitConversion.speedFromKmh(12.5, Settings.MotoSpeedUnit.MPH), 0.0000001)
-        assertEquals(6.74919, MotoUnitConversion.speedFromKmh(12.5, Settings.MotoSpeedUnit.KNOTS), 0.00001)
+        assertEquals(12.5 / 1.852, MotoUnitConversion.speedFromKmh(12.5, Settings.MotoSpeedUnit.KNOTS), 0.0000001)
     }
 
     @Test
