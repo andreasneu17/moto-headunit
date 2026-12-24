@@ -354,12 +354,25 @@ internal object RadioBrowserClient {
             val remaining = maximumBytes - output.size()
             // Read at most one byte beyond the limit so oversized responses are detected
             // without materializing the full response in memory.
-            val count = input.read(buffer, 0, minOf(buffer.size, remaining + 1))
+            val readLimit = if (remaining == Int.MAX_VALUE) buffer.size
+                else minOf(buffer.size, remaining + 1)
+            val count = input.read(buffer, 0, readLimit)
             if (count < 0) break
             if (count > remaining) {
                 throw IllegalStateException("Radio Browser response too large")
             }
-            if (count > 0) output.write(buffer, 0, count)
+            if (count == 0) {
+                // A few wrapped/custom streams may return zero for a non-empty read request.
+                // Fall back to a single-byte read so the bounded loop cannot spin forever.
+                val singleByte = input.read()
+                if (singleByte < 0) break
+                if (remaining == 0) {
+                    throw IllegalStateException("Radio Browser response too large")
+                }
+                output.write(singleByte)
+            } else {
+                output.write(buffer, 0, count)
+            }
         }
         return String(output.toByteArray(), Charsets.UTF_8)
     }
