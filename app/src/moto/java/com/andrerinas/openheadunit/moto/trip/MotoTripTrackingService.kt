@@ -19,6 +19,8 @@ import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.andrerinas.openheadunit.R
+import com.andrerinas.openheadunit.App
+import com.andrerinas.openheadunit.moto.units.MotoUnitConversion
 
 /**
  * Keeps trip distance/time measurement alive while the Moto dashboard is covered by Android Auto.
@@ -356,19 +358,30 @@ class MotoTripTrackingService : Service(), LocationListener {
 
     private fun buildTrackingNotification(): android.app.Notification {
         val snapshot = MotoTripStore.snapshot(this)
-        val distanceKm = snapshot.distanceMeters / 1_000.0
+        val settings = App.provide(this).settings
+        val distance = MotoUnitConversion.distanceFromMeters(
+            snapshot.distanceMeters,
+            settings.motoDistanceUnit
+        )
+        val distanceLabel = MotoUnitConversion.distanceLabel(settings.motoDistanceUnit)
         val totalSeconds = (snapshot.elapsedMillis / 1_000L).coerceAtLeast(0L)
         val hours = totalSeconds / 3_600L
         val minutes = (totalSeconds % 3_600L) / 60L
         val speedText = when {
             !snapshot.gpsProviderEnabled -> "GPS aus"
-            snapshot.speedKmh != null -> "${snapshot.speedKmh} km/h"
+            snapshot.speedKmh != null -> String.format(
+                java.util.Locale.getDefault(),
+                "%.0f %s",
+                MotoUnitConversion.speedFromKmh(snapshot.speedKmh, settings.motoSpeedUnit),
+                MotoUnitConversion.speedLabel(settings.motoSpeedUnit)
+            )
             else -> "GPS wartet"
         }
         val content = String.format(
             java.util.Locale.getDefault(),
-            "%.1f km · %02d:%02d · %s",
-            distanceKm,
+            "%.1f %s · %02d:%02d · %s",
+            distance,
+            distanceLabel,
             hours,
             minutes,
             speedText
