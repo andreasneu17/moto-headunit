@@ -80,7 +80,9 @@ class DummyVpnService : VpnService() {
             AppLog.i("DummyVpnService: tun established (excludeSelf=$excludeSelf)")
         } catch (e: Exception) {
             AppLog.e("Failed to start Dummy VPN", e)
-            stopSelf()
+            // A failed replacement must not tear down a still-valid previous tunnel. If there
+            // was no previous interface, the service has nothing useful to keep alive.
+            if (vpnInterface == null) stopSelf()
         }
     }
 
