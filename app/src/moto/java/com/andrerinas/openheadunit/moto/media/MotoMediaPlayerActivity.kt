@@ -99,7 +99,13 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         setContentView(buildUi())
+        pendingTrackMediaId = savedInstanceState?.getString(STATE_PENDING_TRACK_MEDIA_ID)
         showSavedFolderState()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        pendingTrackMediaId?.let { outState.putString(STATE_PENDING_TRACK_MEDIA_ID, it) }
+        super.onSaveInstanceState(outState)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -592,5 +598,6 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
+        private const val STATE_PENDING_TRACK_MEDIA_ID = "pending_track_media_id"
     }
 }
