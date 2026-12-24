@@ -28,6 +28,7 @@ class MotoTripTrackingService : Service(), LocationListener {
     private var locationManager: LocationManager? = null
     private var updatesRegistered = false
     private var previousAcceptedLocation: Location? = null
+    private var latestStartId: Int = 0
     private val checkpointHandler = Handler(Looper.getMainLooper())
     private val checkpointRunnable = object : Runnable {
         override fun run() {
@@ -39,7 +40,7 @@ class MotoTripTrackingService : Service(), LocationListener {
                 } else {
                     stopLocationUpdates()
                     stopForeground(true)
-                    stopSelf()
+                    stopSelf(latestStartId)
                 }
             } else {
                 stopLocationUpdates()
@@ -55,6 +56,7 @@ class MotoTripTrackingService : Service(), LocationListener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        latestStartId = startId
         val action = intent?.action ?: ACTION_RESTORE
         val wasRunning = MotoTripStore.snapshot(this).isRunning
 
