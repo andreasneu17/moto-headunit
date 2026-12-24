@@ -208,9 +208,12 @@ class MotoDashboardActivity : AppCompatActivity() {
                         }
                     }
                     MotoTripAutoStartPolicy.Event.STOP_CONFIRMED -> {
-                        // A deliberate manual pause is sticky. Movement and later traffic stops
-                        // must never silently resume a trip the rider explicitly paused; only
-                        // the dashboard explicit START action clears this override.
+                        // Keep a manual pause sticky through traffic and short GPS stops, but
+                        // release it after a full confirmed stop so the next ride can auto-start.
+                        tripAutoStartPreferences.edit()
+                            .putBoolean(KEY_AUTO_START_SUPPRESSED, false)
+                            .apply()
+                        tripAutoStartPolicy.reset()
                     }
                     MotoTripAutoStartPolicy.Event.NONE -> Unit
                 }
