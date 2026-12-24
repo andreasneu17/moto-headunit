@@ -53,6 +53,9 @@ internal object RadioBrowserClient {
     private const val MAX_LANGUAGE_LENGTH = 128
     private const val MAX_TAGS_LENGTH = 512
     private const val MAX_CODEC_LENGTH = 32
+    private const val MAX_SEARCH_NAME_LENGTH = 160
+    private const val MAX_SEARCH_LANGUAGE_LENGTH = 128
+    private const val MAX_SEARCH_TAG_LENGTH = 128
     private const val MAX_BITRATE = 1_000
 
     data class Search(
@@ -62,11 +65,18 @@ internal object RadioBrowserClient {
         val tag: String = "",
         val limit: Int = 80
     ) {
+        // Search fields come from cockpit text inputs and may also be supplied by future
+        // callers. Keep both cache keys and encoded request URLs bounded at this boundary.
+        internal fun normalizedName(): String = name.trim().take(MAX_SEARCH_NAME_LENGTH)
+        internal fun normalizedCountryCode(): String = countryCode.trim().take(MAX_COUNTRY_CODE_LENGTH)
+        internal fun normalizedLanguage(): String = language.trim().take(MAX_SEARCH_LANGUAGE_LENGTH)
+        internal fun normalizedTag(): String = tag.trim().take(MAX_SEARCH_TAG_LENGTH)
+
         fun cacheKey(): String = listOf(
-            name.trim().lowercase(Locale.ROOT),
-            countryCode.trim().lowercase(Locale.ROOT),
-            language.trim().lowercase(Locale.ROOT),
-            tag.trim().lowercase(Locale.ROOT),
+            normalizedName().lowercase(Locale.ROOT),
+            normalizedCountryCode().lowercase(Locale.ROOT),
+            normalizedLanguage().lowercase(Locale.ROOT),
+            normalizedTag().lowercase(Locale.ROOT),
             limit.coerceIn(1, 200).toString()
         ).joinToString("") { "${it.length}:$it" }
     }
@@ -164,16 +174,16 @@ internal object RadioBrowserClient {
         cancellation.throwIfCancelled()
         val key = search.cacheKey()
         val queryBuilder = Uri.Builder()
-        search.name.trim().takeIf { it.isNotBlank() }?.let {
+        search.normalizedName().takeIf { it.isNotBlank() }?.let {
             queryBuilder.appendQueryParameter("name", it)
         }
-        search.countryCode.trim().takeIf { it.isNotBlank() }?.let {
+        search.normalizedCountryCode().takeIf { it.isNotBlank() }?.let {
             queryBuilder.appendQueryParameter("countrycode", it)
         }
-        search.language.trim().takeIf { it.isNotBlank() }?.let {
+        search.normalizedLanguage().takeIf { it.isNotBlank() }?.let {
             queryBuilder.appendQueryParameter("language", it)
         }
-        search.tag.trim().takeIf { it.isNotBlank() }?.let {
+        search.normalizedTag().takeIf { it.isNotBlank() }?.let {
             queryBuilder.appendQueryParameter("tag", it)
         }
         queryBuilder
