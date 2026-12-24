@@ -149,12 +149,16 @@ class MotoTripTrackingService : Service(), LocationListener {
         // Advance callback ordering before checking quality. A newer but unusable fix must
         // invalidate the distance baseline, yet an older callback arriving afterwards must
         // not be allowed to clear or replace that newer state.
-        if (!fixOrderingPolicy.accept(location.elapsedRealtimeNanos)) {
+        val nowElapsedRealtimeNanos = android.os.SystemClock.elapsedRealtimeNanos()
+        if (!fixOrderingPolicy.accept(
+                location.elapsedRealtimeNanos,
+                nowElapsedRealtimeNanos
+            )
+        ) {
             // A delayed or duplicate callback must not invalidate speed from a newer fix.
             return
         }
 
-        val nowElapsedRealtimeNanos = android.os.SystemClock.elapsedRealtimeNanos()
         val accuracyMeters = if (location.hasAccuracy()) location.accuracy else Float.NaN
         if (!MotoTripLocationPolicy.isUsableFix(
                 accuracyMeters = accuracyMeters,
@@ -170,19 +174,28 @@ class MotoTripTrackingService : Service(), LocationListener {
             return
         }
 
+        // Preserve the accepted fix but normalize its tolerated future timestamp before it
+        // becomes a distance anchor. Otherwise the next genuine fix can appear out of order.
+        val acceptedLocation = if (location.elapsedRealtimeNanos > nowElapsedRealtimeNanos) {
+            Location(location).apply {
+                setElapsedRealtimeNanos(nowElapsedRealtimeNanos)
+            }
+        } else {
+            location
+        }
         val previous = previousAcceptedLocation
-        MotoTripStore.recordLocation(this, location, previous)
+        MotoTripStore.recordLocation(this, acceptedLocation, previous)
 
         if (previous == null) {
-            previousAcceptedLocation = Location(location)
+            previousAcceptedLocation = Location(acceptedLocation)
         } else {
             val previousFix = previous.toTripFix()
-            val currentFix = location.toTripFix()
+            val currentFix = acceptedLocation.toTripFix()
             val isNoiseOnly = MotoTripDistancePolicy.isNoiseOnlyRejection(previousFix, currentFix)
             // Keep the anchor through small, otherwise-valid movements. Once their cumulative
             // displacement clears the noise threshold, the full segment is counted. Invalid
             // gaps/jumps still advance the anchor so they cannot be bridged later.
-            if (!isNoiseOnly) previousAcceptedLocation = Location(location)
+            if (!isNoiseOnly) previousAcceptedLocation = Location(acceptedLocation)
         }
     }
 
