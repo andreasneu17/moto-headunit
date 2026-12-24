@@ -144,6 +144,8 @@ internal object MotoMusicLibrary {
                             .build()
                     } catch (interrupted: InterruptedException) {
                         throw interrupted
+                    } catch (denied: SecurityException) {
+                        throw denied
                     } catch (_: Exception) {
                         // One provider entry can disappear between enumeration and metadata
                         // access. Keep the remaining tracks instead of failing the whole scan.
