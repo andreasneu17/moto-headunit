@@ -7,6 +7,13 @@ import org.junit.Test
 class MotoTripLocationPolicyTest {
 
     @Test
+    fun rejectsOutOfOrderAndDuplicateCallbacks() {
+        assertTrue(MotoTripLocationPolicy.isNewerThan(101L, 100L))
+        assertFalse(MotoTripLocationPolicy.isNewerThan(100L, 100L))
+        assertFalse(MotoTripLocationPolicy.isNewerThan(99L, 100L))
+    }
+
+    @Test
     fun acceptsAccurateFreshFixAtAgeBoundary() {
         assertTrue(
             MotoTripLocationPolicy.isUsableFix(
