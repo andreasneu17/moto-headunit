@@ -8,7 +8,10 @@ class MotoMusicLibraryTest {
 
     @Test
     fun rejectsPlaylistExtensionsEvenWhenProviderReportsAudioMimeType() {
-        listOf("favorites.m3u", "radio.M3U8", "tracks.pls", "library.xspf", "album.cue")
+        listOf(
+            "favorites.m3u", "radio.M3U8", "tracks.pls", "library.xspf", "album.cue",
+            "windows.asx", "audio.wax", "video.wvx", "library.wpl", "stream.ram"
+        )
             .forEach { name ->
                 assertFalse(name, MotoMusicLibrary.isSupportedAudioMetadata(name, "audio/mpeg"))
             }
@@ -18,6 +21,8 @@ class MotoMusicLibraryTest {
     fun rejectsPlaylistMimeTypesWithoutKnownExtensions() {
         assertFalse(MotoMusicLibrary.isSupportedAudioMetadata("favorites", "audio/x-mpegurl"))
         assertFalse(MotoMusicLibrary.isSupportedAudioMetadata("stations", "audio/x-scpls; charset=utf-8"))
+        assertFalse(MotoMusicLibrary.isSupportedAudioMetadata("stream", "application/vnd.apple.mpegurl"))
+        assertFalse(MotoMusicLibrary.isSupportedAudioMetadata("playlist", "application/vnd.ms-wpl"))
     }
 
     @Test
