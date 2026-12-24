@@ -139,6 +139,7 @@ class MotoDashboardActivity : AppCompatActivity() {
 
         override fun onProviderEnabled(provider: String) {
             if (provider != LocationManager.GPS_PROVIDER ||
+                tripStartRequestPending ||
                 MotoTripStore.snapshot(this@MotoDashboardActivity).isRunning
             ) return
             lastGpsUpdateElapsedRealtime = 0L
@@ -150,6 +151,7 @@ class MotoDashboardActivity : AppCompatActivity() {
 
         override fun onProviderDisabled(provider: String) {
             if (provider != LocationManager.GPS_PROVIDER ||
+                tripStartRequestPending ||
                 MotoTripStore.snapshot(this@MotoDashboardActivity).isRunning
             ) return
             lastGpsUpdateElapsedRealtime = 0L
