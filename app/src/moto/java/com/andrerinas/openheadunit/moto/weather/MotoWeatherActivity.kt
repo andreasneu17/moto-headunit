@@ -85,7 +85,7 @@ class MotoWeatherActivity : AppCompatActivity() {
         val cached = prefs.getString("payload", null)
         val cachedAt = prefs.getLong("saved_at", 0L)
         val cacheMatchesLocation = cached != null && prefs.getString("coords", "") == "$lat,$lon"
-        if (cacheMatchesLocation && System.currentTimeMillis() - cachedAt < CACHE_TTL_MS) {
+        if (cacheMatchesLocation && MotoWeatherCachePolicy.isFresh(cachedAt, System.currentTimeMillis(), CACHE_TTL_MS)) {
             renderForecast(cached!!, "Aktualisiert: " + android.text.format.DateFormat.format("HH:mm", cachedAt))
         } else status.text = "Prognose für deine aktuelle Position wird abgerufen …"
         worker.execute {
