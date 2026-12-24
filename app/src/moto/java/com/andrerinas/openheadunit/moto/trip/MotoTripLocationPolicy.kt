@@ -19,8 +19,8 @@ internal object MotoTripLocationPolicy {
         accuracyMeters: Float,
         fixElapsedRealtimeNanos: Long,
         nowElapsedRealtimeNanos: Long,
-        latitude: Double = 0.0,
-        longitude: Double = 0.0
+        latitude: Double = Double.NaN,
+        longitude: Double = Double.NaN
     ): Boolean {
         if (!latitude.isFinite() || latitude !in -90.0..90.0 ||
             !longitude.isFinite() || longitude !in -180.0..180.0
