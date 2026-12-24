@@ -59,6 +59,31 @@ class MotoUnitConversionTest {
     }
 
     @Test
+    fun exposesMatchingLabelsForEverySupportedUnit() {
+        assertEquals("km/h", MotoUnitConversion.speedLabel(Settings.MotoSpeedUnit.KMH))
+        assertEquals("mph", MotoUnitConversion.speedLabel(Settings.MotoSpeedUnit.MPH))
+        assertEquals("kn", MotoUnitConversion.speedLabel(Settings.MotoSpeedUnit.KNOTS))
+
+        assertEquals("km", MotoUnitConversion.distanceLabel(Settings.MotoDistanceUnit.KILOMETERS))
+        assertEquals("mi", MotoUnitConversion.distanceLabel(Settings.MotoDistanceUnit.MILES))
+        assertEquals("NM", MotoUnitConversion.distanceLabel(Settings.MotoDistanceUnit.NAUTICAL_MILES))
+    }
+
+    @Test
+    fun convertsOneNauticalMileAndOneStatuteMileExactly() {
+        assertEquals(
+            1.0,
+            MotoUnitConversion.distanceFromMeters(1_852.0, Settings.MotoDistanceUnit.NAUTICAL_MILES),
+            0.0
+        )
+        assertEquals(
+            1.0,
+            MotoUnitConversion.distanceFromMeters(1_609.344, Settings.MotoDistanceUnit.MILES),
+            0.0
+        )
+    }
+
+    @Test
     fun replacesNonFiniteDistanceWithZero() {
         Settings.MotoDistanceUnit.values().forEach { unit ->
             assertEquals(0.0, MotoUnitConversion.distanceFromMeters(Double.NaN, unit), 0.0)
