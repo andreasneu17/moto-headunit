@@ -186,7 +186,9 @@ class MotoDashboardActivity : AppCompatActivity() {
                 return
             }
 
-            lastGpsUpdateElapsedRealtime = SystemClock.elapsedRealtime()
+            // Base dashboard staleness on the fix timestamp, not callback arrival: a delayed
+            // but still admissible fix must not look fresh for another full stale window.
+            lastGpsUpdateElapsedRealtime = location.elapsedRealtimeNanos / 1_000_000L
             val speedAccuracy = if (
                 android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
                 location.hasSpeedAccuracy()
