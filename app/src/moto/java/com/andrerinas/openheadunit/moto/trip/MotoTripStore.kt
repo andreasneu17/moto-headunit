@@ -210,7 +210,11 @@ internal object MotoTripStore {
                 latitude = location.latitude,
                 longitude = location.longitude
             )
-        ) return
+        ) {
+            // Do not leave a previously accepted speed visible after a newer unusable fix.
+            prefs.edit().putLong(KEY_SPEED_UPDATED_ELAPSED_MS, 0L).apply()
+            return
+        }
 
         val speedAccuracy = if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && location.hasSpeedAccuracy()
