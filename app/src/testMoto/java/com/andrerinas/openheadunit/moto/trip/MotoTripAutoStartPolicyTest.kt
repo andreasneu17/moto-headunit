@@ -38,6 +38,32 @@ class MotoTripAutoStartPolicyTest {
     }
 
     @Test
+    fun longGapRestartsTheMovingFixWindow() {
+        val policy = MotoTripAutoStartPolicy()
+        for (second in 1L..3L) {
+            assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 18f, second))
+        }
+        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 10f, 10))
+        for (second in 11L..13L) {
+            assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 18f, second))
+        }
+        assertEquals(MotoTripAutoStartPolicy.Event.START, observe(policy, 18f, 14))
+    }
+
+    @Test
+    fun backwardsTimestampCannotCompleteMovingFixWindow() {
+        val policy = MotoTripAutoStartPolicy()
+        for (second in 3L..5L) {
+            assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 18f, second))
+        }
+        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 18f, 2))
+        for (second in 3L..5L) {
+            assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 18f, second))
+        }
+        assertEquals(MotoTripAutoStartPolicy.Event.START, observe(policy, 18f, 6))
+    }
+
+    @Test
     fun confirmsLongStopOnceAndAllowsNextTrip() {
         val policy = MotoTripAutoStartPolicy()
         for (second in 1L..4L) observe(policy, 18f, second)
