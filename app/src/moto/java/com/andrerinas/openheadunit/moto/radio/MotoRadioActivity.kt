@@ -31,6 +31,9 @@ import com.andrerinas.openheadunit.R
 import com.andrerinas.openheadunit.moto.media.MotoMediaPlaybackService
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /** Radio Browser station discovery and playback using the shared Moto Media3 session. */
 class MotoRadioActivity : AppCompatActivity() {
@@ -357,7 +360,10 @@ class MotoRadioActivity : AppCompatActivity() {
         val requestGeneration = ++stationLoadGeneration
         stationLoadInProgress = true
         statusText.text = getString(R.string.moto_radio_loading)
-        Thread {
+        // Keep rapid taps/filter changes from creating an unbounded number of search threads.
+        // Cancel the active HTTP request and retain only the newest queued query.
+        RadioBrowserClient.cancelCurrentSearch()
+        stationSearchExecutor.execute {
             val result = try {
                 RadioBrowserClient.search(
                 this,
@@ -390,7 +396,7 @@ class MotoRadioActivity : AppCompatActivity() {
                     else -> getString(R.string.moto_radio_results, result.stations.size)
                 }
             }
-        }.start()
+        }
     }
 
     private fun showFilterDialog() {
@@ -613,6 +619,16 @@ class MotoRadioActivity : AppCompatActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
+        private val stationSearchExecutor = ThreadPoolExecutor(
+            1,
+            1,
+            0L,
+            TimeUnit.MILLISECONDS,
+            ArrayBlockingQueue(1),
+            { task -> Thread(task, "MotoRadioSearch").apply { isDaemon = true } },
+            ThreadPoolExecutor.DiscardOldestPolicy()
+        )
+
         private const val AUTO_REFRESH_INTERVAL_MS = 30 * 60 * 1_000L
         private const val STATE_QUERY = "moto_radio_query"
         private const val STATE_COUNTRY = "moto_radio_country"
