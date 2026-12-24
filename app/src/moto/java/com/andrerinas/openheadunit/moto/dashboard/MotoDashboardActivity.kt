@@ -221,6 +221,7 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingTripStart = savedInstanceState?.getBoolean(STATE_PENDING_TRIP_START) ?: false
         window.statusBarColor = BACKGROUND
         window.navigationBarColor = BACKGROUND
         @Suppress("DEPRECATION")
@@ -229,6 +230,11 @@ class MotoDashboardActivity : AppCompatActivity() {
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         setContentView(buildDashboard())
         appliedSkin = App.provide(this).settings.motoSkin
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(STATE_PENDING_TRIP_START, pendingTripStart)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onStart() {
@@ -874,6 +880,7 @@ class MotoDashboardActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val STATE_PENDING_TRIP_START = "moto_pending_trip_start"
         private const val GPS_STALE_AFTER_MS = 10_000L
         private const val TRIP_START_REQUEST_TIMEOUT_MS = 10_000L
         private const val KEY_AUTO_START_SUPPRESSED = "manual_pause_until_next_stop"
