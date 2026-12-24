@@ -163,6 +163,17 @@ class MotoTripLocationPolicyTest {
     }
 
     @Test
+    fun rejectsOmittedCoordinatesInsteadOfAssumingNullIsland() {
+        assertFalse(
+            MotoTripLocationPolicy.isUsableFix(
+                accuracyMeters = 5f,
+                fixElapsedRealtimeNanos = 99_000_000_000L,
+                nowElapsedRealtimeNanos = 100_000_000_000L
+            )
+        )
+    }
+
+    @Test
     fun rejectsInvalidAccuracyAndMissingTimestamps() {
         val now = 100_000_000_000L
         assertFalse(MotoTripLocationPolicy.isUsableFix(Float.NaN, 99_000_000_000L, now, 51.0, 7.0))
