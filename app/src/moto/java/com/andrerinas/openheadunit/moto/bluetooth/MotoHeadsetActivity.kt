@@ -244,20 +244,26 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
         root.addView(text(getString(R.string.moto_headset_paired_devices), 14f, MUTED, true),
             LinearLayout.LayoutParams(-1, dp(32)))
-        val scroll = ScrollView(this).apply {
-            isFillViewport = false
-            clipToPadding = false
-        }
         deviceList = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        scroll.addView(deviceList)
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(deviceList, LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT))
 
         val note = text(getString(R.string.moto_headset_system_note), 12f, MUTED)
         note.gravity = Gravity.CENTER_VERTICAL
-        root.addView(note, LinearLayout.LayoutParams(-1, dp(104)))
-        return root
+        note.setPadding(dp(4), dp(8), dp(4), dp(8))
+        root.addView(note, LinearLayout.LayoutParams(-1, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            minHeight = dp(72)
+            topMargin = dp(8)
+        })
+        return ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            addView(root, ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT
+            ))
+        }
     }
 
     private fun renderPermissionPrompt() {
