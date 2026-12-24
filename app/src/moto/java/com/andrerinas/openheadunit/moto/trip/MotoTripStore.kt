@@ -63,6 +63,15 @@ internal object MotoTripStore {
         val base = prefs.getLong(KEY_ELAPSED_BASE_MS, 0L).coerceAtLeast(0L)
         val totalElapsedBase = prefs.getLong(KEY_TOTAL_ELAPSED_BASE_MS, 0L).coerceAtLeast(0L)
         val started = prefs.getLong(KEY_STARTED_ELAPSED_MS, now)
+        if (running && (started < 0L || now < started)) {
+            // A corrupt or impossible monotonic start timestamp must not leave the timer
+            // permanently running while every checkpoint is rejected.
+            prefs.edit()
+                .putBoolean(KEY_RUNNING, false)
+                .putLong(KEY_STARTED_ELAPSED_MS, 0L)
+                .apply()
+            running = false
+        }
         val timers = MotoTripTimerMath.snapshot(
             tripBaseMillis = base,
             totalBaseMillis = totalElapsedBase,
