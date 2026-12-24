@@ -75,8 +75,13 @@ class MotoWeatherActivity : AppCompatActivity() {
                             fixElapsedNanos = candidate.elapsedRealtimeNanos,
                             nowElapsedNanos = android.os.SystemClock.elapsedRealtimeNanos(),
                             maxAgeNanos = MAX_LOCATION_AGE_NANOS
-                        ) && (!candidate.hasAccuracy() ||
-                            candidate.accuracy <= MAX_LOCATION_ACCURACY_METERS)
+                        ) && MotoWeatherCachePolicy.isUsableLocation(
+                            latitude = candidate.latitude,
+                            longitude = candidate.longitude,
+                            hasAccuracy = candidate.hasAccuracy(),
+                            accuracyMeters = candidate.accuracy,
+                            maxAccuracyMeters = MAX_LOCATION_ACCURACY_METERS
+                        )
                     }
                     .maxByOrNull { it.elapsedRealtimeNanos }
             }
