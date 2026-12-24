@@ -18,8 +18,13 @@ internal object MotoTripLocationPolicy {
     fun isUsableFix(
         accuracyMeters: Float,
         fixElapsedRealtimeNanos: Long,
-        nowElapsedRealtimeNanos: Long
+        nowElapsedRealtimeNanos: Long,
+        latitude: Double = 0.0,
+        longitude: Double = 0.0
     ): Boolean {
+        if (!latitude.isFinite() || latitude !in -90.0..90.0 ||
+            !longitude.isFinite() || longitude !in -180.0..180.0
+        ) return false
         if (!accuracyMeters.isFinite() || accuracyMeters < 0f ||
             accuracyMeters > MAX_ACCURACY_METERS
         ) return false
