@@ -160,7 +160,10 @@ class MotoRadioActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
-        if (isFinishing) RadioBrowserClient.cancelCurrentSearch()
+        if (isFinishing) {
+            RadioBrowserClient.cancelCurrentSearch()
+            stationSearchExecutor.queue.clear()
+        }
         refreshHandler.removeCallbacks(autoRefresh)
         controller?.removeListener(playerListener)
         controller = null
@@ -453,6 +456,7 @@ class MotoRadioActivity : AppCompatActivity() {
         stationLoadGeneration++ // Invalidate any search that is still returning in the background.
         stationLoadInProgress = false
         RadioBrowserClient.cancelCurrentSearch()
+        stationSearchExecutor.queue.clear()
         showingFavorites = true
         stations = RadioBrowserClient.favorites(this)
         renderStations()
