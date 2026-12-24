@@ -82,7 +82,9 @@ class MotoTripTrackingService : Service(), LocationListener {
             ACTION_RESET -> {
                 MotoTripStore.reset(this)
                 previousAcceptedLocation = null
-                fixOrderingPolicy.reset()
+                // Ignore GPS callbacks queued before the reset; otherwise an old point can
+                // become the new distance anchor and add a pre-reset segment to the fresh trip.
+                fixOrderingPolicy.reset(android.os.SystemClock.elapsedRealtimeNanos())
                 if (wasRunning && hasLocationPermission()) {
                     // Reset clears the previous live GPS state, but an already-registered
                     // listener will not receive another provider-enabled callback. Re-read the
