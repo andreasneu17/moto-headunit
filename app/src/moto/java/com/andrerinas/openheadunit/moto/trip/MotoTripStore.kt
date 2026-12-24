@@ -237,8 +237,13 @@ internal object MotoTripStore {
             -1
         }
 
-        // Expire the reading from the fix's real monotonic timestamp, not callback arrival time.
-        val speedFixElapsedMillis = location.elapsedRealtimeNanos / 1_000_000L
+        // Expire the reading from the fix's monotonic timestamp, not callback arrival time.
+        // A small future skew is accepted by the location policy; clamp it to now so the
+        // just-accepted speed is not hidden until elapsedRealtime catches up with that skew.
+        val speedFixElapsedMillis = minOf(
+            location.elapsedRealtimeNanos,
+            nowElapsedRealtimeNanos
+        ) / 1_000_000L
         val editor = prefs.edit()
             .putInt(KEY_SPEED_KMH, speed)
             .putLong(KEY_SPEED_UPDATED_ELAPSED_MS, speedFixElapsedMillis)
