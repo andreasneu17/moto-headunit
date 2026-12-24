@@ -17,6 +17,9 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.Executors
 
 /** Hourly motorcycle weather view. Open-Meteo attribution is visible in-app. */
@@ -61,11 +64,18 @@ class MotoWeatherActivity : AppCompatActivity() {
     private fun loadWeather() {
         val manager = getSystemService(LOCATION_SERVICE) as? android.location.LocationManager
         val location = try {
-            manager?.getLastKnownLocation(android.location.LocationManager.GPS_PROVIDER)
-                ?: manager?.getLastKnownLocation(android.location.LocationManager.NETWORK_PROVIDER)
+            manager?.getProviders(true)
+                ?.mapNotNull { provider -> manager.getLastKnownLocation(provider) }
+                ?.filter { candidate ->
+                    val ageNanos = android.os.SystemClock.elapsedRealtimeNanos() -
+                        candidate.elapsedRealtimeNanos
+                    ageNanos in 0L..MAX_LOCATION_AGE_NANOS &&
+                        (!candidate.hasAccuracy() || candidate.accuracy <= MAX_LOCATION_ACCURACY_METERS)
+                }
+                ?.maxByOrNull { it.elapsedRealtimeNanos }
         } catch (_: SecurityException) { null }
         if (location == null) {
-            status.text = "Noch keine GPS-Position verfügbar. Bitte im Freien kurz auf GPS-Fix warten und erneut öffnen."
+            status.text = "Keine aktuelle, ausreichend genaue Position verfügbar. Bitte GPS-Fix abwarten und Wetter erneut öffnen."
             return
         }
         val lat = String.format(Locale.US, "%.2f", location.latitude)
@@ -110,7 +120,13 @@ class MotoWeatherActivity : AppCompatActivity() {
             val gusts = hourly.getJSONArray("wind_gusts_10m")
             content.removeViews(2, (content.childCount - 2).coerceAtLeast(0))
             status.text = message
-            val now = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US).format(java.util.Date())
+            val forecastZone = try {
+                ZoneId.of(JSONObject(payload).optString("timezone").ifBlank {
+                    ZoneId.systemDefault().id
+                })
+            } catch (_: Exception) { ZoneId.systemDefault() }
+            val now = ZonedDateTime.now(forecastZone)
+                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm", Locale.US))
             var start = 0
             for (i in 0 until times.length()) if (times.optString(i) >= now) { start = i; break }
             val end = minOf(times.length(), start + 18)
@@ -159,5 +175,9 @@ class MotoWeatherActivity : AppCompatActivity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     override fun onDestroy() { worker.shutdownNow(); super.onDestroy() }
 
-    companion object { private const val CACHE_TTL_MS = 30L * 60L * 1000L }
+    companion object {
+        private const val CACHE_TTL_MS = 30L * 60L * 1000L
+        private const val MAX_LOCATION_AGE_NANOS = 15L * 60L * 1_000_000_000L
+        private const val MAX_LOCATION_ACCURACY_METERS = 1_000f
+    }
 }
