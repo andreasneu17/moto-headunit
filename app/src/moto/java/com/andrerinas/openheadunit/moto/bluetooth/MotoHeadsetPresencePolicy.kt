@@ -2,6 +2,7 @@ package com.andrerinas.openheadunit.moto.bluetooth
 
 /** Validates the cached BLE range state against the monotonic clock and Android boot marker. */
 internal object MotoHeadsetPresencePolicy {
+    private const val MAX_PRESENCE_AGE_MILLIS = 10L * 60L * 1_000L
 
     fun matchesPresenceEventAssociation(
         eventAssociationId: Int,
@@ -38,6 +39,8 @@ internal object MotoHeadsetPresencePolicy {
         if (eventBootCount >= 0L && currentBootCount >= 0L &&
             eventBootCount != currentBootCount
         ) return false
-        return true
+        // Presence notifications can be missed while the process/device is unavailable.
+        // Never keep a stale "nearby" indication indefinitely.
+        return nowElapsedMillis - eventElapsedMillis <= MAX_PRESENCE_AGE_MILLIS
     }
 }
