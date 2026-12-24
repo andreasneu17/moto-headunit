@@ -100,7 +100,7 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
 
         // API 36 provides presence information only; the public direct connection operation
         // is available from API 37. Older Android versions keep the system reconnect behavior.
-        if (Build.VERSION.SDK_INT < ANDROID_17_API) return
+        if (!MotoHeadsetConnectionPolicy.supportsDirectDeviceConnection(Build.VERSION.SDK_INT)) return
         if (event.event != DevicePresenceEvent.EVENT_BLE_APPEARED &&
             event.event != DevicePresenceEvent.EVENT_BT_DISCONNECTED
         ) return
@@ -213,6 +213,5 @@ class MotoHeadsetPresenceService : CompanionDeviceService() {
         private const val KEY_BLE_PRESENT = "preferred_ble_present"
         private const val KEY_BLE_PRESENCE_UPDATED = "preferred_ble_presence_updated_elapsed"
         private const val KEY_BLE_PRESENCE_BOOT_COUNT = "preferred_ble_presence_boot_count"
-        private const val ANDROID_17_API = 37
     }
 }
