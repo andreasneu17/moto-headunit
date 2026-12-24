@@ -4,12 +4,14 @@ import com.andrerinas.openheadunit.utils.Settings
 
 /** Pure unit conversions; trip state always remains stored in SI units. */
 internal object MotoUnitConversion {
-    fun speedFromKmh(speedKmh: Int, unit: Settings.MotoSpeedUnit): Double =
-        when (unit) {
-            Settings.MotoSpeedUnit.KMH -> speedKmh.toDouble()
-            Settings.MotoSpeedUnit.MPH -> speedKmh * KMH_TO_MPH
-            Settings.MotoSpeedUnit.KNOTS -> speedKmh / KMH_PER_KNOT
+    fun speedFromKmh(speedKmh: Int, unit: Settings.MotoSpeedUnit): Double {
+        val safeSpeedKmh = speedKmh.coerceAtLeast(0)
+        return when (unit) {
+            Settings.MotoSpeedUnit.KMH -> safeSpeedKmh.toDouble()
+            Settings.MotoSpeedUnit.MPH -> safeSpeedKmh * KMH_TO_MPH
+            Settings.MotoSpeedUnit.KNOTS -> safeSpeedKmh / KMH_PER_KNOT
         }
+    }
 
     fun speedLabel(unit: Settings.MotoSpeedUnit): String =
         when (unit) {
@@ -18,12 +20,18 @@ internal object MotoUnitConversion {
             Settings.MotoSpeedUnit.KNOTS -> "kn"
         }
 
-    fun distanceFromMeters(distanceMeters: Double, unit: Settings.MotoDistanceUnit): Double =
-        when (unit) {
-            Settings.MotoDistanceUnit.KILOMETERS -> distanceMeters / METERS_PER_KILOMETER
-            Settings.MotoDistanceUnit.MILES -> distanceMeters / METERS_PER_MILE
-            Settings.MotoDistanceUnit.NAUTICAL_MILES -> distanceMeters / METERS_PER_NAUTICAL_MILE
+    fun distanceFromMeters(distanceMeters: Double, unit: Settings.MotoDistanceUnit): Double {
+        val safeDistanceMeters = if (distanceMeters.isFinite()) {
+            distanceMeters.coerceAtLeast(0.0)
+        } else {
+            0.0
         }
+        return when (unit) {
+            Settings.MotoDistanceUnit.KILOMETERS -> safeDistanceMeters / METERS_PER_KILOMETER
+            Settings.MotoDistanceUnit.MILES -> safeDistanceMeters / METERS_PER_MILE
+            Settings.MotoDistanceUnit.NAUTICAL_MILES -> safeDistanceMeters / METERS_PER_NAUTICAL_MILE
+        }
+    }
 
     fun distanceLabel(unit: Settings.MotoDistanceUnit): String =
         when (unit) {
