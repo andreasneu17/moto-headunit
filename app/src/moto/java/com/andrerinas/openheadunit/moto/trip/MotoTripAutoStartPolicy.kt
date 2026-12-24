@@ -26,6 +26,7 @@ internal class MotoTripAutoStartPolicy {
     ): Event {
         val fixMillis = fixElapsedRealtimeNanos / NANOS_PER_MILLI
         val valid = speedKmh != null && speedKmh.isFinite() &&
+            speedKmh in 0f..MAX_SPEED_KMH &&
             accuracyMeters.isFinite() && accuracyMeters in 0f..MAX_POSITION_ACCURACY_METERS &&
             (speedAccuracyMetersPerSecond == null ||
                 (speedAccuracyMetersPerSecond.isFinite() &&
@@ -107,6 +108,7 @@ internal class MotoTripAutoStartPolicy {
         const val START_SPEED_KMH = 8f
         const val MAX_POSITION_ACCURACY_METERS = 20f
         const val MAX_SPEED_ACCURACY_MPS = 2.5f
+        const val MAX_SPEED_KMH = 360f
         const val REQUIRED_MOVING_FIXES = 5
         const val MIN_MOVING_DURATION_MS = 4_000L
         const val MAX_FIX_GAP_MS = 2_500L
