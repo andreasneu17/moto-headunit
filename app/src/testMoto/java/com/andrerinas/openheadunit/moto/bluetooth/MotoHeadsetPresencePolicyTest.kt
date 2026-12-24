@@ -53,10 +53,10 @@ class MotoHeadsetPresencePolicyTest {
     }
 
     @Test
-    fun acceptsRecentPresenceFromCurrentBoot() {
+    fun keepsPresenceAcrossLongRideWithoutPeriodicHeartbeat() {
         assertTrue(MotoHeadsetPresencePolicy.isNearby(true, 10_000L, 8L, 15_000L, 8L))
         assertTrue(MotoHeadsetPresencePolicy.isNearby(
-            true, 10_000L, 8L, 610_000L, 8L
+            true, 10_000L, 8L, 86_410_000L, 8L
         ))
     }
 
@@ -66,13 +66,10 @@ class MotoHeadsetPresencePolicyTest {
     }
 
     @Test
-    fun rejectsMissingFutureAndExpiredTimestamps() {
+    fun rejectsMissingFutureAndPreviousBootTimestamps() {
         assertFalse(MotoHeadsetPresencePolicy.isNearby(true, 0L, 8L, 15_000L, 8L))
         assertFalse(MotoHeadsetPresencePolicy.isNearby(true, 20_000L, 8L, 15_000L, 8L))
         assertFalse(MotoHeadsetPresencePolicy.isNearby(true, 10_000L, 8L, 0L, 8L))
-        assertFalse(MotoHeadsetPresencePolicy.isNearby(
-            true, 10_000L, 8L, 610_001L, 8L
-        ))
     }
 
     @Test
