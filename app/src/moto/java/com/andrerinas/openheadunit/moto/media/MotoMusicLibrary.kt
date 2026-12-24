@@ -127,9 +127,7 @@ internal object MotoMusicLibrary {
                     ensureScanNotInterrupted()
                     val uriForFile = file.uri
                     val fileName = file.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                    val titleFallback = fileName.substringBeforeLast('.', fileName)
-                        .ifBlank { fileName }
-                        .take(MAX_TITLE_LENGTH)
+                    val titleFallback = fallbackTitle(fileName)
                     val tags = readTags(context, uriForFile, titleFallback)
                     MediaItem.Builder()
                         .setMediaId(uriForFile.toString())
@@ -160,6 +158,11 @@ internal object MotoMusicLibrary {
         val artist: String?,
         val album: String?
     )
+
+    internal fun fallbackTitle(fileName: String): String =
+        fileName.substringBeforeLast('.', fileName)
+            .ifBlank { fileName }
+            .take(MAX_TITLE_LENGTH)
 
     private fun readTags(context: Context, uri: Uri, fallbackTitle: String): AudioTags {
         val retriever = MediaMetadataRetriever()
