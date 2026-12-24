@@ -65,12 +65,14 @@ internal class MotoTripAutoStartPolicy {
 
         stationarySinceMillis = 0L
         previousStationaryFixMillis = 0L
-        stopReported = false
         if (speed < START_SPEED_KMH) {
+            // Low-speed roll or GPS wobble is not a new trip; retain the already
+            // reported-stop latch until movement crosses the actual start threshold.
             resetMovingCandidate()
             return Event.NONE
         }
 
+        stopReported = false
         hasMovedSinceReset = true
         if (started) return Event.NONE
         if (previousMovingFixMillis == 0L ||
