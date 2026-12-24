@@ -121,9 +121,9 @@ internal object MotoMusicLibrary {
         }
 
         val items = try {
-            files
-                .sortedBy { it.name.orEmpty().lowercase(Locale.ROOT) }
-                .mapNotNull { file ->
+            // collectAudioFiles already traverses every directory in stable sorted order;
+            // avoid querying provider-backed names a second time during result construction.
+            files.mapNotNull { file ->
                     ensureScanNotInterrupted()
                     try {
                         val uriForFile = file.uri
