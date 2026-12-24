@@ -128,7 +128,9 @@ class MotoTripTrackingService : Service(), LocationListener {
         if (!MotoTripLocationPolicy.isUsableFix(
                 accuracyMeters = accuracyMeters,
                 fixElapsedRealtimeNanos = location.elapsedRealtimeNanos,
-                nowElapsedRealtimeNanos = nowElapsedRealtimeNanos
+                nowElapsedRealtimeNanos = nowElapsedRealtimeNanos,
+                latitude = location.latitude,
+                longitude = location.longitude
             )
         ) {
             // Do not connect a later point to a stale or malformed fix across a GPS outage.
