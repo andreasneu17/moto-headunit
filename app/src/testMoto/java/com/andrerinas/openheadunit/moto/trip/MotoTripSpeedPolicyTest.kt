@@ -14,6 +14,13 @@ class MotoTripSpeedPolicyTest {
     }
 
     @Test
+    fun roundsFractionalKilometresPerHourToNearestInteger() {
+        assertEquals(72, MotoTripSpeedPolicy.displayableSpeedKmh(19.99f))
+        assertEquals(72, MotoTripSpeedPolicy.displayableSpeedKmh(20.13f))
+        assertEquals(73, MotoTripSpeedPolicy.displayableSpeedKmh(20.14f))
+    }
+
+    @Test
     fun acceptsMissingOrSufficientSpeedAccuracy() {
         assertEquals(72, MotoTripSpeedPolicy.displayableSpeedKmh(20f, null))
         assertEquals(72, MotoTripSpeedPolicy.displayableSpeedKmh(20f, 5f))
