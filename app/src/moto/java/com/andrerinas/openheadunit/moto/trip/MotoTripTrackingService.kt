@@ -28,6 +28,8 @@ class MotoTripTrackingService : Service(), LocationListener {
     private var locationManager: LocationManager? = null
     private var updatesRegistered = false
     private var previousAcceptedLocation: Location? = null
+    // Tracks callback ordering independently of location quality and the distance baseline.
+    private var lastSeenFixElapsedRealtimeNanos: Long = 0L
     private var latestStartId: Int = 0
     private val checkpointHandler = Handler(Looper.getMainLooper())
     private val checkpointRunnable = object : Runnable {
@@ -65,6 +67,7 @@ class MotoTripTrackingService : Service(), LocationListener {
             ACTION_RESET -> {
                 MotoTripStore.reset(this)
                 previousAcceptedLocation = null
+                lastSeenFixElapsedRealtimeNanos = 0L
                 if (wasRunning && hasLocationPermission()) {
                     startTrackingNotification()
                     ensureLocationUpdates()
@@ -106,6 +109,19 @@ class MotoTripTrackingService : Service(), LocationListener {
 
     override fun onLocationChanged(location: Location) {
         if (!MotoTripStore.snapshot(this).isRunning) return
+        // Advance callback ordering before checking quality. A newer but unusable fix must
+        // invalidate the distance baseline, yet an older callback arriving afterwards must
+        // not be allowed to clear or replace that newer state.
+        if (!MotoTripLocationPolicy.isNewerThan(
+                location.elapsedRealtimeNanos,
+                lastSeenFixElapsedRealtimeNanos
+            )
+        ) {
+            MotoTripStore.invalidateGpsSpeed(this)
+            return
+        }
+        lastSeenFixElapsedRealtimeNanos = location.elapsedRealtimeNanos
+
         val nowElapsedRealtimeNanos = android.os.SystemClock.elapsedRealtimeNanos()
         val accuracyMeters = if (location.hasAccuracy()) location.accuracy else Float.NaN
         if (!MotoTripLocationPolicy.isUsableFix(
@@ -121,17 +137,6 @@ class MotoTripTrackingService : Service(), LocationListener {
         }
 
         val previous = previousAcceptedLocation
-        if (previous != null && !MotoTripLocationPolicy.isNewerThan(
-                location.elapsedRealtimeNanos,
-                previous.elapsedRealtimeNanos
-            )
-        ) {
-            // LocationManager may deliver delayed callbacks out of order. Keep the newest
-            // baseline instead of moving it backwards and inflating the next distance segment.
-            MotoTripStore.invalidateGpsSpeed(this)
-            return
-        }
-
         MotoTripStore.recordLocation(this, location, previous)
         previousAcceptedLocation = Location(location)
     }
@@ -142,6 +147,7 @@ class MotoTripTrackingService : Service(), LocationListener {
     override fun onProviderEnabled(provider: String) {
         if (provider != LocationManager.GPS_PROVIDER) return
         previousAcceptedLocation = null
+        lastSeenFixElapsedRealtimeNanos = 0L
         MotoTripStore.invalidateGpsSpeed(this)
         MotoTripStore.setGpsProviderEnabled(this, true)
     }
@@ -149,6 +155,7 @@ class MotoTripTrackingService : Service(), LocationListener {
     override fun onProviderDisabled(provider: String) {
         if (provider != LocationManager.GPS_PROVIDER) return
         previousAcceptedLocation = null
+        lastSeenFixElapsedRealtimeNanos = 0L
         // A provider transition invalidates the last fix immediately; do not show a stale
         // speed while the dashboard waits for the GPS receiver to produce a fresh sample.
         MotoTripStore.invalidateGpsSpeed(this)
@@ -176,6 +183,7 @@ class MotoTripTrackingService : Service(), LocationListener {
         }
         MotoTripStore.start(this)
         previousAcceptedLocation = null
+        lastSeenFixElapsedRealtimeNanos = 0L
         ensureLocationUpdates()
         startCheckpoints()
     }
@@ -184,6 +192,7 @@ class MotoTripTrackingService : Service(), LocationListener {
         MotoTripStore.pause(this)
         checkpointHandler.removeCallbacks(checkpointRunnable)
         previousAcceptedLocation = null
+        lastSeenFixElapsedRealtimeNanos = 0L
         stopLocationUpdates()
         stopForeground(true)
         // Stop only this start request: a newer ACTION_START may already have arrived.
