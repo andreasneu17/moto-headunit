@@ -168,26 +168,28 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                     connected.play()
                     replaceQueueOnConnect = false
                     clearEmptyQueueOnConnect = false
-                } else if (requestedTrackMediaId != null) {
-                    // The selected folder may have changed while the MediaSession connected.
-                    // Never reinterpret an old list index as a different track in the new scan.
-                    pendingTrackMediaId = null
-                }
-                if (requestedTrackIndex < 0 && clearEmptyQueueOnConnect) {
-                    connected.clearMediaItems()
-                    clearEmptyQueueOnConnect = false
-                } else if (tracks.isNotEmpty() &&
-                    (connected.mediaItemCount == 0 || replaceQueueOnConnect)
-                ) {
-                    connected.setMediaItems(tracks)
-                    connected.prepare()
-                    replaceQueueOnConnect = false
-                } else if (
-                    tracks.isEmpty() &&
-                    MotoMusicLibrary.selectedTreeUri(this) != null &&
-                    scanFuture?.isDone != false
-                ) {
-                    scanSelectedFolder()
+                } else {
+                    if (requestedTrackMediaId != null) {
+                        // The selected folder may have changed while the MediaSession connected.
+                        // Never reinterpret an old list index as a different track in the new scan.
+                        pendingTrackMediaId = null
+                    }
+                    if (clearEmptyQueueOnConnect) {
+                        connected.clearMediaItems()
+                        clearEmptyQueueOnConnect = false
+                    } else if (tracks.isNotEmpty() &&
+                        (connected.mediaItemCount == 0 || replaceQueueOnConnect)
+                    ) {
+                        connected.setMediaItems(tracks)
+                        connected.prepare()
+                        replaceQueueOnConnect = false
+                    } else if (
+                        tracks.isEmpty() &&
+                        MotoMusicLibrary.selectedTreeUri(this) != null &&
+                        scanFuture?.isDone != false
+                    ) {
+                        scanSelectedFolder()
+                    }
                 }
                 updatePlaybackState()
             } catch (_: ExecutionException) {
