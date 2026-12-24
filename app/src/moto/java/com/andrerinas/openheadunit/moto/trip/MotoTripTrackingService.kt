@@ -341,12 +341,14 @@ class MotoTripTrackingService : Service(), LocationListener {
         val totalSeconds = (snapshot.elapsedMillis / 1_000L).coerceAtLeast(0L)
         val hours = totalSeconds / 3_600L
         val minutes = (totalSeconds % 3_600L) / 60L
+        val speedText = snapshot.speedKmh?.let { "$it km/h" } ?: "GPS wartet"
         val content = String.format(
             java.util.Locale.getDefault(),
-            "%.1f km · %02d:%02d",
+            "%.1f km · %02d:%02d · %s",
             distanceKm,
             hours,
-            minutes
+            minutes,
+            speedText
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_moto_trip_notification)
