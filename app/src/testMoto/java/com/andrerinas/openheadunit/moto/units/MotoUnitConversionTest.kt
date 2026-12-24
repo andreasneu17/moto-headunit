@@ -16,6 +16,23 @@ class MotoUnitConversionTest {
     }
 
     @Test
+    fun preservesFractionalSpeedValuesAcrossUnitConversions() {
+        assertEquals(12.5, MotoUnitConversion.speedFromKmh(12.5, Settings.MotoSpeedUnit.KMH), 0.0)
+        assertEquals(7.7671375, MotoUnitConversion.speedFromKmh(12.5, Settings.MotoSpeedUnit.MPH), 0.0000001)
+        assertEquals(6.74919, MotoUnitConversion.speedFromKmh(12.5, Settings.MotoSpeedUnit.KNOTS), 0.00001)
+    }
+
+    @Test
+    fun replacesNegativeAndNonFiniteSpeedValuesWithZero() {
+        Settings.MotoSpeedUnit.values().forEach { unit ->
+            assertEquals(0.0, MotoUnitConversion.speedFromKmh(-0.1, unit), 0.0)
+            assertEquals(0.0, MotoUnitConversion.speedFromKmh(Double.NaN, unit), 0.0)
+            assertEquals(0.0, MotoUnitConversion.speedFromKmh(Double.POSITIVE_INFINITY, unit), 0.0)
+            assertEquals(0.0, MotoUnitConversion.speedFromKmh(Double.NEGATIVE_INFINITY, unit), 0.0)
+        }
+    }
+
+    @Test
     fun convertsMetresToNauticalMiles() {
         assertEquals(1.0, MotoUnitConversion.distanceFromMeters(1_852.0, Settings.MotoDistanceUnit.NAUTICAL_MILES), 0.0001)
     }
