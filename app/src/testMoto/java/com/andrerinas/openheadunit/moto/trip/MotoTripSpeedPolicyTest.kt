@@ -27,6 +27,13 @@ class MotoTripSpeedPolicyTest {
     }
 
     @Test
+    fun suppressesNearStationaryGpsJitterWithinSpeedUncertainty() {
+        assertEquals(0, MotoTripSpeedPolicy.displayableSpeedKmh(0.5f, 1.0f))
+        assertEquals(0, MotoTripSpeedPolicy.displayableSpeedKmh(1.0f, 1.0f))
+        assertEquals(7, MotoTripSpeedPolicy.displayableSpeedKmh(2.0f, 1.0f))
+    }
+
+    @Test
     fun rejectsInvalidOrPoorSpeedAccuracy() {
         assertNull(MotoTripSpeedPolicy.displayableSpeedKmh(20f, Float.NaN))
         assertNull(MotoTripSpeedPolicy.displayableSpeedKmh(20f, Float.POSITIVE_INFINITY))
