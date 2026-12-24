@@ -226,7 +226,8 @@ class MotoWeatherActivity : AppCompatActivity() {
     override fun onDestroy() { worker.shutdownNow(); super.onDestroy() }
 
     companion object {
-        private const val MAX_RESPONSE_BYTES = 1_048_576\n        private const val CACHE_TTL_MS = 30L * 60L * 1000L
+        private const val MAX_RESPONSE_BYTES = 1_048_576
+        private const val CACHE_TTL_MS = 30L * 60L * 1000L
         private const val MAX_LOCATION_AGE_NANOS = 15L * 60L * 1_000_000_000L
         private const val MAX_LOCATION_ACCURACY_METERS = 1_000f
     }
