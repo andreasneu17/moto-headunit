@@ -76,7 +76,15 @@ class MotoWeatherActivity : AppCompatActivity() {
         val location = try {
             manager?.let { locationManager ->
                 locationManager.getProviders(true)
-                    .mapNotNull { provider -> locationManager.getLastKnownLocation(provider) }
+                    .mapNotNull { provider ->
+                        // Providers can disappear between enumeration and lookup (for example
+                        // when GPS is toggled). Skip that provider instead of aborting the screen.
+                        try {
+                            locationManager.getLastKnownLocation(provider)
+                        } catch (_: IllegalArgumentException) {
+                            null
+                        }
+                    }
                     .filter { candidate ->
                         MotoWeatherCachePolicy.isRecentLocationFix(
                             fixElapsedNanos = candidate.elapsedRealtimeNanos,
@@ -92,7 +100,11 @@ class MotoWeatherActivity : AppCompatActivity() {
                     }
                     .maxByOrNull { it.elapsedRealtimeNanos }
             }
-        } catch (_: SecurityException) { null }
+        } catch (_: SecurityException) {
+            null
+        } catch (_: IllegalArgumentException) {
+            null
+        }
         if (location == null) {
             status.text = "Keine aktuelle, ausreichend genaue Position verfügbar. Bitte GPS-Fix abwarten und Wetter erneut öffnen."
             return
