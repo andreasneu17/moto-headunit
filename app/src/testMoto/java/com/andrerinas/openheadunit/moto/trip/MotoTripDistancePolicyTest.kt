@@ -26,6 +26,18 @@ class MotoTripDistancePolicyTest {
     }
 
     @Test
+    fun acceptsExactMaximumAccuracyAndRejectsAnythingBeyondIt() {
+        val previous = fix(latitude = 51.0, accuracy = 35f, elapsedSeconds = 10)
+        val accepted = fix(latitude = 51.0001, accuracy = 35f, elapsedSeconds = 12)
+        val rejected = accepted.copy(accuracyMeters = 35.01f)
+
+        org.junit.Assert.assertNotNull(
+            MotoTripDistancePolicy.acceptedSegmentMeters(previous, accepted)
+        )
+        assertNull(MotoTripDistancePolicy.acceptedSegmentMeters(previous, rejected))
+    }
+
+    @Test
     fun rejectsLongGpsGapRatherThanDrawingStraightLineAcrossIt() {
         val previous = fix(latitude = 51.0, elapsedSeconds = 10)
         val current = fix(latitude = 51.001, elapsedSeconds = 45)
