@@ -64,6 +64,8 @@ class MotoDashboardActivity : AppCompatActivity() {
         getSharedPreferences("moto_helmet_settings", MODE_PRIVATE)
     }
     private var pendingTripStart = false
+    private var tripStartRequestPending = false
+    private var tripStartRequestElapsedMs = 0L
     private val tripAutoStartPolicy = MotoTripAutoStartPolicy()
     private val tripAutoStartPreferences by lazy {
         getSharedPreferences("moto_trip_auto_start", MODE_PRIVATE)
@@ -575,6 +577,15 @@ class MotoDashboardActivity : AppCompatActivity() {
         ) return
 
         val snapshot = MotoTripStore.snapshot(this)
+        if (snapshot.isRunning) {
+            tripStartRequestPending = false
+            tripStartRequestElapsedMs = 0L
+        } else if (tripStartRequestPending &&
+            SystemClock.elapsedRealtime() - tripStartRequestElapsedMs > TRIP_START_REQUEST_TIMEOUT_MS
+        ) {
+            tripStartRequestPending = false
+            tripStartRequestElapsedMs = 0L
+        }
         tripDistanceValue.text = formatTripDistance(snapshot.distanceMeters)
         tripDurationValue.text = formatDuration(snapshot.elapsedMillis)
         totalSummaryValue.text = getString(
@@ -593,8 +604,9 @@ class MotoDashboardActivity : AppCompatActivity() {
                 else -> "GPS · warte auf Fix"
             }
         } else {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED
+            if (!tripStartRequestPending &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                    == PackageManager.PERMISSION_GRANTED
             ) {
                 startGpsUpdates()
             }
@@ -671,6 +683,8 @@ class MotoDashboardActivity : AppCompatActivity() {
             return
         }
         stopGpsUpdates()
+        tripStartRequestPending = true
+        tripStartRequestElapsedMs = SystemClock.elapsedRealtime()
         sendTripServiceAction(MotoTripTrackingService.ACTION_START)
         refreshTripSummary()
     }
@@ -707,8 +721,20 @@ class MotoDashboardActivity : AppCompatActivity() {
                 startService(intent)
             }
         } catch (_: SecurityException) {
+            if (action == MotoTripTrackingService.ACTION_START ||
+                action == MotoTripTrackingService.ACTION_RESTORE
+            ) {
+                tripStartRequestPending = false
+                tripStartRequestElapsedMs = 0L
+            }
             gpsStatus.text = "GPS-Fahrtmessung darf nicht gestartet werden"
         } catch (_: IllegalStateException) {
+            if (action == MotoTripTrackingService.ACTION_START ||
+                action == MotoTripTrackingService.ACTION_RESTORE
+            ) {
+                tripStartRequestPending = false
+                tripStartRequestElapsedMs = 0L
+            }
             gpsStatus.text = "Fahrtmessung kann gerade nicht gestartet werden"
         }
     }
@@ -826,6 +852,7 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     companion object {
         private const val GPS_STALE_AFTER_MS = 10_000L
+        private const val TRIP_START_REQUEST_TIMEOUT_MS = 10_000L
         private const val KEY_AUTO_START_SUPPRESSED = "manual_pause_until_next_stop"
         private const val KEY_AUTO_RECONNECT = "auto_reconnect"
         private const val KEY_BLE_PRESENT = "preferred_ble_present"
