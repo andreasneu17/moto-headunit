@@ -205,9 +205,17 @@ internal object MotoMusicLibrary {
             .forEach { child ->
                 ensureScanNotInterrupted()
                 if (output.size >= MAX_TRACKS) return
-                when {
-                    child.isDirectory -> collectAudioFiles(child, depth + 1, output)
-                    child.isFile && isSupportedAudio(child) -> output.add(child)
+                try {
+                    when {
+                        child.isDirectory -> collectAudioFiles(child, depth + 1, output)
+                        child.isFile && isSupportedAudio(child) -> output.add(child)
+                    }
+                } catch (interrupted: InterruptedException) {
+                    throw interrupted
+                } catch (_: Exception) {
+                    // A removable or cloud-backed provider can revoke one child while the
+                    // rest of the tree remains readable. Skip that entry/subtree, not the
+                    // entire library; failure to list the current directory still propagates.
                 }
             }
     }
