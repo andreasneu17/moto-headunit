@@ -92,19 +92,24 @@ class MotoWeatherActivity : AppCompatActivity() {
         val cacheMatchesLocation = cached != null && prefs.getString("coords", "") == "$lat,$lon"
         val cacheIsFresh = cacheMatchesLocation &&
             MotoWeatherCachePolicy.isFresh(cachedAt, System.currentTimeMillis(), CACHE_TTL_MS)
-        val usableCachedForecast = if (cacheIsFresh && cached != null) {
+        // Validate matching cache entries regardless of age. Fresh entries can be
+        // displayed immediately; older but valid entries remain useful if the network
+        // is unavailable, preserving the previous offline-fallback behavior.
+        val validatedCachedForecast = if (cacheMatchesLocation && cached != null) {
             try {
-                // Revalidate legacy cache entries too; older app versions may have stored
-                // incomplete server responses before payload validation was introduced.
                 validateForecastPayload(cached)
-                renderForecast(cached, "Aktualisiert: " + android.text.format.DateFormat.format("HH:mm", cachedAt))
                 cached
             } catch (_: Exception) {
                 prefs.edit().remove("payload").remove("coords").remove("saved_at").apply()
                 null
             }
         } else null
-        if (usableCachedForecast == null) {
+        if (cacheIsFresh && validatedCachedForecast != null) {
+            renderForecast(
+                validatedCachedForecast,
+                "Aktualisiert: " + android.text.format.DateFormat.format("HH:mm", cachedAt)
+            )
+        } else {
             status.text = "Prognose für deine aktuelle Position wird abgerufen …"
         }
         worker.execute {
@@ -139,11 +144,11 @@ class MotoWeatherActivity : AppCompatActivity() {
             } catch (_: Exception) {
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
-                    if (usableCachedForecast == null) {
+                    if (validatedCachedForecast == null) {
                         status.text = "Wetter momentan nicht erreichbar. Bitte Verbindung prüfen."
                     } else {
                         status.text = "Offline · zeige gespeicherte Prognose."
-                        renderForecast(usableCachedForecast, "Offline · zuletzt gespeicherte Prognose")
+                        renderForecast(validatedCachedForecast, "Offline · zuletzt gespeicherte Prognose")
                     }
                 }
             }
