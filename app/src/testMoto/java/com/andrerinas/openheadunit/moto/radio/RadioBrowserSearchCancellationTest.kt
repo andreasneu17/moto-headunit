@@ -84,6 +84,21 @@ class RadioBrowserSearchCancellationTest {
         }
     }
 
+    @Test
+    fun interruptedWorkerCannotContinueRadioSearch() {
+        val cancellation = RadioBrowserSearchCancellation()
+        val worker = Thread.currentThread()
+        worker.interrupt()
+        try {
+            cancellation.throwIfCancelled()
+            throw AssertionError("Expected worker interruption to be reported")
+        } catch (_: InterruptedIOException) {
+            assertTrue(worker.isInterrupted)
+        } finally {
+            Thread.interrupted()
+        }
+    }
+
     private class FakeConnection : HttpURLConnection(URL("https://de1.api.radio-browser.info")) {
         var disconnected = false
             private set
