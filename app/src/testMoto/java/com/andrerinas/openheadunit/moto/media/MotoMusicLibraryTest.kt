@@ -1,10 +1,18 @@
 package com.andrerinas.openheadunit.moto.media
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MotoMusicLibraryTest {
+
+    @Test
+    fun fallbackTitleRemovesExtensionAndBoundsLongNames() {
+        assertEquals("Road Trip", MotoMusicLibrary.fallbackTitle("Road Trip.mp3"))
+        assertEquals(".mp3", MotoMusicLibrary.fallbackTitle(".mp3"))
+        assertEquals(160, MotoMusicLibrary.fallbackTitle("a".repeat(240) + ".flac").length)
+    }
 
     @Test
     fun rejectsPlaylistExtensionsEvenWhenProviderReportsAudioMimeType() {
