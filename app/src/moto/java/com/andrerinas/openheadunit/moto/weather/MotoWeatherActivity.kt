@@ -159,7 +159,15 @@ class MotoWeatherActivity : AppCompatActivity() {
                 }
             } else {
                 for (index in 0 until values.length()) {
-                    if (!values.optDouble(index, Double.NaN).isFinite()) {
+                    val measurement = values.optDouble(index, Double.NaN)
+                    val inExpectedRange = when (key) {
+                        "temperature_2m" -> measurement in -100.0..70.0
+                        "precipitation_probability" -> measurement in 0.0..100.0
+                        "precipitation", "wind_speed_10m", "wind_gusts_10m" ->
+                            measurement >= 0.0
+                        else -> false
+                    }
+                    if (!measurement.isFinite() || !inExpectedRange) {
                         throw IOException("Weather response contains an invalid measurement: $key")
                     }
                 }
