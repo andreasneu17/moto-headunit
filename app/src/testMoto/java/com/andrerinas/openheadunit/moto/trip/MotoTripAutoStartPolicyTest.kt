@@ -147,15 +147,33 @@ class MotoTripAutoStartPolicyTest {
     }
 
     @Test
-    fun acceptsMaximumPlausibleSpeedButRejectsAnythingHigher() {
-        val policy = MotoTripAutoStartPolicy()
+    fun acceptsMaximumPlausibleSpeedAndRejectsAnythingHigher() {
+        val maximumSpeedPolicy = MotoTripAutoStartPolicy()
+        for (second in 1L..4L) {
+            assertEquals(
+                MotoTripAutoStartPolicy.Event.NONE,
+                maximumSpeedPolicy.observe(360f, 5f, 0.5f, second * 1_000_000_000L)
+            )
+        }
         assertEquals(
-            MotoTripAutoStartPolicy.Event.NONE,
-            policy.observe(360f, 5f, 0.5f, 1_000_000_000L)
+            MotoTripAutoStartPolicy.Event.START,
+            maximumSpeedPolicy.observe(360f, 5f, 0.5f, 5_000_000_000L)
         )
+
+        val excessiveSpeedPolicy = MotoTripAutoStartPolicy()
         assertEquals(
             MotoTripAutoStartPolicy.Event.NONE,
-            policy.observe(360.01f, 5f, 0.5f, 2_000_000_000L)
+            excessiveSpeedPolicy.observe(360.01f, 5f, 0.5f, 1_000_000_000L)
+        )
+        for (second in 2L..5L) {
+            assertEquals(
+                MotoTripAutoStartPolicy.Event.NONE,
+                excessiveSpeedPolicy.observe(18f, 5f, 0.5f, second * 1_000_000_000L)
+            )
+        }
+        assertEquals(
+            MotoTripAutoStartPolicy.Event.START,
+            excessiveSpeedPolicy.observe(18f, 5f, 0.5f, 6_000_000_000L)
         )
     }
 
