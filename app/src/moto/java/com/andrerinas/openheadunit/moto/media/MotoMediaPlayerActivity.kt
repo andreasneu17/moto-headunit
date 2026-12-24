@@ -177,11 +177,12 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                     connected.play()
                     replaceQueueOnConnect = false
                     clearEmptyQueueOnConnect = false
-                } else if (requestedTrackMediaId != null &&
-                    tracks.isEmpty() && scanFuture?.isDone == false
+                } else if (requestedTrackMediaId != null && tracks.isEmpty() &&
+                    MotoMusicLibrary.selectedTreeUri(this) != null
                 ) {
-                    // A restored Activity may reconnect before its folder scan finishes.
-                    // Keep the stable media ID until the scan can resolve it.
+                    // A restored Activity may reconnect before its folder scan starts or
+                    // finishes. Start it if needed and keep the stable media ID until resolved.
+                    if (scanFuture?.isDone != false) scanSelectedFolder()
                 } else {
                     if (requestedTrackMediaId != null) {
                         // The selected folder may have changed while the MediaSession connected.
