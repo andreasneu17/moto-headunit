@@ -95,7 +95,7 @@ class MotoWeatherActivity : AppCompatActivity() {
         } else status.text = "Prognose für deine aktuelle Position wird abgerufen …"
         worker.execute {
             try {
-                val url = URL("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m&forecast_days=2&timezone=auto")
+                val url = URL("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&hourly=temperature_2m,precipitation_probability,precipitation,wind_speed_10m,wind_gusts_10m&forecast_days=2&timezone=auto&temperature_unit=celsius&wind_speed_unit=kmh&precipitation_unit=mm")
                 val connection = (url.openConnection() as HttpURLConnection).apply {
                     connectTimeout = 10_000; readTimeout = 12_000; requestMethod = "GET"
                 }
