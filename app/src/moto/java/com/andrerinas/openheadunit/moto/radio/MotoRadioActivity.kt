@@ -534,9 +534,9 @@ class MotoRadioActivity : AppCompatActivity() {
     }
 
     private fun updateNowPlaying() {
-        val item = controller?.currentMediaItem ?: return
-        nowPlayingText.text = item.mediaMetadata.title?.toString()
-            ?: getString(R.string.moto_radio_not_playing)
+        val title = controller?.currentMediaItem?.mediaMetadata?.title?.toString()
+            ?.takeIf { it.isNotBlank() }
+        nowPlayingText.text = title ?: getString(R.string.moto_radio_not_playing)
     }
 
     private fun button(label: String, primary: Boolean = false, action: () -> Unit): TextView =
