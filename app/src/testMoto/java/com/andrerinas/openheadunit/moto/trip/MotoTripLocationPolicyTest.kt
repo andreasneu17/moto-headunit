@@ -39,7 +39,9 @@ class MotoTripLocationPolicyTest {
             MotoTripLocationPolicy.isUsableFix(
                 accuracyMeters = 35f,
                 fixElapsedRealtimeNanos = 85_000_000_000L,
-                nowElapsedRealtimeNanos = 100_000_000_000L
+                nowElapsedRealtimeNanos = 100_000_000_000L,
+                latitude = 51.0,
+                longitude = 7.0
             )
         )
     }
@@ -50,7 +52,9 @@ class MotoTripLocationPolicyTest {
             MotoTripLocationPolicy.isUsableFix(
                 accuracyMeters = 5f,
                 fixElapsedRealtimeNanos = 84_999_999_999L,
-                nowElapsedRealtimeNanos = 100_000_000_000L
+                nowElapsedRealtimeNanos = 100_000_000_000L,
+                latitude = 51.0,
+                longitude = 7.0
             )
         )
     }
@@ -61,14 +65,18 @@ class MotoTripLocationPolicyTest {
             MotoTripLocationPolicy.isUsableFix(
                 accuracyMeters = 5f,
                 fixElapsedRealtimeNanos = 101_000_000_000L,
-                nowElapsedRealtimeNanos = 100_000_000_000L
+                nowElapsedRealtimeNanos = 100_000_000_000L,
+                latitude = 51.0,
+                longitude = 7.0
             )
         )
         assertFalse(
             MotoTripLocationPolicy.isUsableFix(
                 accuracyMeters = 5f,
                 fixElapsedRealtimeNanos = 101_000_000_001L,
-                nowElapsedRealtimeNanos = 100_000_000_000L
+                nowElapsedRealtimeNanos = 100_000_000_000L,
+                latitude = 51.0,
+                longitude = 7.0
             )
         )
     }
@@ -79,21 +87,27 @@ class MotoTripLocationPolicyTest {
             MotoTripLocationPolicy.isUsableFix(
                 accuracyMeters = 5f,
                 fixElapsedRealtimeNanos = Long.MIN_VALUE,
-                nowElapsedRealtimeNanos = 100_000_000_000L
+                nowElapsedRealtimeNanos = 100_000_000_000L,
+                latitude = 51.0,
+                longitude = 7.0
             )
         )
         assertFalse(
             MotoTripLocationPolicy.isUsableFix(
                 accuracyMeters = 5f,
                 fixElapsedRealtimeNanos = Long.MAX_VALUE,
-                nowElapsedRealtimeNanos = 100_000_000_000L
+                nowElapsedRealtimeNanos = 100_000_000_000L,
+                latitude = 51.0,
+                longitude = 7.0
             )
         )
         assertFalse(
             MotoTripLocationPolicy.isUsableFix(
                 accuracyMeters = 5f,
                 fixElapsedRealtimeNanos = 1L,
-                nowElapsedRealtimeNanos = Long.MAX_VALUE
+                nowElapsedRealtimeNanos = Long.MAX_VALUE,
+                latitude = 51.0,
+                longitude = 7.0
             )
         )
     }
@@ -151,11 +165,11 @@ class MotoTripLocationPolicyTest {
     @Test
     fun rejectsInvalidAccuracyAndMissingTimestamps() {
         val now = 100_000_000_000L
-        assertFalse(MotoTripLocationPolicy.isUsableFix(Float.NaN, 99_000_000_000L, now))
-        assertFalse(MotoTripLocationPolicy.isUsableFix(Float.POSITIVE_INFINITY, 99_000_000_000L, now))
-        assertFalse(MotoTripLocationPolicy.isUsableFix(-1f, 99_000_000_000L, now))
-        assertFalse(MotoTripLocationPolicy.isUsableFix(35.1f, 99_000_000_000L, now))
-        assertFalse(MotoTripLocationPolicy.isUsableFix(5f, 0L, now))
-        assertFalse(MotoTripLocationPolicy.isUsableFix(5f, 99_000_000_000L, 0L))
+        assertFalse(MotoTripLocationPolicy.isUsableFix(Float.NaN, 99_000_000_000L, now, 51.0, 7.0))
+        assertFalse(MotoTripLocationPolicy.isUsableFix(Float.POSITIVE_INFINITY, 99_000_000_000L, now, 51.0, 7.0))
+        assertFalse(MotoTripLocationPolicy.isUsableFix(-1f, 99_000_000_000L, now, 51.0, 7.0))
+        assertFalse(MotoTripLocationPolicy.isUsableFix(35.1f, 99_000_000_000L, now, 51.0, 7.0))
+        assertFalse(MotoTripLocationPolicy.isUsableFix(5f, 0L, now, 51.0, 7.0))
+        assertFalse(MotoTripLocationPolicy.isUsableFix(5f, 99_000_000_000L, 0L, 51.0, 7.0))
     }
 }
