@@ -43,10 +43,16 @@ internal object MotoTripStore {
         val prefs = preferences(context)
         var running = prefs.getBoolean(KEY_RUNNING, false)
         val now = SystemClock.elapsedRealtime()
-        if (running && !sameBoot(prefs, context)) {
+        val hasBootMarker = prefs.getLong(KEY_BOOT_COUNT, -1L) >= 0L ||
+            prefs.getLong(KEY_BOOT_EPOCH_MS, 0L) > 0L
+        // elapsedRealtime and provider state are both boot-scoped. Clear stale live GPS
+        // metadata after every reboot, even when the trip had already been manually paused.
+        if (hasBootMarker && !sameBoot(prefs, context)) {
             prefs.edit()
                 .putBoolean(KEY_RUNNING, false)
                 .putLong(KEY_STARTED_ELAPSED_MS, 0L)
+                .putLong(KEY_SPEED_UPDATED_ELAPSED_MS, 0L)
+                .putBoolean(KEY_GPS_PROVIDER_ENABLED, false)
                 .apply()
             running = false
         }
