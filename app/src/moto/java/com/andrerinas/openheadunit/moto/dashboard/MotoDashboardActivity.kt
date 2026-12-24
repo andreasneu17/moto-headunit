@@ -150,6 +150,14 @@ class MotoDashboardActivity : AppCompatActivity() {
         }
 
         override fun onLocationChanged(location: Location) {
+            // Check callback ordering before fix quality: even a stale/invalid delayed callback
+            // must not erase a newer valid dashboard reading or reset its policy timeline.
+            if (!MotoTripLocationPolicy.isNewerThan(
+                    location.elapsedRealtimeNanos,
+                    lastAcceptedGpsFixElapsedRealtimeNanos
+                )
+            ) return
+
             val nowElapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
             val accuracyMeters = if (location.hasAccuracy()) location.accuracy else Float.NaN
             if (!MotoTripLocationPolicy.isUsableFix(
@@ -165,15 +173,6 @@ class MotoDashboardActivity : AppCompatActivity() {
                 return
             }
 
-            if (!MotoTripLocationPolicy.isNewerThan(
-                    location.elapsedRealtimeNanos,
-                    lastAcceptedGpsFixElapsedRealtimeNanos
-                )
-            ) {
-                // Ignore delayed duplicate callbacks without clearing a newer, valid dashboard
-                // reading or rewinding the auto-start policy's monotonic timeline.
-                return
-            }
             lastAcceptedGpsFixElapsedRealtimeNanos = location.elapsedRealtimeNanos
             lastGpsUpdateElapsedRealtime = SystemClock.elapsedRealtime()
             val speedAccuracy = if (
