@@ -46,6 +46,14 @@ internal object RadioBrowserClient {
     private const val MAX_MIRROR_ATTEMPTS = 2
     private const val MAX_CACHED_SEARCHES = 40
     private const val USER_AGENT = "MotoHeadUnit/0.2 (Android; github.com/andreasneu17/moto-headunit)"
+    private const val MAX_STATION_UUID_LENGTH = 64
+    private const val MAX_STATION_NAME_LENGTH = 160
+    private const val MAX_COUNTRY_LENGTH = 100
+    private const val MAX_COUNTRY_CODE_LENGTH = 8
+    private const val MAX_LANGUAGE_LENGTH = 128
+    private const val MAX_TAGS_LENGTH = 512
+    private const val MAX_CODEC_LENGTH = 32
+    private const val MAX_BITRATE = 1_000
 
     data class Search(
         val name: String = "",
@@ -95,19 +103,20 @@ internal object RadioBrowserClient {
                 val url = json.optString("url_resolved").ifBlank { json.optString("url") }.trim()
                 // URI schemes are case-insensitive; do not reject valid HTTP(S) URLs
                 // merely because a provider returns an uppercase or mixed-case scheme.
-                if (uuid.isBlank() || name.isBlank() ||
-                    !RadioBrowserStreamPolicy.isHttpUrl(url)
+                // Bound provider-controlled metadata before it reaches the cockpit's TextViews.
+                if (uuid.isBlank() || uuid.length > MAX_STATION_UUID_LENGTH ||
+                    name.isBlank() || !RadioBrowserStreamPolicy.isHttpUrl(url)
                 ) return null
                 return Station(
                     uuid = uuid,
-                    name = name,
+                    name = name.take(MAX_STATION_NAME_LENGTH),
                     streamUrl = url,
-                    country = json.optString("country"),
-                    countryCode = json.optString("countrycode"),
-                    language = json.optString("language"),
-                    tags = json.optString("tags"),
-                    codec = json.optString("codec"),
-                    bitrate = json.optInt("bitrate", 0),
+                    country = json.optString("country").take(MAX_COUNTRY_LENGTH),
+                    countryCode = json.optString("countrycode").take(MAX_COUNTRY_CODE_LENGTH),
+                    language = json.optString("language").take(MAX_LANGUAGE_LENGTH),
+                    tags = json.optString("tags").take(MAX_TAGS_LENGTH),
+                    codec = json.optString("codec").take(MAX_CODEC_LENGTH),
+                    bitrate = json.optInt("bitrate", 0).coerceIn(0, MAX_BITRATE),
                     hls = json.optInt("hls", 0) == 1
                 )
             }
