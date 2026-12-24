@@ -38,6 +38,11 @@ internal class RadioBrowserSearchCancellation {
     }
 
     fun throwIfCancelled() {
-        if (isCancelled) throw InterruptedIOException("Radio Browser search cancelled")
+        if (isCancelled || Thread.currentThread().isInterrupted) {
+            // Preserve the thread's interrupted status. The HTTP client and search worker
+            // both use this checkpoint so shutdown/cancellation cannot silently continue
+            // through mirror discovery or retry loops.
+            throw InterruptedIOException("Radio Browser search cancelled")
+        }
     }
 }
