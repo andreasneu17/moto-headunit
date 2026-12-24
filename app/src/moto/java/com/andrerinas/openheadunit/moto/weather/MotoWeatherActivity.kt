@@ -136,15 +136,23 @@ class MotoWeatherActivity : AppCompatActivity() {
                     ZoneId.systemDefault().id
                 })
             } catch (_: Exception) { ZoneId.systemDefault() }
+            // Open-Meteo normally returns equally sized arrays. Keep rendering safe if a
+            // partial or malformed response contains fewer measurements than timestamps.
+            val forecastCount = minOf(
+                times.length(), temperatures.length(), probabilities.length(),
+                rain.length(), wind.length(), gusts.length()
+            )
             val now = ZonedDateTime.now(forecastZone)
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm", Locale.US))
-            val start = (0 until times.length()).firstOrNull {
+            val start = (0 until forecastCount).firstOrNull {
                 times.optString(it) >= now
-            } ?: times.length()
-            if (start >= times.length()) {
+            } ?: forecastCount
+            if (forecastCount == 0) {
+                status.text = "Keine vollständigen Vorhersagedaten verfügbar."
+            } else if (start >= forecastCount) {
                 status.text = "Keine aktuellen Vorhersagestunden verfügbar."
             }
-            val end = minOf(times.length(), start + 18)
+            val end = minOf(forecastCount, start + 18)
             for (i in start until end) {
                 val time = times.optString(i).substringAfter('T')
                 val row = LinearLayout(this).apply {
