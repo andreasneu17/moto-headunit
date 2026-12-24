@@ -23,6 +23,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -421,7 +422,15 @@ class MotoDashboardActivity : AppCompatActivity() {
         }, weightParams(1f, start = dp(5)))
         right.addView(bottom, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(8) })
 
-        root.addView(right, weightParams(1f, start = dp(8)))
+        val rightScroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            addView(right, ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        root.addView(rightScroll, weightParams(1f, start = dp(8)))
         return root
     }
 
@@ -454,7 +463,7 @@ class MotoDashboardActivity : AppCompatActivity() {
         tacho.addView(speedUnitLabel)
         gpsStatus = text("GPS wird initialisiert …", 13f, MUTED)
         tacho.addView(gpsStatus)
-        root.addView(tacho, LinearLayout.LayoutParams(-1, 0, 1f).apply {
+        root.addView(tacho, LinearLayout.LayoutParams(-1, dp(220)).apply {
             topMargin = dp(8)
             bottomMargin = dp(8)
         })
@@ -495,7 +504,14 @@ class MotoDashboardActivity : AppCompatActivity() {
             startActivity(Intent(this, SettingsActivity::class.java))
         }, weightParams(1f, start = dp(6)))
         root.addView(bottom, LinearLayout.LayoutParams(-1, dp(64)).apply { topMargin = dp(8) })
-        return root
+        return ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            addView(root, ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT
+            ))
+        }
     }
 
     @SuppressLint("MissingPermission")
