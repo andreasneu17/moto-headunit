@@ -93,13 +93,18 @@ class MotoTripTrackingService : Service(), LocationListener {
                 }
             }
             ACTION_RESTORE -> {
-                if (MotoTripStore.snapshot(this).isRunning && hasLocationPermission()) {
-                    startTrackingNotification()
-                    ensureLocationUpdates()
-                    startCheckpoints()
+                if (MotoTripStore.snapshot(this).isRunning) {
+                    if (hasLocationPermission()) {
+                        startTrackingNotification()
+                        ensureLocationUpdates()
+                        startCheckpoints()
+                    } else {
+                        MotoTripStore.pause(this)
+                        markGpsUnavailable()
+                        stopForeground(true)
+                        stopSelf(startId)
+                    }
                 } else {
-                    MotoTripStore.pause(this)
-                    markGpsUnavailable()
                     stopForeground(true)
                     stopSelf(startId)
                 }
