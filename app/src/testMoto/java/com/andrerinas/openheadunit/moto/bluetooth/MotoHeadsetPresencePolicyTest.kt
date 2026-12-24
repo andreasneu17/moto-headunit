@@ -42,8 +42,6 @@ class MotoHeadsetPresencePolicyTest {
     fun acceptsOnlyTheSavedAssociationWhenOneIsKnown() {
         assertTrue(MotoHeadsetPresencePolicy.matchesPresenceEventAssociation(42, 42))
         assertFalse(MotoHeadsetPresencePolicy.matchesPresenceEventAssociation(43, 42))
-        // Older installations do not yet have a saved association ID; address validation
-        // against the current CompanionDeviceManager associations remains the fallback.
         assertTrue(MotoHeadsetPresencePolicy.matchesPresenceEventAssociation(43, -1))
     }
 
@@ -55,36 +53,30 @@ class MotoHeadsetPresencePolicyTest {
     }
 
     @Test
-    fun acceptsPresenceFromCurrentBoot() {
+    fun acceptsRecentPresenceFromCurrentBoot() {
+        assertTrue(MotoHeadsetPresencePolicy.isNearby(true, 10_000L, 8L, 15_000L, 8L))
         assertTrue(MotoHeadsetPresencePolicy.isNearby(
-            blePresent = true,
-            eventElapsedMillis = 10_000L,
-            eventBootCount = 8L,
-            nowElapsedMillis = 15_000L,
-            currentBootCount = 8L
+            true, 10_000L, 8L, 610_000L, 8L
         ))
     }
 
     @Test
     fun rejectsPresenceFromPreviousBoot() {
+        assertFalse(MotoHeadsetPresencePolicy.isNearby(true, 10_000L, 7L, 15_000L, 8L))
+    }
+
+    @Test
+    fun rejectsMissingFutureAndExpiredTimestamps() {
+        assertFalse(MotoHeadsetPresencePolicy.isNearby(true, 0L, 8L, 15_000L, 8L))
+        assertFalse(MotoHeadsetPresencePolicy.isNearby(true, 20_000L, 8L, 15_000L, 8L))
+        assertFalse(MotoHeadsetPresencePolicy.isNearby(true, 10_000L, 8L, 0L, 8L))
         assertFalse(MotoHeadsetPresencePolicy.isNearby(
-            blePresent = true,
-            eventElapsedMillis = 10_000L,
-            eventBootCount = 7L,
-            nowElapsedMillis = 15_000L,
-            currentBootCount = 8L
+            true, 10_000L, 8L, 610_001L, 8L
         ))
     }
 
     @Test
-    fun rejectsMissingOrFutureTimestamps() {
-        assertFalse(MotoHeadsetPresencePolicy.isNearby(true, 0L, 8L, 15_000L, 8L))
-        assertFalse(MotoHeadsetPresencePolicy.isNearby(true, 20_000L, 8L, 15_000L, 8L))
-        assertFalse(MotoHeadsetPresencePolicy.isNearby(true, 10_000L, 8L, 0L, 8L))
-    }
-
-    @Test
-    fun canUseMonotonicTimestampWhenBootCountIsUnavailable() {
+    fun canUseRecentMonotonicTimestampWhenBootCountIsUnavailable() {
         assertTrue(MotoHeadsetPresencePolicy.isNearby(true, 10_000L, -1L, 15_000L, -1L))
     }
 
