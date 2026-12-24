@@ -111,6 +111,7 @@ class MotoHeadsetActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        restorePendingAssociationState(savedInstanceState)
         window.statusBarColor = BACKGROUND
         window.navigationBarColor = BACKGROUND
         @Suppress("DEPRECATION")
@@ -118,6 +119,39 @@ class MotoHeadsetActivity : AppCompatActivity() {
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         setContentView(buildUi())
+        if (pendingAssociationDevice != null) {
+            statusText.text = getString(R.string.moto_headset_association_waiting)
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun restorePendingAssociationState(savedInstanceState: Bundle?) {
+        if (savedInstanceState == null) return
+        pendingAssociationDevice = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            savedInstanceState.getParcelable(
+                STATE_PENDING_ASSOCIATION_DEVICE,
+                BluetoothDevice::class.java
+            )
+        } else {
+            savedInstanceState.getParcelable(STATE_PENDING_ASSOCIATION_DEVICE)
+        }
+        pendingAssociationDisconnectAfter =
+            savedInstanceState.getBoolean(STATE_PENDING_ASSOCIATION_DISCONNECT_AFTER, false)
+        pendingAssociationConnectAfter =
+            savedInstanceState.getBoolean(STATE_PENDING_ASSOCIATION_CONNECT_AFTER, false)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putParcelable(STATE_PENDING_ASSOCIATION_DEVICE, pendingAssociationDevice)
+        outState.putBoolean(
+            STATE_PENDING_ASSOCIATION_DISCONNECT_AFTER,
+            pendingAssociationDisconnectAfter
+        )
+        outState.putBoolean(
+            STATE_PENDING_ASSOCIATION_CONNECT_AFTER,
+            pendingAssociationConnectAfter
+        )
+        super.onSaveInstanceState(outState)
     }
 
     override fun onStart() {
@@ -940,6 +974,9 @@ class MotoHeadsetActivity : AppCompatActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
+        private const val STATE_PENDING_ASSOCIATION_DEVICE = "pending_association_device"
+        private const val STATE_PENDING_ASSOCIATION_DISCONNECT_AFTER = "pending_association_disconnect_after"
+        private const val STATE_PENDING_ASSOCIATION_CONNECT_AFTER = "pending_association_connect_after"
         private const val PREFS_NAME = "moto_helmet_settings"
         private const val KEY_PREFERRED_ADDRESS = "preferred_address"
         private const val KEY_AUTO_RECONNECT = "auto_reconnect"
