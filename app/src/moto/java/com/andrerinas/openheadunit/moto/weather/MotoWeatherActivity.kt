@@ -138,8 +138,12 @@ class MotoWeatherActivity : AppCompatActivity() {
             } catch (_: Exception) { ZoneId.systemDefault() }
             val now = ZonedDateTime.now(forecastZone)
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm", Locale.US))
-            var start = 0
-            for (i in 0 until times.length()) if (times.optString(i) >= now) { start = i; break }
+            val start = (0 until times.length()).firstOrNull {
+                times.optString(it) >= now
+            } ?: times.length()
+            if (start >= times.length()) {
+                status.text = "Keine aktuellen Vorhersagestunden verfügbar."
+            }
             val end = minOf(times.length(), start + 18)
             for (i in start until end) {
                 val time = times.optString(i).substringAfter('T')
