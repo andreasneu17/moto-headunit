@@ -18,6 +18,9 @@ internal object MotoMusicLibrary {
     private const val KEY_TREE_URI = "tree_uri"
     private const val MAX_TRACKS = 2_000
     private const val MAX_DEPTH = 10
+    private const val MAX_TITLE_LENGTH = 160
+    private const val MAX_ARTIST_LENGTH = 120
+    private const val MAX_ALBUM_LENGTH = 120
 
     data class ScanResult(
         val tracks: List<MediaItem>,
@@ -162,11 +165,14 @@ internal object MotoMusicLibrary {
             retriever.setDataSource(context, uri)
             AudioTags(
                 title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
-                    ?.takeIf { it.isNotBlank() } ?: fallbackTitle,
+                    ?.takeIf { it.isNotBlank() }
+                    ?.take(MAX_TITLE_LENGTH) ?: fallbackTitle.take(MAX_TITLE_LENGTH),
                 artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
-                    ?.takeIf { it.isNotBlank() },
+                    ?.takeIf { it.isNotBlank() }
+                    ?.take(MAX_ARTIST_LENGTH),
                 album = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)
                     ?.takeIf { it.isNotBlank() }
+                    ?.take(MAX_ALBUM_LENGTH)
             )
         } catch (_: Exception) {
             AudioTags(fallbackTitle, null, null)
