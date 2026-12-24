@@ -76,8 +76,11 @@ internal object RadioBrowserClient {
                 val uuid = json.optString("stationuuid").trim()
                 val name = json.optString("name").trim()
                 val url = json.optString("url_resolved").ifBlank { json.optString("url") }.trim()
+                // URI schemes are case-insensitive; do not reject valid HTTP(S) URLs
+                // merely because a provider returns an uppercase or mixed-case scheme.
                 if (uuid.isBlank() || name.isBlank() ||
-                    !(url.startsWith("http://") || url.startsWith("https://"))
+                    !(url.startsWith("http://", ignoreCase = true) ||
+                        url.startsWith("https://", ignoreCase = true))
                 ) return null
                 return Station(
                     uuid = uuid,
