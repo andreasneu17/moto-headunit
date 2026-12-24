@@ -99,6 +99,56 @@ class MotoTripLocationPolicyTest {
     }
 
     @Test
+    fun rejectsInvalidCoordinatesEvenWhenFixAccuracyAndAgeAreValid() {
+        val now = 100_000_000_000L
+        assertFalse(
+            MotoTripLocationPolicy.isUsableFix(
+                accuracyMeters = 5f,
+                fixElapsedRealtimeNanos = 99_000_000_000L,
+                nowElapsedRealtimeNanos = now,
+                latitude = Double.NaN,
+                longitude = 7.0
+            )
+        )
+        assertFalse(
+            MotoTripLocationPolicy.isUsableFix(
+                accuracyMeters = 5f,
+                fixElapsedRealtimeNanos = 99_000_000_000L,
+                nowElapsedRealtimeNanos = now,
+                latitude = 91.0,
+                longitude = 7.0
+            )
+        )
+        assertFalse(
+            MotoTripLocationPolicy.isUsableFix(
+                accuracyMeters = 5f,
+                fixElapsedRealtimeNanos = 99_000_000_000L,
+                nowElapsedRealtimeNanos = now,
+                latitude = 51.0,
+                longitude = Double.POSITIVE_INFINITY
+            )
+        )
+        assertFalse(
+            MotoTripLocationPolicy.isUsableFix(
+                accuracyMeters = 5f,
+                fixElapsedRealtimeNanos = 99_000_000_000L,
+                nowElapsedRealtimeNanos = now,
+                latitude = 51.0,
+                longitude = -181.0
+            )
+        )
+        assertTrue(
+            MotoTripLocationPolicy.isUsableFix(
+                accuracyMeters = 5f,
+                fixElapsedRealtimeNanos = 99_000_000_000L,
+                nowElapsedRealtimeNanos = now,
+                latitude = 90.0,
+                longitude = 180.0
+            )
+        )
+    }
+
+    @Test
     fun rejectsInvalidAccuracyAndMissingTimestamps() {
         val now = 100_000_000_000L
         assertFalse(MotoTripLocationPolicy.isUsableFix(Float.NaN, 99_000_000_000L, now))
