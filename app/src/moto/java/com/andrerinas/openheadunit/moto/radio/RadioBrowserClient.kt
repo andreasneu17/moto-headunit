@@ -7,6 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.io.ByteArrayOutputStream
+import java.io.InterruptedIOException
 import java.io.InputStream
 import java.net.InetAddress
 import java.net.URL
@@ -36,6 +37,15 @@ internal object RadioBrowserClient {
         ThreadPoolExecutor.DiscardOldestPolicy()
     )
 
+    // A resolver that ignores interruption must not create an unbounded thread backlog.
+    // One stuck daemon worker is the maximum cost; subsequent searches use the JSON fallback.
+    private val dnsExecutor = ThreadPoolExecutor(
+        1, 1, 0L, TimeUnit.MILLISECONDS,
+        ArrayBlockingQueue(1),
+        { runnable -> Thread(runnable, "MotoRadioDns").apply { isDaemon = true } },
+        ThreadPoolExecutor.AbortPolicy()
+    )
+
     private const val PREFS = "moto_radio_browser"
     private const val KEY_SERVERS = "servers"
     private const val KEY_SERVERS_TIME = "servers_time"
@@ -57,6 +67,7 @@ internal object RadioBrowserClient {
     private const val MAX_SEARCH_LANGUAGE_LENGTH = 128
     private const val MAX_SEARCH_TAG_LENGTH = 128
     private const val MAX_BITRATE = 1_000
+    private const val DNS_LOOKUP_TIMEOUT_MS = 2_000L
 
     data class Search(
         val name: String = "",
@@ -307,15 +318,31 @@ internal object RadioBrowserClient {
         val discovered = linkedSetOf<String>()
         cancellation?.throwIfCancelled()
         try {
-            InetAddress.getAllByName("all.api.radio-browser.info").forEach { address ->
-                val host = address.canonicalHostName
-                if (!host.equals("all.api.radio-browser.info", ignoreCase = true)) {
-                    RadioBrowserServerPolicy.httpsBaseUrl(host)?.let(discovered::add)
+            // Android's system resolver can ignore thread interruption while DNS is pending.
+            // Isolate it behind a short deadline so a stalled resolver cannot pin the radio
+            // search worker or prevent the documented HTTPS mirror-list fallback.
+            val lookup = dnsExecutor.submit<List<String>> {
+                InetAddress.getAllByName("all.api.radio-browser.info").mapNotNull { address ->
+                    val host = address.canonicalHostName
+                    if (host.equals("all.api.radio-browser.info", ignoreCase = true)) null
+                    else RadioBrowserServerPolicy.httpsBaseUrl(host)
                 }
             }
-        } catch (_: Exception) {
-            // The DNS-based method may be blocked on some Android networks. Use the documented
-            // JSON mirror list endpoint below instead.
+            try {
+                discovered.addAll(lookup.get(DNS_LOOKUP_TIMEOUT_MS, TimeUnit.MILLISECONDS))
+            } catch (_: java.util.concurrent.TimeoutException) {
+                lookup.cancel(true)
+            } catch (interrupted: InterruptedException) {
+                lookup.cancel(true)
+                Thread.currentThread().interrupt()
+                throw InterruptedIOException("Radio Browser mirror discovery interrupted").apply {
+                    initCause(interrupted)
+                }
+            } catch (_: java.util.concurrent.ExecutionException) {
+                // Use the documented JSON mirror list endpoint below instead.
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // A previous platform DNS lookup may still be stuck; use the HTTPS fallback.
         }
 
         if (discovered.isEmpty()) {
