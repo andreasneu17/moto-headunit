@@ -351,6 +351,18 @@ class MotoTripTrackingService : Service(), LocationListener {
             minutes,
             speedText
         )
+        val dashboardIntent = Intent(
+            this,
+            com.andrerinas.openheadunit.moto.dashboard.MotoDashboardActivity::class.java
+        ).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val dashboardPendingIntent = PendingIntent.getActivity(
+            this,
+            DASHBOARD_PENDING_INTENT_REQUEST,
+            dashboardIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val pauseIntent = Intent(this, MotoTripTrackingService::class.java).apply {
             action = ACTION_PAUSE
         }
@@ -364,6 +376,7 @@ class MotoTripTrackingService : Service(), LocationListener {
             .setSmallIcon(R.drawable.ic_moto_trip_notification)
             .setContentTitle("Moto headUnit · Fahrtaufzeichnung")
             .setContentText(content)
+            .setContentIntent(dashboardPendingIntent)
             .addAction(
                 android.R.drawable.ic_media_pause,
                 "Pausieren",
@@ -397,6 +410,7 @@ class MotoTripTrackingService : Service(), LocationListener {
         private const val CHANNEL_ID = "moto_trip_tracking"
         private const val NOTIFICATION_ID = 7104
         private const val PAUSE_PENDING_INTENT_REQUEST = 7105
+        private const val DASHBOARD_PENDING_INTENT_REQUEST = 7106
         private const val LOCATION_INTERVAL_MS = 2_000L
         private const val CHECKPOINT_INTERVAL_MS = 5_000L
     }
