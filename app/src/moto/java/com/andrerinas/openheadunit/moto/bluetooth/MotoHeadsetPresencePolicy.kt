@@ -5,7 +5,8 @@ internal object MotoHeadsetPresencePolicy {
     fun matchesPresenceEventAssociation(
         eventAssociationId: Int,
         storedAssociationId: Int
-    ): Boolean = storedAssociationId < 0 || eventAssociationId == storedAssociationId
+    ): Boolean = eventAssociationId >= 0 &&
+        (storedAssociationId < 0 || eventAssociationId == storedAssociationId)
 
     fun isSavedAssociationRemoval(
         eventAssociationId: Int,
