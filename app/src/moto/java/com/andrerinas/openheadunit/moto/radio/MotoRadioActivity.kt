@@ -230,7 +230,15 @@ class MotoRadioActivity : AppCompatActivity() {
         left.addView(header, LinearLayout.LayoutParams(-1, dp(68)))
         addSearchControls(left, landscape = true)
         addNowPlaying(left)
-        root.addView(left, weightParams(1f, end = dp(8)))
+        val leftScroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            addView(left, ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        root.addView(leftScroll, weightParams(1f, end = dp(8)))
 
         val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         right.addView(text(getString(R.string.moto_radio_stations), 14f, MUTED, true),
