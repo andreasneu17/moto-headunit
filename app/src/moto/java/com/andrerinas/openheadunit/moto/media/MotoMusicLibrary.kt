@@ -187,14 +187,27 @@ internal object MotoMusicLibrary {
         ensureScanNotInterrupted()
         if (depth > MAX_DEPTH || output.size >= MAX_TRACKS || !directory.isDirectory) return
 
-        directory.listFiles().forEach { child ->
-            ensureScanNotInterrupted()
-            if (output.size >= MAX_TRACKS) return
-            when {
-                child.isDirectory -> collectAudioFiles(child, depth + 1, output)
-                child.isFile && isSupportedAudio(child) -> output.add(child)
+        // Providers do not guarantee listFiles() order. Sort before applying the global
+        // track cap so repeated scans choose the same first MAX_TRACKS files.
+        directory.listFiles()
+            .sortedWith(documentFileOrder)
+            .forEach { child ->
+                ensureScanNotInterrupted()
+                if (output.size >= MAX_TRACKS) return
+                when {
+                    child.isDirectory -> collectAudioFiles(child, depth + 1, output)
+                    child.isFile && isSupportedAudio(child) -> output.add(child)
+                }
             }
-        }
+    }
+
+    // Tie-break case-colliding names by exact name and URI for stable ordering.
+    private val documentFileOrder = compareBy<DocumentFile> {
+        it.name.orEmpty().lowercase(Locale.ROOT)
+    }.thenBy {
+        it.name.orEmpty()
+    }.thenBy {
+        it.uri.toString()
     }
 
     private fun ensureScanNotInterrupted() {
@@ -203,15 +216,32 @@ internal object MotoMusicLibrary {
         }
     }
 
-    private fun isSupportedAudio(file: DocumentFile): Boolean {
-        val name = file.name ?: return false
+    private fun isSupportedAudio(file: DocumentFile): Boolean =
+        isSupportedAudioMetadata(file.name, file.type)
+
+    /**
+     * Some providers label playlist files as audio/* (notably M3U and PLS).
+     * Exclude playlist formats before the broad MIME fallback so they are not offered as tracks.
+     */
+    internal fun isSupportedAudioMetadata(fileName: String?, mimeType: String?): Boolean {
+        val name = fileName?.takeIf { it.isNotBlank() } ?: return false
         val extension = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        if (extension in PLAYLIST_EXTENSIONS) return false
         if (extension in SUPPORTED_EXTENSIONS) return true
-        return file.type?.startsWith("audio/", ignoreCase = true) == true
+        val normalizedMime = mimeType?.substringBefore(';')?.trim()?.lowercase(Locale.ROOT)
+        if (normalizedMime in PLAYLIST_MIME_TYPES) return false
+        return normalizedMime?.startsWith("audio/") == true
     }
 
     private fun preferences(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    private val PLAYLIST_EXTENSIONS = setOf("m3u", "m3u8", "pls", "xspf", "cue")
+    private val PLAYLIST_MIME_TYPES = setOf(
+        "audio/x-mpegurl",
+        "audio/mpegurl",
+        "audio/x-scpls"
+    )
 
     private val SUPPORTED_EXTENSIONS = setOf(
         "mp3", "m4a", "m4b", "aac", "flac", "wav", "ogg", "oga", "opus",
