@@ -111,6 +111,7 @@ class MotoTripTrackingService : Service(), LocationListener {
         ) {
             // Do not connect a later point to a stale or malformed fix across a GPS outage.
             previousAcceptedLocation = null
+            MotoTripStore.invalidateGpsSpeed(this)
             return
         }
 
