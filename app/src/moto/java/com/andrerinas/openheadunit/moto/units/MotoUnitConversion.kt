@@ -4,10 +4,14 @@ import com.andrerinas.openheadunit.utils.Settings
 
 /** Pure unit conversions; trip state always remains stored in SI units. */
 internal object MotoUnitConversion {
-    fun speedFromKmh(speedKmh: Int, unit: Settings.MotoSpeedUnit): Double {
-        val safeSpeedKmh = speedKmh.coerceAtLeast(0)
+    fun speedFromKmh(speedKmh: Int, unit: Settings.MotoSpeedUnit): Double =
+        speedFromKmh(speedKmh.toDouble(), unit)
+
+    /** Preserve fractional source values for weather and other measured speeds. */
+    fun speedFromKmh(speedKmh: Double, unit: Settings.MotoSpeedUnit): Double {
+        val safeSpeedKmh = if (speedKmh.isFinite()) speedKmh.coerceAtLeast(0.0) else 0.0
         return when (unit) {
-            Settings.MotoSpeedUnit.KMH -> safeSpeedKmh.toDouble()
+            Settings.MotoSpeedUnit.KMH -> safeSpeedKmh
             Settings.MotoSpeedUnit.MPH -> safeSpeedKmh * KMH_TO_MPH
             Settings.MotoSpeedUnit.KNOTS -> safeSpeedKmh / KMH_PER_KNOT
         }
