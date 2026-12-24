@@ -67,6 +67,19 @@ class MotoTripAutoStartPolicyTest {
     }
 
     @Test
+    fun rejectsImplausibleGpsSpeed() {
+        val policy = MotoTripAutoStartPolicy()
+        assertEquals(
+            MotoTripAutoStartPolicy.Event.NONE,
+            policy.observe(400f, 5f, 0.5f, 1_000_000_000L)
+        )
+        assertEquals(
+            MotoTripAutoStartPolicy.Event.NONE,
+            policy.observe(18f, 5f, 0.5f, 2_000_000_000L)
+        )
+    }
+
+    @Test
     fun rejectsUnreliableSpeedAccuracy() {
         val policy = MotoTripAutoStartPolicy()
         assertEquals(
