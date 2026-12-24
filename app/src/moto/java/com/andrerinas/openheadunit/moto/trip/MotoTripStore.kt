@@ -79,8 +79,13 @@ internal object MotoTripStore {
             nowElapsedMillis = now,
             isRunning = running
         )
+        val gpsProviderEnabled = prefs.getBoolean(KEY_GPS_PROVIDER_ENABLED, false)
         val speedTime = prefs.getLong(KEY_SPEED_UPDATED_ELAPSED_MS, 0L)
-        val speed = if (speedTime > 0L && now >= speedTime && now - speedTime <= SPEED_STALE_AFTER_MS) {
+        // A live speed is meaningful only during an active recording with GPS enabled.
+        // Fail closed if persisted state is inconsistent (for example after interrupted teardown).
+        val speed = if (running && gpsProviderEnabled && speedTime > 0L &&
+            now >= speedTime && now - speedTime <= SPEED_STALE_AFTER_MS
+        ) {
             prefs.getInt(KEY_SPEED_KMH, -1).takeIf { it >= 0 }
         } else null
 
@@ -91,7 +96,7 @@ internal object MotoTripStore {
             totalElapsedMillis = timers.totalElapsedMillis,
             isRunning = running,
             speedKmh = speed,
-            gpsProviderEnabled = prefs.getBoolean(KEY_GPS_PROVIDER_ENABLED, false)
+            gpsProviderEnabled = gpsProviderEnabled
         )
     }
 
