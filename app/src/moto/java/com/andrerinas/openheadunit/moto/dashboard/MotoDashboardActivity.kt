@@ -425,9 +425,9 @@ class MotoDashboardActivity : AppCompatActivity() {
         val rightScroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            addView(right, ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT,
-                ScrollView.LayoutParams.WRAP_CONTENT
+            addView(right, android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
             ))
         }
         root.addView(rightScroll, weightParams(1f, start = dp(8)))
@@ -507,9 +507,9 @@ class MotoDashboardActivity : AppCompatActivity() {
         return ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            addView(root, ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT,
-                ScrollView.LayoutParams.WRAP_CONTENT
+            addView(root, android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
             ))
         }
     }
