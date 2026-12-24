@@ -40,14 +40,14 @@ class MotoTripAutoStartPolicyTest {
     @Test
     fun confirmsLongStopOnceAndAllowsNextTrip() {
         val policy = MotoTripAutoStartPolicy()
-        for (second in 1L..5L) observe(policy, 18f, second)
-        assertEquals(MotoTripAutoStartPolicy.Event.START, observe(policy, 18f, 6))
-        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 7))
+        for (second in 1L..4L) observe(policy, 18f, second)
+        assertEquals(MotoTripAutoStartPolicy.Event.START, observe(policy, 18f, 5))
+        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 6))
         assertEquals(
             MotoTripAutoStartPolicy.Event.STOP_CONFIRMED,
-            observe(policy, 0f, 37)
+            observe(policy, 0f, 36)
         )
-        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 38))
+        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 37))
         for (second in 39L..42L) {
             assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 18f, second))
         }
