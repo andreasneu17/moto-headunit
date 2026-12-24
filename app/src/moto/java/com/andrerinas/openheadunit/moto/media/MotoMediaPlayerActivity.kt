@@ -53,7 +53,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     private var tracks: List<MediaItem> = emptyList()
     private var connecting = false
     private var replaceQueueOnConnect = false
-    private var pendingTrackIndex: Int? = null
+    private var pendingTrackMediaId: String? = null
     private var clearEmptyQueueOnConnect = false
     private var scanGeneration = 0L
     private var scanFuture: Future<*>? = null
@@ -157,15 +157,23 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
                 }
                 controller = connected
                 connected.addListener(playerListener)
-                val requestedTrackIndex = pendingTrackIndex
-                if (requestedTrackIndex != null && requestedTrackIndex in tracks.indices) {
-                    pendingTrackIndex = null
+                val requestedTrackMediaId = pendingTrackMediaId
+                val requestedTrackIndex = requestedTrackMediaId?.let { mediaId ->
+                    tracks.indexOfFirst { it.mediaId == mediaId }
+                } ?: -1
+                if (requestedTrackIndex >= 0) {
+                    pendingTrackMediaId = null
                     connected.setMediaItems(tracks, requestedTrackIndex, 0L)
                     connected.prepare()
                     connected.play()
                     replaceQueueOnConnect = false
                     clearEmptyQueueOnConnect = false
-                } else if (clearEmptyQueueOnConnect) {
+                } else if (requestedTrackMediaId != null) {
+                    // The selected folder may have changed while the MediaSession connected.
+                    // Never reinterpret an old list index as a different track in the new scan.
+                    pendingTrackMediaId = null
+                }
+                if (requestedTrackIndex < 0 && clearEmptyQueueOnConnect) {
                     connected.clearMediaItems()
                     clearEmptyQueueOnConnect = false
                 } else if (tracks.isNotEmpty() &&
@@ -472,7 +480,7 @@ class MotoMediaPlayerActivity : AppCompatActivity() {
     private fun playTrack(index: Int) {
         if (index !in tracks.indices) return
         val player = controller ?: run {
-            pendingTrackIndex = index
+            pendingTrackMediaId = tracks[index].mediaId
             statusText.text = getString(R.string.moto_player_service_connecting)
             connectController()
             return
