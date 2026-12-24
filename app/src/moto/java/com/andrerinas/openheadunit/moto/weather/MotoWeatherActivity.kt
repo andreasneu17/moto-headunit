@@ -142,9 +142,27 @@ class MotoWeatherActivity : AppCompatActivity() {
             "time", "temperature_2m", "precipitation_probability",
             "precipitation", "wind_speed_10m", "wind_gusts_10m"
         )
+        val expectedCount = hourly.getJSONArray("time").length()
+        if (expectedCount == 0) {
+            throw IOException("Weather response contains no hourly data")
+        }
         for (key in requiredArrays) {
-            if (hourly.getJSONArray(key).length() == 0) {
-                throw IOException("Weather response is missing hourly data: $key")
+            val values = hourly.getJSONArray(key)
+            if (values.length() != expectedCount) {
+                throw IOException("Weather response has incomplete hourly data: $key")
+            }
+            if (key == "time") {
+                for (index in 0 until values.length()) {
+                    if (values.optString(index).isBlank()) {
+                        throw IOException("Weather response contains an empty forecast time")
+                    }
+                }
+            } else {
+                for (index in 0 until values.length()) {
+                    if (!values.optDouble(index, Double.NaN).isFinite()) {
+                        throw IOException("Weather response contains an invalid measurement: $key")
+                    }
+                }
             }
         }
     }
