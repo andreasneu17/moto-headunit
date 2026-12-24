@@ -81,6 +81,19 @@ class MotoTripAutoStartPolicyTest {
     }
 
     @Test
+    fun longGapDuringStationaryPeriodRestartsStopConfirmationWindow() {
+        val policy = MotoTripAutoStartPolicy()
+        for (second in 1L..4L) observe(policy, 18f, second)
+        assertEquals(MotoTripAutoStartPolicy.Event.START, observe(policy, 18f, 5))
+        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 6))
+        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 7))
+        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 40))
+        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 41))
+        assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 70))
+        assertEquals(MotoTripAutoStartPolicy.Event.STOP_CONFIRMED, observe(policy, 0f, 71))
+    }
+
+    @Test
     fun doesNotConfirmStopUntilRiderHasMovedSinceReset() {
         val policy = MotoTripAutoStartPolicy()
         assertEquals(MotoTripAutoStartPolicy.Event.NONE, observe(policy, 0f, 1))
