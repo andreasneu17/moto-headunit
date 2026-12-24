@@ -233,9 +233,9 @@ class MotoRadioActivity : AppCompatActivity() {
         val leftScroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
-            addView(left, ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT,
-                ScrollView.LayoutParams.WRAP_CONTENT
+            addView(left, android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT
             ))
         }
         root.addView(leftScroll, weightParams(1f, end = dp(8)))
