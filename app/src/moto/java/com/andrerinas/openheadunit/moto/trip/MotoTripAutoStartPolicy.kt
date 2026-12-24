@@ -38,7 +38,7 @@ internal class MotoTripAutoStartPolicy {
             resetMovingCandidate()
             stationarySinceMillis = 0L
             previousStationaryFixMillis = 0L
-            stopReported = false
+            // Once a stop has been reported, GPS loss must not report it again.
             return Event.NONE
         }
 
@@ -51,7 +51,6 @@ internal class MotoTripAutoStartPolicy {
             ) {
                 // A long gap cannot prove that the rider stayed stopped throughout it.
                 stationarySinceMillis = fixMillis
-                stopReported = false
             }
             previousStationaryFixMillis = fixMillis
             if (hasMovedSinceReset && !stopReported &&
