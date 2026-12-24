@@ -125,22 +125,30 @@ internal object MotoMusicLibrary {
                 .sortedBy { it.name.orEmpty().lowercase(Locale.ROOT) }
                 .mapNotNull { file ->
                     ensureScanNotInterrupted()
-                    val uriForFile = file.uri
-                    val fileName = file.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                    val titleFallback = fallbackTitle(fileName)
-                    val tags = readTags(context, uriForFile, titleFallback)
-                    MediaItem.Builder()
-                        .setMediaId(uriForFile.toString())
-                        .setUri(uriForFile)
-                        .setMediaMetadata(
-                            MediaMetadata.Builder()
-                                .setTitle(tags.title)
-                                .setArtist(tags.artist)
-                                .setAlbumTitle(tags.album)
-                                .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
-                                .build()
-                        )
-                        .build()
+                    try {
+                        val uriForFile = file.uri
+                        val fileName = file.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                        val titleFallback = fallbackTitle(fileName)
+                        val tags = readTags(context, uriForFile, titleFallback)
+                        MediaItem.Builder()
+                            .setMediaId(uriForFile.toString())
+                            .setUri(uriForFile)
+                            .setMediaMetadata(
+                                MediaMetadata.Builder()
+                                    .setTitle(tags.title)
+                                    .setArtist(tags.artist)
+                                    .setAlbumTitle(tags.album)
+                                    .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+                                    .build()
+                            )
+                            .build()
+                    } catch (interrupted: InterruptedException) {
+                        throw interrupted
+                    } catch (_: Exception) {
+                        // One provider entry can disappear between enumeration and metadata
+                        // access. Keep the remaining tracks instead of failing the whole scan.
+                        null
+                    }
                 }
         } catch (interrupted: InterruptedException) {
             throw interrupted
