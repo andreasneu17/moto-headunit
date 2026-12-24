@@ -163,6 +163,10 @@ class MotoRadioActivity : AppCompatActivity() {
         // A configuration change creates a replacement Activity. Cancel the old screen's
         // network request so it cannot occupy the shared search worker ahead of the new one.
         if (isFinishing || isChangingConfigurations) {
+            // Invalidate the old Activity's callback before cancellation: an HTTP task may
+            // already have completed and queued its main-thread delivery.
+            stationLoadGeneration++
+            stationLoadInProgress = false
             RadioBrowserClient.cancelCurrentSearch()
             stationSearchExecutor.queue.clear()
         }
