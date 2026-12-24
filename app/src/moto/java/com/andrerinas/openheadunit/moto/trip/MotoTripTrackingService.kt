@@ -80,6 +80,9 @@ class MotoTripTrackingService : Service(), LocationListener {
                     startTrackingNotification()
                     startTracking()
                 } else {
+                    // Do not leave the persisted trip timer running after location access
+                    // has been revoked while the service is being started again.
+                    MotoTripStore.pause(this)
                     stopForeground(true)
                     stopSelf(startId)
                 }
@@ -152,6 +155,7 @@ class MotoTripTrackingService : Service(), LocationListener {
 
     private fun startTracking() {
         if (!hasLocationPermission()) {
+            MotoTripStore.pause(this)
             stopForeground(true)
             stopSelf()
             return
