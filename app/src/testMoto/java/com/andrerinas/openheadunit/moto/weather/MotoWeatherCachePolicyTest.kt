@@ -71,6 +71,27 @@ class MotoWeatherCachePolicyTest {
             accuracyMeters = 1_001f,
             maxAccuracyMeters = 1_000f
         ))
+        assertFalse(MotoWeatherCachePolicy.isUsableLocation(
+            latitude = 51.45,
+            longitude = Double.POSITIVE_INFINITY,
+            hasAccuracy = true,
+            accuracyMeters = 25f,
+            maxAccuracyMeters = 1_000f
+        ))
+        assertFalse(MotoWeatherCachePolicy.isUsableLocation(
+            latitude = 51.45,
+            longitude = -181.0,
+            hasAccuracy = true,
+            accuracyMeters = 25f,
+            maxAccuracyMeters = 1_000f
+        ))
+        assertFalse(MotoWeatherCachePolicy.isUsableLocation(
+            latitude = 51.45,
+            longitude = 7.01,
+            hasAccuracy = true,
+            accuracyMeters = -1f,
+            maxAccuracyMeters = 1_000f
+        ))
     }
 
     @Test
