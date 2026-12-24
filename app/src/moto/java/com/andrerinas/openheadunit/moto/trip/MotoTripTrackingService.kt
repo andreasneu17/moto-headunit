@@ -314,7 +314,9 @@ class MotoTripTrackingService : Service(), LocationListener {
             // check and registration. Do not leave a stale "GPS enabled" state or speed
             // visible; the checkpoint loop will retry registration on its next pass.
             previousAcceptedLocation = null
-            fixOrderingPolicy.reset()
+            // Registration failure starts a new GPS epoch too: callbacks queued by a
+            // previous registration must not revive the old distance or speed state.
+            fixOrderingPolicy.reset(android.os.SystemClock.elapsedRealtimeNanos())
             MotoTripStore.invalidateGpsSpeed(this)
             MotoTripStore.setGpsProviderEnabled(this, false)
         }
