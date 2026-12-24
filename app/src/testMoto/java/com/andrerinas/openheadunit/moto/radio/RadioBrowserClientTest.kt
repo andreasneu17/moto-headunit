@@ -3,10 +3,44 @@ package com.andrerinas.openheadunit.moto.radio
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
+import org.json.JSONObject
 import org.junit.Assert.fail
 import org.junit.Test
 
 class RadioBrowserClientTest {
+
+    @Test
+    fun boundsProviderControlledStationMetadata() {
+        val station = RadioBrowserClient.Station.fromJson(
+            JSONObject()
+                .put("stationuuid", "station-id")
+                .put("name", "N".repeat(500))
+                .put("url_resolved", "https://stream.example/live")
+                .put("country", "C".repeat(500))
+                .put("tags", "T".repeat(2_000))
+                .put("bitrate", 50_000)
+        )
+
+        assertNotNull(station)
+        assertEquals(160, station!!.name.length)
+        assertEquals(100, station.country.length)
+        assertEquals(512, station.tags.length)
+        assertEquals(1_000, station.bitrate)
+    }
+
+    @Test
+    fun rejectsStationWithOversizedIdentifier() {
+        val station = RadioBrowserClient.Station.fromJson(
+            JSONObject()
+                .put("stationuuid", "x".repeat(65))
+                .put("name", "Valid station")
+                .put("url_resolved", "https://stream.example/live")
+        )
+
+        assertNull(station)
+    }
 
     @Test
     fun readsResponseAtExactByteLimit() {
