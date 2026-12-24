@@ -33,6 +33,7 @@ import com.andrerinas.openheadunit.App
 import com.andrerinas.openheadunit.main.SettingsActivity
 import com.andrerinas.openheadunit.moto.trip.MotoTripStore
 import com.andrerinas.openheadunit.moto.trip.MotoTripLocationPolicy
+import com.andrerinas.openheadunit.moto.trip.MotoTripAutoStartPolicy
 import com.andrerinas.openheadunit.moto.trip.MotoTripTrackingService
 import com.andrerinas.openheadunit.moto.units.MotoUnitConversion
 import com.andrerinas.openheadunit.utils.BluetoothHelper
@@ -63,6 +64,10 @@ class MotoDashboardActivity : AppCompatActivity() {
         getSharedPreferences("moto_helmet_settings", MODE_PRIVATE)
     }
     private var pendingTripStart = false
+    private val tripAutoStartPolicy = MotoTripAutoStartPolicy()
+    private val tripAutoStartPreferences by lazy {
+        getSharedPreferences("moto_trip_auto_start", MODE_PRIVATE)
+    }
     private var locationManager: LocationManager? = null
     private var gpsListenerRegistered = false
     private var lastGpsUpdateElapsedRealtime = 0L
@@ -126,6 +131,7 @@ class MotoDashboardActivity : AppCompatActivity() {
         override fun onProviderEnabled(provider: String) {
             if (provider != LocationManager.GPS_PROVIDER) return
             lastGpsUpdateElapsedRealtime = 0L
+            tripAutoStartPolicy.reset()
             speedValue.text = "—"
             gpsStatus.text = "GPS · warte auf Fix"
         }
@@ -133,6 +139,7 @@ class MotoDashboardActivity : AppCompatActivity() {
         override fun onProviderDisabled(provider: String) {
             if (provider != LocationManager.GPS_PROVIDER) return
             lastGpsUpdateElapsedRealtime = 0L
+            tripAutoStartPolicy.reset()
             speedValue.text = "—"
             gpsStatus.text = "GPS am Gerät deaktiviert"
         }
@@ -147,6 +154,7 @@ class MotoDashboardActivity : AppCompatActivity() {
                 )
             ) {
                 lastGpsUpdateElapsedRealtime = 0L
+                tripAutoStartPolicy.reset()
                 speedValue.text = "—"
                 gpsStatus.text = "GPS · veralteter oder ungenauer Fix"
                 return
@@ -162,6 +170,29 @@ class MotoDashboardActivity : AppCompatActivity() {
                 accuracyMeters = accuracyMeters,
                 speedAccuracyMetersPerSecond = speedAccuracy
             )
+            if (!MotoTripStore.snapshot(this@MotoDashboardActivity).isRunning) {
+                when (tripAutoStartPolicy.observe(
+                    speedKmh = if (location.hasSpeed()) location.speed * 3.6f else null,
+                    accuracyMeters = accuracyMeters,
+                    speedAccuracyMetersPerSecond = speedAccuracy,
+                    fixElapsedRealtimeNanos = location.elapsedRealtimeNanos
+                )) {
+                    MotoTripAutoStartPolicy.Event.START -> {
+                        if (!tripAutoStartPreferences.getBoolean(KEY_AUTO_START_SUPPRESSED, false)) {
+                            gpsStatus.text = "Fahrt erkannt · starte Aufzeichnung"
+                            startTripTracking()
+                        }
+                    }
+                    MotoTripAutoStartPolicy.Event.STOP_CONFIRMED -> {
+                        // A manual pause remains respected while moving. Clear that override only
+                        // after a sustained, accurate stop, so the next ride can auto-start.
+                        tripAutoStartPreferences.edit()
+                            .putBoolean(KEY_AUTO_START_SUPPRESSED, false)
+                            .apply()
+                    }
+                    MotoTripAutoStartPolicy.Event.NONE -> Unit
+                }
+            }
             if (validatedSpeed != null) {
                 renderSpeedKmh(validatedSpeed)
                 gpsStatus.text = "GPS · Positionsgenauigkeit ausreichend"
@@ -613,6 +644,8 @@ class MotoDashboardActivity : AppCompatActivity() {
     private fun toggleTripTracking() {
         val snapshot = MotoTripStore.snapshot(this)
         if (snapshot.isRunning) {
+            tripAutoStartPreferences.edit().putBoolean(KEY_AUTO_START_SUPPRESSED, true).apply()
+            tripAutoStartPolicy.reset()
             sendTripServiceAction(MotoTripTrackingService.ACTION_PAUSE)
             refreshTripSummary()
             return
@@ -629,6 +662,8 @@ class MotoDashboardActivity : AppCompatActivity() {
     }
 
     private fun startTripTracking() {
+        tripAutoStartPreferences.edit().putBoolean(KEY_AUTO_START_SUPPRESSED, false).apply()
+        tripAutoStartPolicy.reset()
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
             != PackageManager.PERMISSION_GRANTED
         ) {
@@ -641,6 +676,8 @@ class MotoDashboardActivity : AppCompatActivity() {
     }
 
     private fun resetTripTracking() {
+        tripAutoStartPreferences.edit().putBoolean(KEY_AUTO_START_SUPPRESSED, false).apply()
+        tripAutoStartPolicy.reset()
         AlertDialog.Builder(this)
             .setTitle("Fahrtzähler zurücksetzen?")
             .setMessage(com.andrerinas.openheadunit.R.string.moto_trip_reset_message)
@@ -789,6 +826,7 @@ class MotoDashboardActivity : AppCompatActivity() {
 
     companion object {
         private const val GPS_STALE_AFTER_MS = 10_000L
+        private const val KEY_AUTO_START_SUPPRESSED = "manual_pause_until_next_stop"
         private const val KEY_AUTO_RECONNECT = "auto_reconnect"
         private const val KEY_BLE_PRESENT = "preferred_ble_present"
         private const val KEY_BLE_PRESENCE_UPDATED = "preferred_ble_presence_updated_elapsed"
