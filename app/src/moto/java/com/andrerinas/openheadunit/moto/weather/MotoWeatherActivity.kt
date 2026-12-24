@@ -16,6 +16,9 @@ import androidx.core.content.ContextCompat
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
 import java.util.Locale
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -96,8 +99,15 @@ class MotoWeatherActivity : AppCompatActivity() {
                 val connection = (url.openConnection() as HttpURLConnection).apply {
                     connectTimeout = 10_000; readTimeout = 12_000; requestMethod = "GET"
                 }
-                val payload = try { connection.inputStream.bufferedReader().use { it.readText() } }
-                    finally { connection.disconnect() }
+                val payload = try {
+                    val responseCode = connection.responseCode
+                    if (responseCode !in 200..299) {
+                        throw IOException("Weather service returned HTTP $responseCode")
+                    }
+                    connection.inputStream.use { input -> readBounded(input, MAX_RESPONSE_BYTES) }
+                } finally {
+                    connection.disconnect()
+                }
                 // A request may outlive Activity teardown when blocking network I/O ignores
                 // interruption. Do not let that stale response overwrite the location cache.
                 if (isFinishing || isDestroyed || Thread.currentThread().isInterrupted) {
@@ -120,6 +130,21 @@ class MotoWeatherActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    /** Read a bounded response so an unexpected server payload cannot exhaust memory. */
+    private fun readBounded(input: InputStream, maxBytes: Int): String {
+        val output = ByteArrayOutputStream(minOf(maxBytes, 8_192))
+        val buffer = ByteArray(8_192)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            if (total > maxBytes) throw IOException("Weather response is too large")
+            output.write(buffer, 0, count)
+        }
+        return output.toString(Charsets.UTF_8.name())
     }
 
     private fun renderForecast(payload: String, message: String) {
@@ -201,7 +226,7 @@ class MotoWeatherActivity : AppCompatActivity() {
     override fun onDestroy() { worker.shutdownNow(); super.onDestroy() }
 
     companion object {
-        private const val CACHE_TTL_MS = 30L * 60L * 1000L
+        private const val MAX_RESPONSE_BYTES = 1_048_576\n        private const val CACHE_TTL_MS = 30L * 60L * 1000L
         private const val MAX_LOCATION_AGE_NANOS = 15L * 60L * 1_000_000_000L
         private const val MAX_LOCATION_ACCURACY_METERS = 1_000f
     }
