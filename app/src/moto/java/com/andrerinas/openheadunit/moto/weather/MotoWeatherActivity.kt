@@ -231,15 +231,25 @@ class MotoWeatherActivity : AppCompatActivity() {
 
     /** Read a bounded response so an unexpected server payload cannot exhaust memory. */
     private fun readBounded(input: InputStream, maxBytes: Int): String {
+        require(maxBytes >= 0) { "maxBytes must not be negative" }
         val output = ByteArrayOutputStream(minOf(maxBytes, 8_192))
         val buffer = ByteArray(8_192)
-        var total = 0
         while (true) {
-            val count = input.read(buffer)
+            val remaining = maxBytes - output.size()
+            // Read at most one byte beyond the limit so an oversized response is rejected
+            // without buffering its full contents.
+            val count = input.read(buffer, 0, minOf(buffer.size, remaining + 1))
             if (count < 0) break
-            total += count
-            if (total > maxBytes) throw IOException("Weather response is too large")
-            output.write(buffer, 0, count)
+            if (count > remaining) throw IOException("Weather response is too large")
+            if (count == 0) {
+                // Avoid a tight loop if a wrapped stream reports no progress for a bulk read.
+                val singleByte = input.read()
+                if (singleByte < 0) break
+                if (remaining == 0) throw IOException("Weather response is too large")
+                output.write(singleByte)
+            } else {
+                output.write(buffer, 0, count)
+            }
         }
         return output.toString(Charsets.UTF_8.name())
     }
