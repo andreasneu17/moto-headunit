@@ -1,8 +1,18 @@
 package com.andrerinas.openheadunit.moto.radio
 
-/** Pure URL-scheme validation for station streams returned by Radio Browser. */
+import java.net.URI
+
+/** Pure URL validation for station streams returned by Radio Browser. */
 internal object RadioBrowserStreamPolicy {
-    fun isHttpUrl(value: String): Boolean =
-        value.startsWith("http://", ignoreCase = true) ||
-            value.startsWith("https://", ignoreCase = true)
+    fun isHttpUrl(value: String): Boolean {
+        if (value.isBlank()) return false
+        return try {
+            val uri = URI(value)
+            (uri.scheme.equals("http", ignoreCase = true) ||
+                uri.scheme.equals("https", ignoreCase = true)) &&
+                !uri.host.isNullOrBlank()
+        } catch (_: Exception) {
+            false
+        }
+    }
 }
